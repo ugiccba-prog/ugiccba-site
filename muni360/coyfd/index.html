@@ -16,124 +16,178 @@
   <link rel="stylesheet" href="../assets/styles/muni360-theme.css?v=b77f3ca1b82e">
   <link rel="stylesheet" href="../assets/styles/muni360-app.css?v=d12c6b623a03">
   <style>
+    #app-screen.eligiendo-grupo #tab-asistencia, #app-screen.eligiendo-grupo #btn-listo-filtros, #app-screen.eligiendo-grupo #barra-contexto-activo { display: none; }
+    body:has(#login-screen:not(.hidden)) { padding-bottom: 0; }
     #login-screen {
+      --muni-atmosphere: linear-gradient(135deg, #f4efe6 0%, #fbf9f5 52%, #dceaf7 100%);
+      --muni-ink: #13253a;
+      --muni-muted: #58697c;
+      --muni-sky: #2875d9;
+      --muni-accent: #1d7fb8;
+      --muni-line: rgba(19, 37, 58, 0.12);
+      --muni-card: rgba(255, 255, 255, 0.94);
+      --muni-shadow: 0 22px 54px rgba(19, 37, 58, 0.14);
       min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--muni-atmosphere);
+      color: var(--muni-ink);
+      font-family: "Plus Jakarta Sans", 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    #login-screen .login-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 24px 0;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    #login-screen .login-top img { width: 32px; height: 32px; object-fit: contain; }
+    #login-screen .login-top span { font-size: .85rem; font-weight: 700; color: var(--muni-ink); letter-spacing: .01em; }
+    #login-screen .login-main {
+      flex: 1;
+      display: grid;
+      align-items: center;
+      align-content: center;
+      gap: 28px;
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    #login-screen .login-hero h1 {
+      margin: 0;
+      font-family: "Outfit", system-ui, sans-serif;
+      font-size: clamp(2.6rem, 6vw, 4.4rem);
+      font-weight: 800;
+      letter-spacing: -.04em;
+      line-height: .96;
+      color: var(--muni-ink);
+    }
+    #login-screen .login-hero h1 span { color: var(--muni-accent); }
+    #login-screen .login-hero p {
+      margin: 14px 0 0;
+      max-width: 34ch;
+      color: var(--muni-muted);
+      font-size: clamp(1rem, 1.8vw, 1.15rem);
+      line-height: 1.5;
+    }
+    #login-screen .auth-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--muni-card);
+      border: 1px solid rgba(255, 255, 255, .92);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: var(--muni-shadow);
+      max-width: 420px;
+      width: 100%;
+      text-align: left;
+    }
+    #login-screen .auth-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 3px;
+      background: linear-gradient(90deg, var(--muni-accent), var(--muni-sky));
+    }
+    #login-screen .eyebrow {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #e2effb;
+      color: #0b4c77;
+      font-size: .75rem;
+      font-weight: 700;
+    }
+    #login-screen .auth-card h2 {
+      margin: 14px 0 6px;
+      font-family: "Outfit", system-ui, sans-serif;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      color: var(--muni-ink);
+    }
+    #login-screen .lead { margin: 0 0 18px; color: var(--muni-muted); font-size: .92rem; line-height: 1.45; }
+    #login-screen .auth-checking { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--muni-muted); font-size: .94rem; }
+    #login-screen .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #d5e5f5;
+      border-top-color: var(--muni-accent);
+      border-radius: 50%;
+      animation: muni-login-spin .8s linear infinite;
+      flex: none;
+    }
+    @keyframes muni-login-spin { to { transform: rotate(360deg); } }
+    #login-screen .remember {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 14px;
+      color: var(--muni-ink);
+      font-size: .86rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
+    }
+    #login-screen .remember input { width: 17px; height: 17px; margin: 0; accent-color: var(--muni-ink); flex: none; }
+    #login-screen .google-btn {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px 14px;
-      background: radial-gradient(circle at top, #1e3a8a 0%, #0b2545 55%, #060d1a 100%);
-    }
-    .login-card {
+      gap: 11px;
       width: 100%;
-      max-width: 440px;
-      background: var(--white);
-      border-radius: 24px;
-      padding: 26px 22px 24px;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
-      text-align: center;
-    }
-    .login-shield {
-      width: 82px;
-      height: 96px;
-      object-fit: contain;
-      filter: drop-shadow(0 6px 12px rgba(11, 37, 69, 0.22));
-      margin-bottom: 8px;
-    }
-    .login-club-name {
-      font-size: 0.78rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.9px;
-      color: var(--navy);
-      margin-bottom: 4px;
-    }
-    .login-ugi-subtitle {
-      display: inline-block;
-      background: var(--sky-light);
-      color: var(--blue);
-      border: 1px solid var(--sky-border);
-      font-size: 0.7rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      padding: 4px 13px;
+      min-height: 48px;
+      padding: 12px 18px;
+      border: 1px solid #d4dde7;
       border-radius: 999px;
-      margin-bottom: 8px;
-    }
-    .login-pill {
-      display: inline-block;
-      background: var(--sky-light);
-      color: var(--blue);
-      border: 1px solid var(--sky-border);
-      font-size: 0.68rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 6px;
-    }
-    .login-card h1 {
-      font-size: 1.75rem;
-      font-weight: 900;
-      color: var(--navy);
-      letter-spacing: -0.5px;
-      line-height: 1.1;
-    }
-    .login-sub {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 2px;
-      margin-bottom: 16px;
-    }
-    .base-cards {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin: 12px 0 16px;
-    }
-    .base-btn {
-      padding: 12px 10px;
-      border-radius: 14px;
-      border: 2px solid #cbd5e1;
-      background: #f8fafc;
+      background: #ffffff;
+      color: #1f2937;
+      font: 700 .95rem/1 "Plus Jakarta Sans", 'Inter', system-ui, sans-serif;
       cursor: pointer;
-      font-weight: 800;
-      font-size: 0.88rem;
-      color: var(--navy);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      transition: all 0.15s;
+      box-shadow: 0 4px 12px rgba(19, 37, 58, .08);
+      transition: transform .15s ease, box-shadow .15s ease;
     }
-    .base-btn span.ico { font-size: 1.35rem; }
-    .base-btn small { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
-    .base-btn.active {
-      background: var(--navy);
-      color: var(--white);
-      border-color: var(--sky);
-      box-shadow: 0 6px 16px rgba(11, 37, 69, 0.25);
+    #login-screen .google-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(19, 37, 58, .12); }
+    #login-screen .google-btn:focus-visible, #login-screen .text-btn:focus-visible, #login-screen .login-footer a:focus-visible { outline: 3px solid var(--muni-sky); outline-offset: 2px; }
+    #login-screen .google-btn:disabled { opacity: .65; cursor: progress; transform: none; }
+    #login-screen .error { min-height: 1.25em; margin: 12px 0 0; color: #b42318; font-size: .88rem; font-weight: 600; text-align: left; }
+    #login-screen .secondary { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+    #login-screen .text-btn {
+      width: auto;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: none;
+      color: var(--muni-accent);
+      font: 700 .86rem/1.3 "Plus Jakarta Sans", 'Inter', system-ui, sans-serif;
+      cursor: pointer;
+      text-decoration: underline;
     }
-    .base-btn.active small { color: #bae6fd; }
-    .divider {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.7rem;
-      font-weight: 800;
-      color: var(--muted);
-      text-transform: uppercase;
-      margin: 10px 0;
+    #login-screen .login-footer {
+      max-width: 1040px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 24px 20px;
+      color: var(--muni-muted);
+      font-size: .84rem;
     }
-    .divider::before, .divider::after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: #e2e8f0;
+    #login-screen .login-footer a { color: var(--muni-ink); font-weight: 600; text-decoration: none; }
+    @media (min-width: 860px) {
+      #login-screen .login-main { grid-template-columns: 1.15fr .85fr; gap: 56px; }
+      #login-screen .auth-card { justify-self: end; }
     }
-    #tab-analisis .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (max-width: 600px) {
+      #login-screen .login-top, #login-screen .login-main, #login-screen .login-footer { padding-left: 16px; padding-right: 16px; }
+      #login-screen .auth-card { padding: 22px 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #login-screen .spinner { animation: none; }
+      #login-screen .google-btn { transition: none; }
+    }
 
     @media (max-width: 560px) {
       .grid2 { grid-template-columns: 1fr; }
@@ -144,7 +198,6 @@
       #kpis-asist-dia .kpi { padding: 6px 4px; }
       #kpis-asist-dia .kpi b { font-size: 1.02rem; }
       #kpis-asist-dia .kpi span { font-size: 0.58rem; }
-      #tab-analisis .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   </style>
   <link rel="stylesheet" href="../assets/styles/muni360-cancha.css?v=bdabb9c8813c">
@@ -156,26 +209,42 @@
        1. PANTALLA INICIAL UNIFICADA (MUNI 360)
        ===================================================================== -->
   <div id="login-screen">
-    <form id="login-form" class="login-card" novalidate>
-      <img src="../escudo-ccba.png" onerror="this.onerror=null;this.src='../escudo-ccba.png'" alt="Escudo C.C.B.A." class="login-shield">
-      <div class="login-club-name">Club Ciudad de Buenos Aires</div>
-      <div><span class="login-ugi-subtitle">Unidad de Gestión Integral</span></div>
-      <h1>MUNI 360</h1>
-      <p class="login-sub">COYFD · Iniciación y orientación deportiva</p>
-
-      <p class="hint">Grupos, iniciación y orientación deportiva.</p>
-      <p><a href="../">Volver a los accesos de Muni360</a></p>
-
-      <input type="hidden" id="login-profe"><input type="hidden" id="login-pass">
-      <p class="google-status">Ingresá con tu cuenta de Google. Dirección UGI habilita tus actividades. Los profes pueden cubrir todos sus equipos.</p>
-      <p id="login-error" class="error" aria-live="polite"></p>
-      <button type="submit" id="google-login">Continuar con Google</button>
-      <button type="button" id="revisar-acceso" class="btn-sec" style="margin-top:10px">Ya me autorizaron · Revisar acceso</button>
-
-      <div style="margin-top:12px; padding-top:10px; border-top:1px solid #f1f5f9; font-size:0.78rem; color:var(--muted);">
-        <a href="../">Volver a Muni360</a>
-      </div>
-    </form>
+    <div class="login-top">
+      <img src="../escudo-ccba.png" alt="Escudo C.C.B.A.">
+      <span>Club Ciudad de Buenos Aires · UGI</span>
+    </div>
+    <main class="login-main">
+      <section class="login-hero" aria-label="Muni360">
+        <h1>Muni<span>360</span></h1>
+        <p>COYFD: grupos, iniciación y orientación deportiva.</p>
+      </section>
+      <form id="login-form" class="auth-card" novalidate>
+        <div class="field hidden" style="margin-bottom:12px;">
+          <label for="login-deporte">1. Elegí tu Deporte</label>
+          <select id="login-deporte" hidden aria-hidden="true"></select>
+        </div>
+        <input type="hidden" id="login-profe"><input type="hidden" id="login-pass">
+        <span class="eyebrow">Ingreso institucional</span>
+        <h2>Ingresá a tu espacio</h2>
+        <p class="lead">Entrás directo a tus equipos o grupos habilitados.</p>
+        <div id="auth-checking" class="auth-checking" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Comprobando tu sesión…</span>
+        </div>
+        <button type="submit" id="google-login" class="google-btn hidden">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.4 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.2C.4 8.2 0 10.1 0 12s.4 3.8 1.2 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.3 0 3.2 2.6 1.2 6.6l4 3.1c.9-2.9 3.6-4.9 6.8-4.9z"/></svg>
+          <span>Continuar con Google</span>
+        </button>
+        <p id="login-error" class="error" aria-live="polite"></p>
+        <div id="auth-secondary" class="secondary hidden">
+          <button type="button" id="revisar-acceso" class="text-btn">Ya me autorizaron · Revisar acceso</button>
+          <button type="button" id="cambiar-cuenta" class="text-btn">Usar otra cuenta</button>
+        </div>
+      </form>
+    </main>
+    <footer class="login-footer">
+      <a href="../comunidad/">Comunidad CCBA</a> · <span>Uso exclusivo personal autorizado</span>
+    </footer>
   </div>
 
   <!-- =====================================================================
@@ -189,6 +258,7 @@
       </div>
     </div>
     <button type="button" class="btn-sec portal-menu" id="portal-menu" aria-controls="nav-tabs" aria-expanded="false">☰ Menú</button>
+
     <small id="header-sub"><span id="header-activity"></span><span id="header-person"></span><span id="header-role"></span></small>
   </header>
 
@@ -206,11 +276,10 @@
 
     <div id="modo-consulta-aviso" class="draft-status hidden" role="status">Modo consulta: podés ver los datos, sin modificarlos.</div>
     <div id="draft-status" class="draft-status" role="status"></div>
-    <nav class="tabs" id="nav-tabs" role="tablist" aria-label="Secciones de Muni360"><div class="portal-navbrand"><img src="../escudo-ccba.png" alt="Club Ciudad de Buenos Aires"><span class="portal-ugi" aria-hidden="true">◎</span><b>Muni360</b><small>Unidad de Gestión Integral · CCBA</small></div><p class="portal-nav-role" id="portal-nav-role">Perfil autorizado</p><button type="button" class="tab" role="tab" data-tab="inicio" aria-selected="false"><span class="portal-icon" data-icon="home" aria-hidden="true"></span><span>Inicio</span></button><button type="button" class="tab" role="tab" data-tab="equipos" aria-selected="false"><span class="portal-icon" data-icon="users" aria-hidden="true"></span><span>Equipos</span></button><button type="button" class="tab" role="tab" data-tab="asistencia" aria-selected="true"><span class="portal-icon" data-icon="check" aria-hidden="true"></span><span>Lista</span></button><button type="button" class="tab" role="tab" data-tab="evaluacion" aria-selected="false" id="tab-btn-evaluacion"><span class="portal-icon" data-icon="chart" aria-hidden="true"></span><span>Evaluar</span></button><button type="button" class="tab" role="tab" data-tab="analisis" aria-selected="false"><span class="portal-icon" data-icon="pie" aria-hidden="true"></span><span>Análisis</span></button><button type="button" class="tab" role="tab" data-tab="comparar" aria-selected="false"><span class="portal-icon" data-icon="compare" aria-hidden="true"></span><span>Comparar</span></button><button type="button" class="tab" role="tab" data-tab="seguimiento" aria-selected="false"><span class="portal-icon" data-icon="trend" aria-hidden="true"></span><span>Alerta individual</span></button><button type="button" class="tab" role="tab" data-tab="ugi" aria-selected="false"><span class="portal-icon" data-icon="book" aria-hidden="true"></span><span>Herramientas</span></button><button type="button" class="tab" role="tab" data-tab="agenda" aria-selected="false"><span class="portal-icon" data-icon="calendar" aria-hidden="true"></span><span>Agenda</span></button><button type="button" class="tab" role="tab" data-tab="avisos" aria-selected="false"><span class="portal-icon" data-icon="bell" aria-hidden="true"></span><span>Avisos</span></button><button type="button" class="tab" role="tab" data-tab="auditoria" aria-selected="false" id="tab-btn-auditoria"><span class="portal-icon" data-icon="history" aria-hidden="true"></span><span>Cambios</span></button><button type="button" class="tab hidden" role="tab" data-tab="inteligencia" aria-selected="false" id="tab-btn-inteligencia" style="display:none"><span class="portal-icon" data-icon="trend" aria-hidden="true"></span><span>Inteligencia</span></button><button type="button" class="tab hidden" role="tab" data-tab="encuestas" aria-selected="false" id="tab-btn-encuestas" style="display:none"><span class="portal-icon" data-icon="check" aria-hidden="true"></span><span>Cuestionarios</span></button><button type="button" class="tab hidden" role="tab" data-tab="padron" aria-selected="false" id="tab-btn-padron"><span class="portal-icon" data-icon="settings" aria-hidden="true"></span><span>Padrón</span></button><p class="portal-navfoot">Club Ciudad de Buenos Aires<br><small>COYFD</small></p>    <div class="toolbar-cancha" id="owner-tools"><button type="button" class="btn-sec hidden" id="sync-sheets">Actualizar vistas de Sheets</button><button type="button" class="btn-sec hidden" id="auto-sheets">Activar sincronización automática</button>
+    <nav class="tabs" id="nav-tabs" role="tablist" aria-label="Secciones de Muni360"><div class="portal-navbrand"><img src="../escudo-ccba.png" alt="Club Ciudad de Buenos Aires"><span class="portal-ugi" aria-hidden="true">◎</span><b>Muni360</b><small>Unidad de Gestión Integral · CCBA</small></div><p class="portal-nav-role" id="portal-nav-role">Perfil autorizado</p><button type="button" class="tab" role="tab" data-tab="inicio" aria-selected="false"><span class="portal-icon" data-icon="home" aria-hidden="true"></span><span>Inicio</span></button><button type="button" class="tab" role="tab" data-tab="equipos" aria-selected="false"><span class="portal-icon" data-icon="users" aria-hidden="true"></span><span data-etiqueta-area="unidades">Equipos</span></button><button type="button" class="tab" role="tab" data-tab="asistencia" aria-selected="true"><span class="portal-icon" data-icon="check" aria-hidden="true"></span><span>Lista</span></button><button type="button" class="tab" role="tab" data-tab="evaluacion" aria-selected="false" id="tab-btn-evaluacion"><span class="portal-icon" data-icon="chart" aria-hidden="true"></span><span>Evaluar</span></button><button type="button" class="tab" role="tab" data-tab="analisis" aria-selected="false"><span class="portal-icon" data-icon="pie" aria-hidden="true"></span><span>Análisis</span></button><button type="button" class="tab" role="tab" data-tab="seguimiento" aria-selected="false"><span class="portal-icon" data-icon="trend" aria-hidden="true"></span><span>Alerta individual</span></button><button type="button" class="tab" role="tab" data-tab="ugi" aria-selected="false"><span class="portal-icon" data-icon="book" aria-hidden="true"></span><span>Herramientas</span></button><button type="button" class="tab" role="tab" data-tab="agenda" aria-selected="false"><span class="portal-icon" data-icon="calendar" aria-hidden="true"></span><span>Agenda</span></button><button type="button" class="tab" role="tab" data-tab="avisos" aria-selected="false"><span class="portal-icon" data-icon="bell" aria-hidden="true"></span><span>Avisos</span></button><button type="button" class="tab" role="tab" data-tab="auditoria" aria-selected="false" id="tab-btn-auditoria"><span class="portal-icon" data-icon="history" aria-hidden="true"></span><span>Cambios</span></button><button type="button" class="tab hidden" role="tab" data-tab="inteligencia" aria-selected="false" id="tab-btn-inteligencia" style="display:none"><span class="portal-icon" data-icon="trend" aria-hidden="true"></span><span>Inteligencia</span></button><button type="button" class="tab hidden" role="tab" data-tab="encuestas" aria-selected="false" id="tab-btn-encuestas" style="display:none"><span class="portal-icon" data-icon="check" aria-hidden="true"></span><span>Cuestionarios</span></button><button type="button" class="tab hidden" role="tab" data-tab="padron" aria-selected="false" id="tab-btn-padron"><span class="portal-icon" data-icon="settings" aria-hidden="true"></span><span>Padrón</span></button>    <div class="toolbar-cancha" id="owner-tools"><button type="button" class="btn-sec hidden" id="sync-sheets">Actualizar vistas de Sheets</button><button type="button" class="btn-sec hidden" id="auto-sheets">Activar sincronización automática</button>
       <a class="btn-sec hidden" id="link-admin-ugi" href="../admin/">Usuarios y permisos</a></div>
 <button type="button" class="btn-salir muni-salir-menu" id="btn-salir">Salir</button>
-<a href="../index.html" class="muni-return-menu" aria-label="Volver a la portada general de Muni360">← Muni360</a>
-</nav>
+<a href="../index.html" class="muni-return-menu" aria-label="Volver a la portada general de Muni360">← Muni360</a><p class="portal-navfoot">Club Ciudad de Buenos Aires<br><small data-etiqueta-area="pie">Gestión deportiva</small></p></nav>
 
     <!-- BARRA COMPACTA DE CONTEXTO ACTIVO (MODO CANCHA) -->
     <div id="barra-contexto-activo" class="barra-contexto">
@@ -236,7 +305,7 @@
           <select id="sel-categoria"></select>
         </div>
         <div class="field" style="margin:0;" id="wrap-sel-equipo">
-          <label for="sel-equipo">Subgrupo</label>
+          <label for="sel-equipo" data-etiqueta-area="subgrupo">Equipo / Tira</label>
           <select id="sel-equipo"></select>
         </div>
       </div>
@@ -253,15 +322,14 @@
          PESTAÑA 1: ASISTENCIA + COMIDA (COLONIA) + SEMÁFORO + PUNTOS CIUDAD
          =================================================================== -->
     <div id="analisis-subnav" class="rol-switch hidden" role="tablist" aria-label="Vistas de análisis" style="margin-bottom:14px;">
-      <button type="button" class="rol-btn" data-analisis-sub="analisis" aria-selected="true" onclick="cambiarTab('analisis')">Grupo</button>
+      <button type="button" class="rol-btn" data-analisis-sub="analisis" aria-selected="true" onclick="cambiarTab('analisis')" data-etiqueta-area="unidad">Equipo</button>
       <button type="button" class="rol-btn" data-analisis-sub="inteligencia" aria-selected="false" onclick="cambiarTab('inteligencia')">Alertas e IA</button>
       <button type="button" class="rol-btn" data-analisis-sub="encuestas" aria-selected="false" onclick="cambiarTab('encuestas')">Cuestionarios</button>
     </div>
     <section id="tab-inicio" class="hidden" aria-label="Inicio"></section>
     <section id="tab-inteligencia" class="hidden" aria-label="Inteligencia"></section>
     <section id="tab-encuestas" class="hidden" aria-label="Cuestionarios"></section>
-    <section id="tab-equipos" class="hidden" aria-label="Grupos"><div id="equipos-contenido"></div><div id="equipos-asignaciones"></div></section>
-    <section id="tab-comparar" class="hidden" aria-label="Comparar deportistas"></section>
+    <section id="tab-equipos" class="hidden" aria-label="Equipos" data-etiqueta-area-aria="unidades"><div id="equipos-contenido"></div><div id="equipos-asignaciones"></div></section>
     <section id="tab-seguimiento" class="hidden" aria-label="Seguimiento"></section>
     <section id="tab-agenda" class="hidden" aria-label="Horarios y agenda"></section>
     <section id="tab-avisos" class="hidden" aria-label="Avisos"></section>
@@ -271,7 +339,7 @@
         <div class="spread">
           <div>
             <h3 id="titulo-lista-asist">Asistencia</h3>
-            <details class="ayuda-asistencia"><summary aria-label="Ver referencias de asistencia y semáforo" title="Referencias de carga">?</summary><p class="hint" style="margin:0;" id="sub-lista-asist">— = Sin registrar / sin observar · P = Presente · A = Ausente · T = Tarde · 🟢🟡🔴 = Semáforo UGI · 🧩 = Apoyo DUA</p></details>
+            <details class="ayuda-asistencia"><summary aria-label="Ver referencias de asistencia y semáforo" title="Referencias de carga">?</summary><p class="hint" style="margin:0;" id="sub-lista-asist">— = Sin registrar / sin observar · P = Presente · A = Ausente · T = Tarde · 🟢🟡🔴 = Semáforo UGI · 🧩 = Alerta individual</p></details>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn-sec" id="btn-todos-p">Todos P</button>
@@ -279,7 +347,7 @@
           </div>
         </div>
 
-        <input type="search" id="buscar-alumno-asist" placeholder="🔍 Buscar deportista por apellido o nombre..." style="margin-bottom:10px; min-height:40px; font-size:0.86rem;">
+        <input type="search" id="buscar-alumno-asist" placeholder="Buscar deportista" style="margin-bottom:10px; min-height:40px; font-size:0.86rem;">
 
         <p id="portal-completion" class="portal-completion" role="status" aria-live="polite"></p>
         <div id="lista-asist"></div>
@@ -349,6 +417,10 @@
           <input type="text" id="eval-nuevo-gesto" placeholder="Nuevo gesto técnico" aria-label="Nuevo gesto técnico" style="flex:1;min-width:160px;">
           <button type="button" class="btn-sec" id="eval-btn-sumar-gesto">Agregar gesto</button>
         </div>
+        <div class="field hidden" id="eval-observacion-campo" style="margin-top:14px;">
+          <label for="eval-observacion">Observación interna (opcional)</label>
+          <textarea id="eval-observacion" maxlength="1000" rows="3"></textarea>
+        </div>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
           <button type="button" class="btn ok" id="btn-guardar-eval" style="flex:2;">Guardar y pasar al siguiente</button>
@@ -364,10 +436,9 @@
          =================================================================== -->
     <section id="tab-ugi" class="hidden">
       <div class="card">
-        <h3>🛠️ Asistente rápido de cancha · Enseñar a enseñar</h3>
-        <p class="hint">Elegí qué trabajar o destrabar hoy en tu grupo, rotá entre las 10 variantes de cada eje y registrá tu sesión.</p>
+        <h3>Planificador</h3>
 
-        <label>1. ¿Qué foco querés trabajar hoy?</label>
+        <label>Foco de la sesión</label>
         <div class="grid-situaciones" id="botonera-ugi">
           <button type="button" class="btn-situacion active" data-guia="Grupo disperso"><span>🎯</span><span>Grupo disperso</span></button>
           <button type="button" class="btn-situacion" data-guia="Frustración por error"><span>😤</span><span>Frustración</span></button>
@@ -379,7 +450,7 @@
         <div id="panel-respuesta-ugi" class="respuesta-box"></div>
 
         <div style="border-top:1px solid #e2e8f0; padding-top:12px; margin-top:12px;">
-          <label>2. Autoevaluación rápida de la sesión</label>
+          <label>Autoevaluación</label>
           <div style="display:flex; flex-direction:column; gap:8px; margin:8px 0 12px; font-size:0.86rem; font-weight:600;">
             <label style="text-transform:none; font-size:0.86rem; display:flex; align-items:center; gap:8px;">
               <input type="checkbox" id="chk-ugi-1" style="width:18px; height:18px; min-height:auto;"> Consigna clara en menos de 2 minutos
@@ -392,7 +463,7 @@
             </label>
           </div>
           <input type="text" id="nota-ugi-profe" placeholder="Observación breve de la práctica (opcional)..." style="margin-bottom:10px;">
-          <button type="button" class="btn ok" id="btn-registrar-ugi">Registrar sesión en bitácora UGI</button>
+          <button type="button" class="btn ok" id="btn-registrar-ugi">Registrar sesión</button>
         </div>
       </div>
 
@@ -448,20 +519,20 @@
 
       <div class="card"><label for="sel-archivo">Temporadas anteriores</label><select id="sel-archivo"><option value="">Sin archivos disponibles</option></select><div id="comparacion-temporada" role="status"></div></div>
       <div class="kpis">
-        <div class="kpi"><span id="lbl-kpi1">Técnica</span><b id="kpi-promedio">-</b><span id="sub-kpi1">sobre 10</span></div><div class="kpi"><span>Formación y convivencia</span><b id="kpi-formativo">-</b><span>sobre 10 · separado de técnica</span></div>
+        <div class="kpi"><span id="lbl-kpi1">Técnica</span><b id="kpi-promedio">-</b><span id="sub-kpi1">sobre 10</span></div><div class="kpi"><span>Formación y convivencia</span><b id="kpi-formativo">-</b><span>sobre 10</span></div>
         <div class="kpi kpi-ok"><span>Asistencia</span><b id="kpi-asistencia">-</b><span>presentismo</span></div>
         <div class="kpi kpi-warn"><span>Alertas (&lt;70%)</span><b id="kpi-alertas">0</b><span>seguimiento</span></div>
       </div>
 
       <div class="card" id="card-grafico-gestos">
-        <h3>Rendimiento por variable técnica y UGI</h3>
+        <h3>Rendimiento por variable</h3>
         <p class="hint">La variable más baja se marca en rojo para reforzar en la semana.</p>
         <div id="grafico-gestos"></div>
       </div>
 
-      <div class="card">
+      <div class="card" id="card-matriz-individual">
         <h3>Matriz individual del grupo</h3>
-        <p class="hint">Indicadores para revisar con el equipo. La alerta de asistencia requiere al menos 3 jornadas registradas por persona. No activan planes ni sanciones automáticamente. Sin observar no equivale a verde.</p>
+        <p class="hint">Las alertas de asistencia se calculan desde la tercera jornada.</p>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -509,7 +580,7 @@
             <input type="text" id="padron-cat" required placeholder="Ej: Mini / Sub 12 / Grupo 6 años">
           </div>
           <div class="field" id="wrap-padron-eq" style="margin:0;">
-            <label for="padron-eq">Subgrupo</label>
+            <label for="padron-eq" data-etiqueta-area="subgrupo">Equipo / Tira</label>
             <input type="text" id="padron-eq" placeholder="Ej: Tira A">
           </div>
         </div>
@@ -540,7 +611,7 @@
           <button type="button" class="btn" id="btn-sumar-gesto" style="width:auto; padding:0 18px;">Sumar</button>
         </div>
         <button type="button" class="btn-sec" id="btn-restaurar-gestos" style="margin-top:10px;">Restaurar gestos técnicos por defecto</button>
-        <p class="hint">Los gestos retirados dejan de mostrarse para nuevas evaluaciones; las evaluaciones históricas permanecen.</p>
+        <p class="hint">Los gestos desactivados conservan sus evaluaciones históricas. Las 4 C son comunes y obligatorias.</p>
       </div>
 
       <!-- 5. ZONA DE PELIGRO: REINICIO DE TEMPORADA Y VACIADO -->
@@ -601,7 +672,7 @@
     <section id="tab-auditoria" class="hidden"><div class="card"><h3>Historial de cambios</h3><p class="hint">Cada cambio de la app conserva autor, fecha y valores anteriores y nuevos. Un profe consulta sus propios cambios; Dirección consulta el historial autorizado.</p><button type="button" class="btn-sec" id="actualizar-auditoria">Actualizar</button><div id="audit-list"></div></div></section>
   </main>
   <div id="portal-backdrop" aria-hidden="true"></div>
-  <nav id="portal-mobile-nav" class="hidden" aria-label="Accesos principales"><button type="button" data-portal-tab="inicio"><span data-icon="home" aria-hidden="true"></span><small>Inicio</small></button><button type="button" data-portal-tab="asistencia"><span data-icon="check" aria-hidden="true"></span><small>Lista</small></button><button type="button" data-portal-tab="evaluacion"><span data-icon="chart" aria-hidden="true"></span><small>Evaluar</small></button><button type="button" data-portal-tab="comparar"><span data-icon="compare" aria-hidden="true"></span><small>Comparar</small></button></nav>
+  <nav id="portal-mobile-nav" class="hidden" aria-label="Accesos principales"><button type="button" data-portal-tab="inicio"><span data-icon="home" aria-hidden="true"></span><small>Inicio</small></button><button type="button" data-portal-tab="equipos"><span data-icon="users" aria-hidden="true"></span><small>Equipos</small></button><button type="button" data-portal-tab="asistencia"><span data-icon="check" aria-hidden="true"></span><small>Lista</small></button><button type="button" data-portal-tab="evaluacion"><span data-icon="chart" aria-hidden="true"></span><small>Evaluar</small></button></nav>
 
   <!-- MODAL EMERGENTE PASAPORTE DUA / LEGAJO PRIVADO DNI / TARJETA VERDE -->
   <div id="dua-modal" class="dua-modal-backdrop hidden">
@@ -618,19 +689,47 @@
   <script src="../assets/scripts/muni360-sync.js?v=74a354e37aff"></script>
   <script src="../assets/scripts/muni360-import.js?v=319abd041778"></script>
   <script src="../assets/scripts/muni360-demo-runtime.js?v=1f08a57984d4"></script>
-  <script src="../assets/scripts/muni360-presence.js?v=d1accb6ec590"></script>
   <script src="../assets/scripts/muni360-dashboard.js?v=101b5feae160"></script>
   <script src="../assets/scripts/muni360-inteligencia.js?v=7ff4a5d40513"></script>
   <script src="../assets/scripts/muni360-surveys.js?v=78a6afd90ee8"></script>
   <script src="../assets/scripts/muni360-portal.js?v=b16fb3c81b66"></script>
-  <script src="../assets/scripts/muni360-team-access.js?v=2b2010395979"></script>
+  <script src="../assets/scripts/muni360-team-access.js?v=96e705bfff53"></script>
   <script src="../assets/scripts/muni360-ui.js?v=6e3f72ff3824"></script>
+  <script src="../assets/scripts/muni360-presence.js?v=d1accb6ec590"></script>
   <script src="../assets/scripts/muni360-audit.js?v=7d6f32cf440e"></script>
   <script src="../assets/scripts/muni360-catalogo.js?v=49eae2afb7c3"></script>
   <script src="../assets/scripts/muni360-portal-comun.js?v=fe6ba21eefd3"></script>
   <script>
-    // Diferencias deliberadas entre portales; la lógica común vive en assets/scripts/muni360-portal-comun.js.
-    const PORTAL_MUNI = Object.freeze({ etiquetaSubgrupo: 'Subgrupo', prefijoSubgrupo: 'Subgrupo', estadoInicial: 'P', claveSesion: 'muni360cyc_sesion_activa' });
+    // Fuente única de los portales: /muni360/ (todas las áreas), /deportes/, /colonia/ y /coyfd/.
+    // El build fija window.MUNI_BASE_AREA en Colonia y COYFD y window.MUNI_UNIFIED_PORTAL en /muni360/.
+    // Las diferencias entre áreas salen de esta configuración y de CATALOGO_MUNI360 (esBase, tieneComida);
+    // la lógica común vive en assets/scripts/muni360-portal-comun.js.
+    const AREA_FIJA = ['Colonia','COYFD'].includes(window.MUNI_BASE_AREA) ? window.MUNI_BASE_AREA : '';
+    // Claves separadas por portal: una sesión de Deportes no se mezcla con una de Colonia/COYFD.
+    const CLAVES_PORTAL = Object.freeze(AREA_FIJA
+      ? { sesion: 'muni360cyc_sesion_activa', area: 'muni360cyc_area', ultimaArea: 'muni360cyc_ult_area', perfil: 'muni360cyc_perfil_cache:' }
+      : { sesion: 'muni360_sesion_activa', area: 'muni360_area', ultimaArea: 'muni360_ult_deporte', perfil: 'muni360_perfil_cache:' });
+    const esAreaBase = () => !!cfgActual()?.esBase;
+    const PORTAL_MUNI = Object.freeze({
+      get etiquetaSubgrupo() { return esAreaBase() ? 'Subgrupo' : 'Equipo / Tira'; },
+      get prefijoSubgrupo() { return esAreaBase() ? 'Subgrupo' : 'Tira'; },
+      estadoInicial: 'N',
+      claveSesion: CLAVES_PORTAL.sesion
+    });
+    // Textos que cambian entre deportes (equipos) y Colonia/COYFD (grupos).
+    function etiquetasArea() {
+      const base = esAreaBase();
+      return {
+        unidad: base ? 'Grupo' : 'Equipo', unidades: base ? 'Grupos' : 'Equipos',
+        subgrupo: base ? 'Subgrupo' : 'Equipo / Tira',
+        pie: base ? (AREA_FIJA || 'Colonia y COYFD') : 'Gestión deportiva'
+      };
+    }
+    function aplicarEtiquetasArea() {
+      const t = etiquetasArea();
+      document.querySelectorAll('[data-etiqueta-area]').forEach(el => { el.textContent = t[el.dataset.etiquetaArea]; });
+      document.querySelectorAll('[data-etiqueta-area-aria]').forEach(el => el.setAttribute('aria-label', t[el.dataset.etiquetaAreaAria]));
+    }
     // =========================================================================
     // 1. CONFIGURACIÓN MAESTRA MUNI 360 (100% GOOGLE SHEETS · SIN SUPABASE NI CLAVES EXPUESTAS)
     // =========================================================================
@@ -795,13 +894,12 @@
       if (syncClient && sesion?.expiresAt<=Date.now()) {
         syncClient.stop(); syncClient=null; sesion=null; sessionStorage.removeItem('muni360_v2_sesion'); limpiarCachePrivada(); storageScope='sin-sesion';
         datosDeporte={padron:[],asistencia:[],evaluaciones:[],fichas:{}}; $('dua-modal-body').textContent=''; $('dua-modal').classList.add('hidden');
-        ['app-header','barra-estado','app-screen','portal-mobile-nav'].forEach(id=>$(id).classList.add('hidden'));document.body?.classList.remove('portal-menu-open'); $('login-screen').classList.remove('hidden'); $('login-error').textContent='La sesión venció. Ingresá otra vez; los pendientes se conservan para tu cuenta.';
+        ['app-header','barra-estado','app-screen','portal-mobile-nav'].forEach(id=>$(id).classList.add('hidden'));document.body?.classList.remove('portal-menu-open'); $('login-screen').classList.remove('hidden'); mostrarEstadoAcceso('ready','La sesión venció. Ingresá otra vez; los pendientes se conservan para tu cuenta.',true);
       } else if (syncClient && navigator.onLine) syncClient.retry({automatic:true}).catch(e=>estadoSincronizacion({count:syncClient.queue.length,message:e.message}));
     }, 30000);
 
-    const AREA_FIJA=['Colonia','COYFD'].includes(window.MUNI_BASE_AREA)?window.MUNI_BASE_AREA:'';
     let sesion = null;
-    let areaActiva = AREA_FIJA || "Colonia";
+    let areaActiva = AREA_FIJA || "Básquet Caballeros";
     let tabActual = "asistencia";
 
     let datosDeporte = { padron: [], evaluaciones: [], asistencia: [], gestos: null, email: '' };
@@ -819,22 +917,27 @@
     // 4. INICIALIZACIÓN DE PANTALLA LOGIN MUNI 360 (VALIDACIÓN EN SERVIDOR)
     // =========================================================================
     const EMAIL_INGRESO_UNIFICADO = 'ugiccba@gmail.com';
+    // Actividades de este portal: Deportes, una sola área de base (Colonia o COYFD) o todas en /muni360/.
+    const actividadesPropiasPortal = () => CATALOGO_MUNI360.filter(x => AREA_FIJA ? x.nombre === AREA_FIJA : !x.esBase);
     function actividadesPortal(s) {
-      return esIngresoUnificado(s) ? CATALOGO_MUNI360 : CATALOGO_MUNI360.filter(x => x.esBase && (!AREA_FIJA || x.nombre===AREA_FIJA));
+      return (window.MUNI_UNIFIED_PORTAL || esIngresoUnificado(s)) ? CATALOGO_MUNI360 : actividadesPropiasPortal();
     }
-    const deportesSolo = CATALOGO_MUNI360.filter(x => x.esBase && (!AREA_FIJA || x.nombre===AREA_FIJA));
+    const deportesSolo = actividadesPropiasPortal();
+    $('login-deporte').innerHTML =
+      `<option value="">— Seleccionar Deporte —</option>` +
+      deportesSolo.map(d => `<option value="${esc(d.nombre)}">${esc(d.nombre)}</option>`).join('') +
+      '';
+
     $('sel-deporte').innerHTML = deportesSolo.map(d => `<option value="${esc(d.nombre)}">${esc(d.nombre)}</option>`).join('');
 
-    let areaElegidaLogin = almacen.getItem('muni360cyc_area') || (()=>{try{return localStorage.getItem('muni360cyc_ult_area');}catch(_){return '';}})() || "Colonia";
-    if (areaElegidaLogin !== "Colonia" && areaElegidaLogin !== "COYFD") areaElegidaLogin = "Colonia";
-    if(AREA_FIJA)areaElegidaLogin=AREA_FIJA;
+    let areaElegidaLogin = almacen.getItem(CLAVES_PORTAL.area) || (()=>{try{return localStorage.getItem(CLAVES_PORTAL.ultimaArea);}catch(_){return '';}})() || "Básquet Caballeros";
+    if (AREA_FIJA) areaElegidaLogin = AREA_FIJA;
+    else if (!window.MUNI_UNIFIED_PORTAL && (areaElegidaLogin === "Colonia" || areaElegidaLogin === "COYFD")) areaElegidaLogin = "Básquet Caballeros";
     $('login-profe').value = almacen.getItem('muni360_profe') || "";
 
     function marcarSeleccionLogin(nombreArea) {
-      if(AREA_FIJA&&nombreArea!==AREA_FIJA)return;
+      if (AREA_FIJA && nombreArea !== AREA_FIJA) return;
       areaElegidaLogin = nombreArea;
-      if ($('btn-base-colonia')) $('btn-base-colonia').classList.toggle('active', nombreArea === "Colonia");
-      if ($('btn-base-coyfd'))   $('btn-base-coyfd').classList.toggle('active', nombreArea === "COYFD");
       if ($('login-deporte'))    $('login-deporte').value = nombreArea;
       $('login-error').textContent = "";
     }
@@ -844,72 +947,87 @@
         if (e.target.value) marcarSeleccionLogin(e.target.value);
       });
     }
-    if ($('btn-base-colonia')) $('btn-base-colonia').addEventListener('click', () => marcarSeleccionLogin("Colonia"));
-    if ($('btn-base-coyfd'))   $('btn-base-coyfd').addEventListener('click', () => marcarSeleccionLogin("COYFD"));
 
     marcarSeleccionLogin(areaElegidaLogin);
 
 
 
-    let authLoad=0;
+    let authLoad=0, loggingIn=false;
+    function mostrarEstadoAcceso(modo,msg='',extras=false){
+      const chk=$('auth-checking'),btn=$('google-login'),sec=$('auth-secondary'),rev=$('revisar-acceso');
+      if(modo==='checking'){
+        if(chk){chk.classList.remove('hidden');if(chk.lastElementChild&&msg)chk.lastElementChild.textContent=msg;}
+        btn.classList.add('hidden');sec?.classList.add('hidden');rev.classList.add('hidden');$('login-error').textContent='';
+        return;
+      }
+      chk?.classList.add('hidden');btn.classList.remove('hidden');btn.disabled=false;
+      sec?.classList.toggle('hidden',!extras);rev.classList.toggle('hidden',!extras);
+      $('login-error').textContent=msg||'';
+    }
     async function cargarPerfilGoogle(user) {
       const attempt=++authLoad;
-      $('login-error').textContent='Comprobando autorización de UGI...';
+      mostrarEstadoAcceso('checking','Comprobando autorización de UGI…');
       try {
         const data=await MuniGoogle.call('/api/me');if(attempt!==authLoad)return;
         const p=data.profile;
-        if(p.status!=='activo') { $('google-login').classList.remove('hidden'); $('revisar-acceso').classList.remove('hidden'); $('login-error').textContent=p.status==='pendiente'?'Tu acceso está pendiente de aprobación por Dirección UGI.':p.status==='vencido'?'Tu autorización venció. Dirección puede renovarla.':'Tu acceso está suspendido. Contactá a Dirección UGI.';return; }
+        if(p.status!=='activo') { mostrarEstadoAcceso('ready',p.status==='pendiente'?'Tu acceso está pendiente de aprobación por Dirección UGI.':p.status==='vencido'?'Tu autorización venció. Dirección puede renovarla.':'Tu acceso está suspendido. Contactá a Dirección UGI.',true);return; }
         const emailPerfil=p.email||user?.email||'';
         const catalogo=actividadesPortal({email:emailPerfil});
         const available=catalogo.filter(d=>p.areas.includes(d.nombre));
         if(!available.length){
-          if(Array.isArray(p.areas)&&p.areas.some(a=>a!=='Colonia'&&a!=='COYFD')){window.location?.replace?.('../deportes/');return;}
-          if(Array.isArray(p.areas)&&p.areas.includes('Colonia')){window.location?.replace?.('../colonia/');return;}
-          if(Array.isArray(p.areas)&&p.areas.includes('COYFD')){window.location?.replace?.('../coyfd/');return;}
-          $('google-login').classList.remove('hidden');$('revisar-acceso').classList.remove('hidden');$('login-error').textContent='Tu cuenta no tiene actividades habilitadas en este portal. Consultá a Dirección.';return;
+          // Sin áreas en este portal: se lo lleva al portal donde sí tiene actividades.
+          if(!window.MUNI_UNIFIED_PORTAL&&Array.isArray(p.areas)){
+            if(AREA_FIJA&&p.areas.some(a=>CATALOGO_MUNI360.some(d=>d.nombre===a&&!d.esBase))){window.location?.replace?.('../deportes/');return;}
+            if(AREA_FIJA!=='Colonia'&&p.areas.includes('Colonia')){window.location?.replace?.('../colonia/');return;}
+            if(AREA_FIJA!=='COYFD'&&p.areas.includes('COYFD')){window.location?.replace?.('../coyfd/');return;}
+          }
+          mostrarEstadoAcceso('ready','Tu cuenta no tiene actividades habilitadas en este portal. Consultá a Dirección.',true);return;
         }
         limpiarCachePrivada();storageScope=p.uid;
-        let ultArea='';try{ultArea=localStorage.getItem('muni360cyc_ult_area')||'';}catch(_){}
-        const preferred=(AREA_FIJA&&available.some(d=>d.nombre===AREA_FIJA))?AREA_FIJA:(available.some(d=>d.nombre===ultArea)?ultArea:(available.some(d=>d.nombre===areaElegidaLogin)?areaElegidaLogin:available[0].nombre));
+        let ultDeporte='';try{ultDeporte=localStorage.getItem(CLAVES_PORTAL.ultimaArea)||'';}catch(_){}
+        const preferred=(AREA_FIJA&&available.some(d=>d.nombre===AREA_FIJA))?AREA_FIJA:available.some(d=>d.nombre===ultDeporte)?ultDeporte:(available.some(d=>d.nombre===areaElegidaLogin)?areaElegidaLogin:(available.find(d=>!d.esBase)||available[0]).nombre);
         const datosSesion={usuario:p.uid,email:emailPerfil,nombre:p.nombre,profeNombre:p.nombre,rol:p.rol,areas:p.areas,capabilities:p.capabilities,versionUsuario:p.version,canManageUsers:p.canManageUsers,esAdminTotal:!!p.canManageUsers,expiresAt:Number.MAX_SAFE_INTEGER,apiVersion:2,area:preferred};
         try{
-          if(localStorage.getItem('muni360_keep_signed_in')!=='false')localStorage.setItem('muni360cyc_perfil_cache:'+p.uid,JSON.stringify(datosSesion));
-          else localStorage.removeItem('muni360cyc_perfil_cache:'+p.uid);
+          if(localStorage.getItem('muni360_keep_signed_in')!=='false')localStorage.setItem(CLAVES_PORTAL.perfil+p.uid,JSON.stringify(datosSesion));
+          else localStorage.removeItem(CLAVES_PORTAL.perfil+p.uid);
         }catch(_){}
         iniciarSesion(datosSesion);
       }catch(e){
         if(user?.uid && !['PENDIENTE','VENCIDO','PERMISOS','SESION'].includes(e?.code)){
           try{
             if(localStorage.getItem('muni360_keep_signed_in')!=='false'){
-              const cached=JSON.parse(localStorage.getItem('muni360cyc_perfil_cache:'+user.uid)||'null');
+              const cached=JSON.parse(localStorage.getItem(CLAVES_PORTAL.perfil+user.uid)||'null');
               if(cached?.usuario===user.uid){
                 if(!cached.email && user?.email) cached.email = user.email;
-                const ult=localStorage.getItem('muni360cyc_ult_area')||'';
+                const ult=localStorage.getItem(CLAVES_PORTAL.ultimaArea)||'';
                 if(ult && Array.isArray(cached.areas) && cached.areas.includes(ult) && actividadesPortal(cached).some(d=>d.nombre===ult))cached.area=ult;
                 storageScope=user.uid;iniciarSesion(cached);return;
               }
             }
           }catch(_){}
         }
-        $('google-login').classList.remove('hidden');
-        $('revisar-acceso').classList.remove('hidden');
-        $('login-error').textContent=e.message||'No se pudo verificar el acceso. Reintentá con conexión.';
+        mostrarEstadoAcceso('ready',e.message||'No se pudo verificar el acceso. Reintentá con conexión.',true);
       }
     }
     $('login-form').addEventListener('submit',async e=>{
-      e.preventDefault();const btn=$('google-login');btn.disabled=true;$('login-error').textContent='Abriendo Google...';
-      try{await MuniGoogle.login();}catch(e){$('login-error').textContent=e.code==='auth/popup-blocked'?'El navegador bloqueó la ventana de Google. Permití abrirla y reintentá.':e.code==='auth/popup-closed-by-user'?'Ingreso cancelado. Podés intentarlo otra vez.':e.message||'No se pudo abrir Google.';}finally{btn.disabled=false;}
+      e.preventDefault();const btn=$('google-login');loggingIn=true;btn.disabled=true;$('login-error').textContent='Abriendo Google...';
+      try{await MuniGoogle.login();}catch(e){mostrarEstadoAcceso('ready',e.code==='auth/popup-blocked'?'El navegador bloqueó la ventana de Google. Permití abrirla y reintentá.':e.code==='auth/popup-closed-by-user'?'Ingreso cancelado. Podés intentarlo otra vez.':e.message||'No se pudo abrir Google.',true);}finally{loggingIn=false;btn.disabled=false;}
     });
     $('revisar-acceso').onclick=()=>cargarPerfilGoogle();
+    if($('cambiar-cuenta'))$('cambiar-cuenta').onclick=async()=>{
+      loggingIn=true;$('google-login').disabled=true;
+      try{await MuniGoogle.logout();await MuniGoogle.login();}
+      catch(e){mostrarEstadoAcceso('ready',e.code==='auth/popup-blocked'?'El navegador bloqueó la ventana de Google. Permití abrirla y reintentá.':e.code==='auth/popup-closed-by-user'?'Ingreso cancelado. Podés intentarlo otra vez.':e.message||'No se pudo abrir Google.',true);}
+      finally{loggingIn=false;$('google-login').disabled=false;}
+    };
     function iniciarSesion(datosSesion) {
-      const unificado=esIngresoUnificado(datosSesion);
-      const catalogo=actividadesPortal(datosSesion);
-      if(AREA_FIJA && !unificado){
-        if(!Array.isArray(datosSesion.areas)||!datosSesion.areas.includes(AREA_FIJA)){$('login-error').textContent='Tu cuenta no tiene acceso a '+AREA_FIJA+'. Volvé a los accesos de Muni360.';return;}
+      const catalogo = actividadesPortal(datosSesion);
+      // En /colonia/ y /coyfd/ la sesión queda acotada a esa sola área.
+      if(AREA_FIJA && !esIngresoUnificado(datosSesion)){
+        if(!Array.isArray(datosSesion.areas)||!datosSesion.areas.includes(AREA_FIJA)){mostrarEstadoAcceso('ready','Tu cuenta no tiene acceso a '+AREA_FIJA+'. Volvé a los accesos de Muni360.',true);return;}
         datosSesion={...datosSesion,areas:[AREA_FIJA],area:AREA_FIJA};
       }
-      const areasAutorizadas=catalogo.filter(d=>Array.isArray(datosSesion.areas)&&datosSesion.areas.includes(d.nombre));
-      if(!areasAutorizadas.length){$('login-error').textContent='Tu cuenta no tiene actividades habilitadas en este portal. Consultá a Dirección.';return;}
+      if(!catalogo.some(d=>Array.isArray(datosSesion.areas)&&datosSesion.areas.includes(d.nombre))){mostrarEstadoAcceso('ready','Tu cuenta no tiene actividades habilitadas en este portal. Consultá a Dirección.',true);return;}
       if(syncClient)syncClient.stop();
       sesion = datosSesion;
       if (almacen.getItem('muni360_modo_demo') !== '1') {
@@ -919,32 +1037,34 @@
         syncClient.retry().catch(e=>estadoSincronizacion({count:syncClient.queue.length,message:e.message}));
       }
 
-      areaActiva = (datosSesion.area && areasAutorizadas.some(x => x.nombre === datosSesion.area))
+      areaActiva = (datosSesion.area && datosSesion.area !== "TODOS" && catalogo.some(x => x.nombre === datosSesion.area))
         ? datosSesion.area
-        : (AREA_FIJA && areasAutorizadas.some(x => x.nombre === AREA_FIJA) ? AREA_FIJA : areasAutorizadas[0].nombre);
+        : ((AREA_FIJA && datosSesion.areas.includes(AREA_FIJA) ? AREA_FIJA : '') || catalogo.find(d => Array.isArray(datosSesion.areas) && datosSesion.areas.includes(d.nombre) && !d.esBase)?.nombre || catalogo.find(d => Array.isArray(datosSesion.areas) && datosSesion.areas.includes(d.nombre))?.nombre || "Básquet Caballeros");
 
       const rutaGuardada=window.history?.state?.muni360Nav;
       const rutaInicial=rutaAutorizadaMuni(rutaGuardada)?rutaGuardada:null;
       if(rutaInicial)areaActiva=rutaInicial.area;
 
-      almacen.setItem('muni360cyc_area', areaActiva);
-      try { if (almacen.getItem('muni360_modo_demo') !== '1') localStorage.setItem('muni360cyc_ult_area', areaActiva); } catch(_) {}
+      almacen.setItem(CLAVES_PORTAL.area, datosSesion.esAdminTotal && !AREA_FIJA ? "TODOS" : areaActiva);
+      try { if (almacen.getItem('muni360_modo_demo') !== '1') localStorage.setItem(CLAVES_PORTAL.ultimaArea, areaActiva); } catch(_) {}
       almacen.setItem('muni360_profe', datosSesion.profeNombre || "Juan Machado");
-      almacen.setItem('muni360cyc_sesion_activa', JSON.stringify({ ...datosSesion, area: areaActiva }));
+      almacen.setItem(CLAVES_PORTAL.sesion, JSON.stringify({ ...datosSesion, area: areaActiva }));
 
       $('login-screen').classList.add('hidden');
-      ['app-header', 'barra-estado', 'app-screen', 'portal-mobile-nav'].forEach(id => $(id).classList.remove('hidden'));
+      ['app-header', 'barra-estado', 'app-screen','portal-mobile-nav'].forEach(id => $(id).classList.remove('hidden'));
 
-      $('sel-deporte').innerHTML=catalogo.filter(d=>sesion.areas.includes(d.nombre)).map(d=>'<option value="'+esc(d.nombre)+'">'+esc(d.nombre)+'</option>').join('');
-      const esAdmin = catalogo.filter(d=>sesion.areas.includes(d.nombre)).length>1;
+      $('sel-deporte').innerHTML=actividadesPortal(sesion).filter(d=>sesion.areas.includes(d.nombre)).map(d=>'<option value="'+esc(d.nombre)+'">'+esc(d.nombre)+'</option>').join('');
+      const esAdmin = actividadesPortal(sesion).filter(d=>sesion.areas.includes(d.nombre)).length>1;
       $('wrap-deporte-admin').classList.toggle('hidden', !esAdmin);
       $('sel-deporte').value = areaActiva;
       $('input-fecha').value = rutaInicial?.fecha||fechaLocal(0);
 
       actualizarCabeceraYPestanas();
+      iniciarEleccionGrupo();
       const cargaInicial=cargarAreaActiva();
-      cambiarTab(rutaInicial?.tab||'inicio','replace');
-      if(rutaInicial&&tabActual!==rutaInicial.tab)cambiarTab('inicio','replace');
+      const portada=esProfePorEquipo()?'equipos':'inicio';
+      cambiarTab(rutaInicial?.tab||portada,'replace');
+      if(rutaInicial&&tabActual!==rutaInicial.tab)cambiarTab(portada,'replace');
       if(rutaInicial?.categoria&&rutaInicial?.equipo){
         Promise.resolve(cargaInicial).then(()=>{
           if(sesion?.usuario!==rutaInicial.usuario||areaActiva!==rutaInicial.area)return;
@@ -974,12 +1094,15 @@
       try{Object.keys(localStorage).filter(k=>k.startsWith('muni360_perfil_cache:')||k.startsWith('muni360cyc_perfil_cache:')).forEach(k=>localStorage.removeItem(k));}catch(_){}
       $('dua-modal').classList.add('hidden'); $('dua-modal-body').textContent='';
       const wasDemo=almacen.getItem('muni360_modo_demo')==='1';
-      ['app-header','barra-estado','app-screen','portal-mobile-nav'].forEach(id=>$(id).classList.add('hidden')); document.body?.classList.remove('portal-menu-open'); $('portal-menu').setAttribute('aria-expanded','false'); $('login-screen').classList.remove('hidden');
-      if(!wasDemo&&typeof window.location?.replace==='function')window.location.replace('../');
+      ['app-header','barra-estado','app-screen','portal-mobile-nav'].forEach(id=>$(id).classList.add('hidden')); document.body?.classList.remove('portal-menu-open'); $('portal-menu').setAttribute('aria-expanded','false'); $('login-screen').classList.remove('hidden'); mostrarEstadoAcceso('ready','',false);
+      if(!wasDemo&&!window.MUNI_UNIFIED_PORTAL&&typeof window.location?.replace==='function')window.location.replace('../');
     });
 
 
-    function esCoordOAdmin(){return !!sesion && ['administrarPadron','verLegajo','editarDua','archivar'].some(permiso);}
+    const pestanasProfe=['equipos','asistencia','evaluacion','analisis','ugi'];
+    function esProfePorEquipo(){return sesion?.rol==='Profe';}
+    function esCoordOAdmin(){return !!sesion && !esProfePorEquipo() && ['administrarPadron','verLegajo','editarDua','archivar'].some(permiso);}
+
 
 
     function actualizarCabeceraYPestanas() {
@@ -988,10 +1111,9 @@
       window.MuniSurveys?.mount(sesion);
       document.getElementById('management-panel')?.classList.toggle('hidden',tabActual!=='inicio');
       $('portal-nav-role').textContent=sesion.rol||'Perfil autorizado';
-      const navEq=document.querySelector?.('#nav-tabs [data-tab="equipos"] span:last-child');
-      if(navEq)navEq.textContent=cfgActual().esBase?'Grupos':'Equipos';
+      aplicarEtiquetasArea();
       window.MuniPortal?.hydrate?.();
-      const mostrarOwnerTools = Boolean(sesion.canManageUsers || (sesion.esAdminTotal && almacen.getItem('muni360_modo_demo')==='1'));
+      const mostrarOwnerTools=Boolean(sesion.canManageUsers||(sesion.esAdminTotal&&almacen.getItem('muni360_modo_demo')==='1'));
       $('owner-tools').classList.toggle('hidden',!mostrarOwnerTools);
       const cfg = cfgActual();
       aplicarModoConsulta();
@@ -1001,7 +1123,7 @@
       $('sync-sheets').classList.toggle('hidden',!sesion.canManageUsers);
       $('auto-sheets').classList.toggle('hidden',!sesion.canManageUsers);
       $('link-admin-ugi').classList.toggle('hidden',!(sesion.canManageUsers || sesion.esAdminTotal && almacen.getItem('muni360_modo_demo')==='1'));
-      $('link-admin-ugi').href='../admin/'+(almacen.getItem('muni360_modo_demo')==='1'?'?demo=1':'');
+      $('link-admin-ugi').href=(window.MUNI_UNIFIED_PORTAL?'./admin/':'../admin/')+(almacen.getItem('muni360_modo_demo')==='1'?'?demo=1':'');
       const puedePadron = esCoordOAdmin();
       $('tab-btn-padron').classList.toggle('hidden', !puedePadron);
       $('nav-tabs').classList.toggle('cuatro', !puedePadron);
@@ -1010,6 +1132,17 @@
       $('tab-btn-inteligencia').classList.toggle('hidden',!verCambios);
       $('tab-btn-encuestas').classList.toggle('hidden',!verCambios);
       $('nav-tabs').classList.toggle('nav-operativa',!verCambios&&!puedePadron);
+      const extraTabs=['inicio','seguimiento','agenda','avisos'];
+      document.querySelectorAll('#nav-tabs .tab').forEach(button=>{
+        if(extraTabs.includes(button.dataset.tab))button.classList.toggle('hidden',esProfePorEquipo());
+      });
+      const labelEq=etiquetasArea().unidades;
+      const mobile=$('portal-mobile-nav');
+      const accesos=esProfePorEquipo()?
+        [['equipos','users',labelEq],['asistencia','check','Lista'],['evaluacion','chart','Evaluar'],['ugi','book','Herramientas']]:
+        [['inicio','home','Inicio'],['equipos','users',labelEq],['asistencia','check','Lista'],['evaluacion','chart','Evaluar']];
+      mobile.innerHTML=accesos.map(([id,icon,label])=>'<button type="button" data-portal-tab="'+id+'"><span data-icon="'+icon+'" aria-hidden="true"></span><small>'+label+'</small></button>').join('');
+      window.MuniPortal?.hydrate?.();
       if(!verCambios){$('audit-list').textContent='';cuestionariosActividad=[];cuestionariosAreaCargada='';$('card-cuestionarios-analisis')?.classList.add('hidden');if(['auditoria','inteligencia','encuestas'].includes(tabActual))cambiarTab('asistencia','replace');}
       $('wrap-deporte-admin').classList.toggle('hidden', !(sesion?.areas?.filter(a=>actividadesPortal(sesion).some(d=>d.nombre===a)).length>1));
 
@@ -1026,13 +1159,15 @@
     }
 
     $('sel-deporte').addEventListener('change', e => {
-      if(AREA_FIJA&&!esIngresoUnificado(sesion)&&e.target.value!==AREA_FIJA){e.target.value=AREA_FIJA;return;}
+      if (AREA_FIJA && !esIngresoUnificado(sesion) && e.target.value !== AREA_FIJA) { e.target.value = AREA_FIJA; return; }
+      if (draftContext) { e.target.value = areaActiva; toast('Guardá la asistencia antes de cambiar de actividad.'); return; }
       areaActiva = e.target.value;
       pendingPadronGroups=null;actualizarVistaPreviaPadron();
-      try { if (almacen.getItem('muni360_modo_demo') !== '1') localStorage.setItem('muni360cyc_ult_area', areaActiva); } catch(_) {}
+      try { if (almacen.getItem('muni360_modo_demo') !== '1') localStorage.setItem(CLAVES_PORTAL.ultimaArea, areaActiva); } catch(_) {}
       $('sel-categoria').value = '';
       $('sel-equipo').value = '';
       actualizarCabeceraYPestanas();
+      iniciarEleccionGrupo();
       cargarAreaActiva();
     });
 
@@ -1199,20 +1334,37 @@
         $('estado-txt').textContent='🎬 DEMOSTRACIÓN · Datos ficticios · Sin envíos a Google'; return;
       }
       const client=syncClient,uid=sesion?.usuario;
-      let cached=null;try{cached=JSON.parse(almacen.getItem('muni360_cache_'+d)||'null');}catch(_){}
-      // Prefer this authenticated client's confirmed snapshot over browser cache.
-      const previous=client?.snapshots?.[d]||cached;
+      const scopedCoach=esProfePorEquipo();
+      let cached=null;if(!scopedCoach){try{cached=JSON.parse(almacen.getItem('muni360_cache_'+d)||'null');}catch(_){}}
+      // Sports coaches reauthorize whenever their team data is loaded.
+      const previous=scopedCoach?null:client?.snapshots?.[d]||cached;
+      const sameAuthorizedView=scopedCoach&&client?.snapshots?.[d]===datosDeporte&&datosDeporte.scopeEquipos;
       if(previous&&Array.isArray(previous.padron)&&Array.isArray(previous.asistencia)&&Array.isArray(previous.evaluaciones)){
         datosDeporte=previous;renderFiltrosDeporte();renderVistaActiva();
-      }else{
+      }else if(!sameAuthorizedView){
         datosDeporte={padron:[],asistencia:[],evaluaciones:[],gestos:null,fichas:{}};renderFiltrosDeporte();renderVistaActiva();
       }
-      if(client?.queue.some(x=>x.payload.deporte===d)){client.status('Enviá o revisá los pendientes antes de actualizar.');return;}
-      $('estado-txt').textContent='Conectando con Google...';
+      if(!scopedCoach&&client?.queue.some(x=>x.payload.deporte===d)){client.status('Enviá o revisá los pendientes antes de actualizar.');return;}
+      $('estado-txt').textContent='Consultando los datos confirmados…';
       try {
         const j=await client.read(d);
         if (client!==syncClient || uid!==sesion?.usuario || d!==areaActiva || secuencia!==secuenciaCargaArea) return;
-        client.snapshots[d]=j; datosDeporte=j; almacen.setItem('muni360_cache_'+d,JSON.stringify(j));
+        if(scopedCoach&&j.scopeEquipos!==true){
+          delete client.snapshots[d];
+          throw new Error('La actualización de permisos por equipo todavía no está disponible.');
+        }
+        client.snapshots[d]=j;
+        datosDeporte=j;
+        if(scopedCoach && j.accessVersion) sesion.versionUsuario=j.accessVersion;
+        if(!scopedCoach) almacen.setItem('muni360_cache_'+d,JSON.stringify(j));
+        if(scopedCoach && esperaEquipo && categoriasDep().length===1){
+          const [categoria]=categoriasDep();
+          const equipos=equiposDep(categoria);
+          if(equipos.length===1){
+            $('sel-categoria').innerHTML=opcionesGrupo([categoria],'Elegí la categoría');
+            abrirGrupoPortal(categoria,equipos[0]);
+          }
+        }
         window._asistKeyActual=null; renderFiltrosDeporte(); renderVistaActiva(); renderHistorialUgiLocal();
         $('estado-txt').textContent=j.sheetsStatus==='pending'?(window.MUNI_CONFIG.backend==='supabase'?'✓ Guardado en la base · Copia a Sheets pendiente':'✓ Guardado en Sheets privado · Vistas de actividad pendientes'):'✓ Guardado · Vistas de Sheets actualizadas'; $('estado-acciones').innerHTML='';
         $('sel-archivo').innerHTML='<option value="">Comparar con temporada archivada...</option>'+j.archivos.map(a=>`<option value="${esc(a.id)}">${esc(Muni360Time.format(a.fecha))} · ${esc(a.modo)}</option>`).join('');
@@ -1220,17 +1372,55 @@
         cargarCuestionariosAnalisis(true);
         window.MuniSurveys?.refreshGroups?.(d);
         if(client.queue.length)client.status('Datos de '+d+' actualizados. Podés trabajar en esta actividad; revisá los pendientes indicados.');
-      } catch(e) { if(client===syncClient&&uid===sesion?.usuario&&d===areaActiva&&secuencia===secuenciaCargaArea)$('estado-txt').textContent='No se pudo actualizar. Se conservan los últimos datos confirmados. '+e.message; }
+      } catch(e) {
+        if(client!==syncClient||uid!==sesion?.usuario||d!==areaActiva||secuencia!==secuenciaCargaArea)return;
+        const denied=scopedCoach&&['PERMISOS','PENDIENTE','VENCIDO','SESION'].includes(e.code);
+        if(denied){
+          delete client.snapshots[d];
+          datosDeporte={padron:[],asistencia:[],evaluaciones:[],gestos:null,fichas:{}};
+          renderFiltrosDeporte();renderVistaActiva();
+        }
+        $('estado-txt').textContent=denied?e.message:'No se pudo actualizar. Se conservan los últimos datos confirmados. '+e.message;
+      }
     }
 
 
     let filtrosDesplegados = false;
+    let esperaEquipo = false;
+
+    function iniciarEleccionGrupo() {
+      esperaEquipo = true;
+      $('app-screen').classList.toggle('eligiendo-grupo', esperaEquipo);
+      $('sel-categoria').value = '';
+      $('sel-equipo').value = '';
+      filtrosDesplegados = true;
+      cambiarTab(esProfePorEquipo()?'equipos':'asistencia');
+    }
+
+    function opcionesGrupo(opciones, indicacion) {
+      return '<option value="">' + indicacion + '</option>' +
+        opciones.map(valor => '<option value="' + esc(valor) + '">' + esc(valor) + '</option>').join('');
+    }
 
 
 
 
     function renderFiltrosDeporte() {
       const cats = categoriasDep();
+      if (!esperaEquipo &&
+          !equiposDep($('sel-categoria').value).includes($('sel-equipo').value)) iniciarEleccionGrupo();
+      if (esperaEquipo) {
+        const categoria = $('sel-categoria').value;
+        $('sel-categoria').innerHTML = opcionesGrupo(cats, cats.length ? 'Elegí la categoría o grupo' : 'Sin grupos cargados');
+        $('sel-categoria').value = cats.includes(categoria) ? categoria : '';
+        const equipos = equiposDep($('sel-categoria').value);
+        $('sel-equipo').innerHTML = opcionesGrupo(equipos, esAreaBase() ? 'Elegí el subgrupo' : 'Elegí el equipo o tira');
+        $('sel-equipo').disabled = !equipos.length;
+        filtrosDesplegados = true;
+        actualizarBarraContexto();
+        return;
+      }
+      $('sel-equipo').disabled = false;
       const ultCat = almacen.getItem('muni360_ult_cat_' + areaActiva) || '';
       const prevCat = $('sel-categoria').value;
 
@@ -1283,21 +1473,39 @@
     });
 
     $('sel-categoria').addEventListener('change', () => {
+      if (esperaEquipo) {
+        renderFiltrosDeporte();
+        renderVistaActiva();
+        return;
+      }
+      const prevEq = $('sel-equipo').value;
       const eqs = equiposDep($('sel-categoria').value);
       const ultEq = almacen.getItem('muni360_ult_eq_' + areaActiva) || '';
-      $('sel-equipo').innerHTML = eqs.length ? eqs.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('') : `<option value="General">General</option>`;
-      if (ultEq && eqs.includes(ultEq)) $('sel-equipo').value = ultEq;
-      guardarUltimaSeleccionGrupo();
+      $('sel-equipo').innerHTML = eqs.length
+        ? eqs.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('')
+        : `<option value="General">General</option>`;
+      $('sel-equipo').disabled = false;
+      if (eqs.includes(prevEq)) $('sel-equipo').value = prevEq;
+      else if (ultEq && eqs.includes(ultEq)) $('sel-equipo').value = ultEq;
+      else if (eqs.length) $('sel-equipo').value = eqs[0];
       filtrosDesplegados = eqs.length > 1;
+      guardarUltimaSeleccionGrupo();
       actualizarBarraContexto();
       renderVistaActiva();
     });
 
     $('sel-equipo').addEventListener('change', () => {
+      const estabaEligiendo = esperaEquipo;
+      if (esperaEquipo) {
+        if (!equiposDep($('sel-categoria').value).includes($('sel-equipo').value)) return;
+        esperaEquipo = false;
+        $('app-screen').classList.remove('eligiendo-grupo');
+      }
       guardarUltimaSeleccionGrupo();
       filtrosDesplegados = false;
       actualizarBarraContexto();
       renderVistaActiva();
+      if (estabaEligiendo && ['inicio','equipos','asistencia'].includes(tabActual)) cambiarTab('asistencia');
     });
 
     $('input-fecha').addEventListener('change', () => {
@@ -1329,13 +1537,13 @@
       const btnSem = e.target.closest('button[data-sem]');
 
       if (btnPat) {
-        asistTempDep[j] = btnPat.dataset.e;
+        asistTempDep[j] = asistTempDep[j]===btnPat.dataset.e?'N':btnPat.dataset.e;
         if (asistTempDep[j] === 'A') comidaTempDep[j] = false;
       } else if (btnCom) {
         comidaTempDep[j] = !comidaTempDep[j];
         if (comidaTempDep[j] && !['P','T'].includes(asistTempDep[j])) asistTempDep[j] = 'P';
       } else if (btnSem) {
-        semTempDep[j] = btnSem.dataset.sem;
+        semTempDep[j] = semTempDep[j]===btnSem.dataset.sem?'N':btnSem.dataset.sem;
       }
       renderAsistencia();
     });
@@ -1361,6 +1569,11 @@
 
 
 
+    // La observación interna se muestra a quien puede evaluar (el servidor aplica la misma regla).
+    function puedeVerObservacionEval(){
+      return ['Profe','Coordinación','Dirección UGI'].includes(sesion?.rol);
+    }
+
     function renderEvaluacion() {
       const lista = plantelActualNombres();
       const fecha = $('input-fecha').value;
@@ -1370,7 +1583,7 @@
               <span>${esc(nombreBaseDua(j))}</span>
               ${evalDeJugador(j, fecha) ? '<span class="tag">✓ Evaluado</span>' : ''}
             </button>`).join('')
-        : `<p class="hint" style="text-align:center; padding:14px 0;">No hay deportistas cargados en este grupo.</p>`;
+        : '<p class="hint">No hay deportistas habilitados para evaluar en este grupo.</p>';
     }
 
     $('lista-eval').addEventListener('click', e => {
@@ -1380,12 +1593,33 @@
       abrirPanelEval(j);
     });
 
+    function contextoEvaluacion(){return {uid:storageScope,deporte:areaActiva,categoria:$('sel-categoria').value,equipo:$('sel-equipo').value||'General',fecha:$('input-fecha').value,jugador:jugadorActivo};}
+    function claveBorradorEvaluacion(){return 'muni360_eval_borrador:'+JSON.stringify(contextoEvaluacion());}
+    function guardarBorradorEvaluacion(){
+      if(esSoloConsulta()||!jugadorActivo)return;
+      try{localStorage.setItem(claveBorradorEvaluacion(),JSON.stringify({...contextoEvaluacion(),notas:{...notasTemp},observacion:$('eval-observacion').value}));$('eval-draft-status').textContent='Borrador conservado en este dispositivo. Pulsá Guardar para confirmar la evaluación.';}
+      catch(_){$('eval-draft-status').textContent='No se pudo conservar el borrador. Guardá la evaluación antes de salir.';}
+    }
+    function recuperarBorradorEvaluacion(){
+      $('eval-draft-status').textContent='';if(esSoloConsulta())return;
+      try{
+        const saved=JSON.parse(localStorage.getItem(claveBorradorEvaluacion())||'null');
+        if(!saved||JSON.stringify({...saved,notas:undefined,observacion:undefined})!==JSON.stringify(contextoEvaluacion()))return;
+        const entries=Object.entries(saved.notas||{}).filter(([k,n])=>!['__proto__','constructor','prototype'].includes(k)&&typeof n==='number'&&Number.isFinite(n)&&n>=1&&n<=10);
+        if(puedeVerObservacionEval()&&typeof saved.observacion==='string')$('eval-observacion').value=saved.observacion.slice(0,1000);
+        notasTemp=Object.fromEntries(entries);$('eval-draft-status').textContent='Borrador recuperado para revisar. Todavía no se envió al servidor.';
+      }catch(_){}
+    }
+    $('eval-observacion').addEventListener('input',guardarBorradorEvaluacion);
     function abrirPanelEval(jugador) {
+      if(!plantelActualNombres().includes(jugador))return;
       jugadorActivo = jugador;
       window._evalContext=JSON.stringify([storageScope,areaActiva,$('sel-categoria').value,$('sel-equipo').value,$('input-fecha').value]);
-      if(!plantelActualNombres().includes(jugador))return;
       const previa = evalDeJugador(jugador, $('input-fecha').value);
       notasTemp = previa ? { ...previa.notas } : {};
+      $('eval-observacion-campo').classList.toggle('hidden',!puedeVerObservacionEval());
+      $('eval-observacion').value=puedeVerObservacionEval()?(previa?.observacion||''):'';
+      recuperarBorradorEvaluacion();
       const eraArq = Object.keys(notasTemp).some(k => k.startsWith('Arquero:')) || /\b(arq|arquero|arquera)\b/i.test(jugador);
       puestoEval = (tieneArqueroActual() && eraArq) ? 'arquero' : 'campo';
 
@@ -1451,6 +1685,7 @@
       notasTemp[g] = nuevo;
       $(`nota-input-${gi}`).value = nuevo;
       $(`stepper-${gi}`).classList.add('con-valor');
+      guardarBorradorEvaluacion();
     });
 
     $('contenedor-gestos').addEventListener('input', e => {
@@ -1466,6 +1701,7 @@
         notasTemp[g] = val;
         $(`stepper-${gi}`).classList.add('con-valor');
       }
+      guardarBorradorEvaluacion();
     });
 
 
@@ -1473,10 +1709,18 @@
       const notas=Object.fromEntries(Object.entries(notasTemp).filter(([k])=>gestosActuales().includes(k)));
       if (!Object.keys(notas).length || !jugadorActivo) return toast('Puntuá al menos una variable.');
       const fecha=$('input-fecha').value, categoria=$('sel-categoria').value, equipo=$('sel-equipo').value||'General', jugador=jugadorActivo;
-      if (!await enviarOperacion({tipo:'EVALUACION',deporte:areaActiva,fecha,categoria,equipo,jugador,notas})) return;
+      if(esSoloConsulta())return toast('Tu acceso es de consulta.');
+      if(!plantelActualNombres().includes(jugador))return toast('Ese deportista ya no figura en el plantel.');
+      const observacion=puedeVerObservacionEval()?$('eval-observacion').value.trim():undefined;
+      const payload={tipo:'EVALUACION',deporte:areaActiva,fecha,categoria,equipo,jugador,notas,...(observacion!==undefined?{observacion}:{})};
+      const confirmado=await enviarOperacion(payload);
+      const enCola=syncClient?.queue.some(x=>x.payload.tipo==='EVALUACION'&&x.payload.deporte===areaActiva&&x.payload.fecha===fecha&&x.payload.categoria===categoria&&x.payload.equipo===equipo&&x.payload.jugador===jugador&&JSON.stringify(x.payload.notas)===JSON.stringify(notas)&&x.payload.observacion===observacion);
+      if(confirmado||enCola){try{localStorage.removeItem(claveBorradorEvaluacion());}catch(_){}$('eval-draft-status').textContent=confirmado?'Evaluación confirmada.':'Evaluación pendiente de confirmación; conservada en este dispositivo.';}
+      if(!confirmado)return;
       datosDeporte.evaluaciones=datosDeporte.evaluaciones.filter(r=>!(r.fecha===fecha && r.categoria===categoria && r.equipo===equipo && r.jugador===jugador));
-      datosDeporte.evaluaciones.push({fecha,categoria,equipo,jugador,notas});
-      almacen.setItem('muni360_cache_'+areaActiva,JSON.stringify(datosDeporte)); renderVistaActiva();
+      datosDeporte.evaluaciones.push({fecha,categoria,equipo,jugador,notas,...(observacion?{observacion}:{})});
+      if(!esProfePorEquipo()||almacen.getItem('muni360_modo_demo')==='1')almacen.setItem('muni360_cache_'+areaActiva,JSON.stringify(datosDeporte));
+      renderVistaActiva();
       const pl=plantelActualNombres(),idx=pl.indexOf(jugador),sig=[...pl.slice(idx+1),...pl.slice(0,idx)].find(j=>!evalDeJugador(j,fecha));
       if (sig) abrirPanelEval(sig); else {jugadorActivo=null;$('panel-gestos').classList.add('hidden');}
     });
@@ -1889,11 +2133,11 @@
       if (!btn) return;
       if (!puedeEditarGestos()) return toast('Sin permiso para administrar gestos.');
       const gQuitar = btn.dataset.quitarGesto;
+      if (GESTOS_COMUNES_UGI.includes(gQuitar)) return toast('Las 4 C son obligatorias.');
       const base = (Array.isArray(datosDeporte.gestos) && datosDeporte.gestos.length) ? [...datosDeporte.gestos] : [...cfgActual().gestos];
-      if (GESTOS_COMUNES_UGI.includes(gQuitar)) return toast('Las 4C UGI son obligatorias.');
       if (!base.includes(gQuitar)) return toast('Este gesto ya no está configurado.');
-      if (base.length===1) return toast('Agregá otro gesto antes de quitar el último.');
-      if (!confirm('¿Quitar este gesto de las próximas evaluaciones? Se conservan las notas históricas.')) return;
+      if (base.length === 1) return toast('Agregá otro gesto antes de quitar el último.');
+      if (!confirm('¿Quitar "' + gQuitar + '" de las próximas evaluaciones? Las notas históricas se conservarán.')) return;
       const nueva=base.filter(g=>g!==gQuitar); if (!await enviarOperacion({tipo:'GESTOS',deporte:areaActiva,gestos:nueva})) return;
       datosDeporte.gestos = nueva;
       almacen.setItem('muni360_cache_' + areaActiva, JSON.stringify(datosDeporte));
@@ -1941,7 +2185,7 @@
     }
 
     // Historial de pantallas de Muni360: no cambia la URL ni la autenticación.
-    const HISTORIA_PORTAL_MUNI = AREA_FIJA==='COYFD'?'coyfd':'colonia';
+    const HISTORIA_PORTAL_MUNI = AREA_FIJA ? AREA_FIJA.toLowerCase() : 'deportes';
     let restaurandoHistorialMuni = false;
     window.addEventListener('popstate',e=>{
       if(rutaAutorizadaMuni(e.state?.muni360Nav)){
@@ -1953,12 +2197,23 @@
     $('sel-deporte').addEventListener('change',()=>registrarRutaMuni('push'));
 
     function cambiarTab(id, modoHistorial='push') {
+      if(esProfePorEquipo()&&!pestanasProfe.includes(id))return;
       if(['auditoria','inteligencia','encuestas'].includes(id)&&!puedeVerCambios())return;
       if (id === 'padron' && !esCoordOAdmin()) return;
-      if(!['inicio','equipos','comparar','seguimiento','agenda','avisos','asistencia','evaluacion','ugi','analisis','padron','auditoria','inteligencia','encuestas'].includes(id))return;
+      if(!['inicio','equipos','seguimiento','agenda','avisos','asistencia','evaluacion','ugi','analisis','padron','auditoria','inteligencia','encuestas'].includes(id))return;
+      if(['evaluacion','seguimiento','analisis'].includes(id)&&(esperaEquipo||!$('sel-categoria').value)){
+        const cats=categoriasDep();
+        if(cats.length){
+          const ultCat=almacen.getItem('muni360_ult_cat_'+areaActiva)||'';
+          const cat=cats.includes(ultCat)?ultCat:cats[0];
+          const eqs=equiposDep(cat),ultEq=almacen.getItem('muni360_ult_eq_'+areaActiva)||'';
+          const eq=eqs.includes(ultEq)?ultEq:(eqs[0]||'General');
+          abrirGrupoPortal(cat,eq);
+        }
+      }
       tabActual = id;
       window.scrollTo?.({top:0,behavior:'auto'});
-      ['inicio','equipos','comparar','seguimiento','agenda','avisos','asistencia', 'evaluacion', 'ugi', 'analisis', 'padron', 'auditoria', 'inteligencia', 'encuestas'].forEach(t => {
+      ['inicio','equipos','seguimiento','agenda','avisos','asistencia', 'evaluacion', 'ugi', 'analisis', 'padron', 'auditoria', 'inteligencia', 'encuestas'].forEach(t => {
         $('tab-' + t).classList.toggle('hidden', t !== id);
       });
       document.querySelectorAll('#nav-tabs .tab').forEach(b => {
@@ -1979,7 +2234,7 @@
       actualizarBarraContexto();
       document.body?.classList.remove('portal-menu-open');
       $('portal-menu').setAttribute('aria-expanded','false');
-      if(['inicio','equipos','comparar','seguimiento','agenda','avisos'].includes(id))renderPortal();
+      if(['inicio','equipos','seguimiento','agenda','avisos'].includes(id))renderPortal();
       document.querySelectorAll('[data-portal-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.portalTab===id);if(b.closest?.('#portal-mobile-nav'))b.setAttribute('aria-current',b.dataset.portalTab===id?'page':'false');});
       if(id==='avisos')cargarAvisosPortal();
       window.MuniPortal?.hydrate?.();
@@ -2016,9 +2271,10 @@
       storageScope='demo';
       $('login-error').textContent = "";
 
-      const dep = AREA_FIJA || "Colonia";
-      const cat = "Grupo 8 años";
-      const eq  = "General";
+      // Demo de cada portal: Deportes arranca en Básquet; Colonia y COYFD en su propia área.
+      const dep = AREA_FIJA || "Básquet Caballeros";
+      const cat = AREA_FIJA ? "Grupo 8 años" : "Sub-12 Demo";
+      const eq  = AREA_FIJA ? "General" : "A";
       const hoy = fechaLocal(0);
       const f2  = fechaLocal(3);
       const f3  = fechaLocal(7);
@@ -2102,11 +2358,17 @@
       ];
 
       const fechasDemo = [hoy, f2, f3, f4, f5];
-      const demoData = { padron: [], asistencia: [], evaluaciones: [], gestos: null, email: "ugi@ccba.com.ar" };
+      const demoData = { padron: [], asistencia: [], evaluaciones: [], fichas: {}, gestos: null, email: "ugi@ccba.com.ar" };
+      const ajustarNotasDemo = (notas, delta) => Object.fromEntries(
+        Object.entries(notas).map(([k, v]) => [k, Math.max(1, Math.min(10, Math.round((v + delta) * 2) / 2))])
+      );
 
       gruposBasquet.forEach(g => {
-        g.jugadores.forEach(j => {
-          demoData.padron.push({ categoria: g.categoria, equipo: g.equipo, jugador: j.jugador, dni: j.dni });
+        g.jugadores.forEach((j, ji) => {
+          const id = `demo-basquet-${g.categoria}-${g.equipo}-${ji}`;
+          demoData.padron.push({ id, categoria: g.categoria, equipo: g.equipo, jugador: j.jugador, dni: j.dni });
+          const duaDefault = DUA_DEFAULT[j.jugador] || DUA_DEFAULT[nombreBaseDua(j.jugador)];
+          if (duaDefault) demoData.fichas[id] = { dua: { ...duaDefault } };
           j.asists.forEach((est, idx) => {
             demoData.asistencia.push({
               fecha: fechasDemo[idx] || hoy,
@@ -2116,13 +2378,12 @@
               estado: est
             });
           });
-          demoData.evaluaciones.push({
-            fecha: hoy,
-            categoria: g.categoria,
-            equipo: g.equipo,
-            jugador: j.jugador,
-            notas: j.notas
-          });
+          const esMeseta = ji % 3 === 1;
+          demoData.evaluaciones.push(
+            { fecha: f5, categoria: g.categoria, equipo: g.equipo, jugador: j.jugador, notas: ajustarNotasDemo(j.notas, esMeseta ? 0.5 : -1) },
+            { fecha: f3, categoria: g.categoria, equipo: g.equipo, jugador: j.jugador, notas: ajustarNotasDemo(j.notas, esMeseta ? 0 : -0.5) },
+            { fecha: hoy, categoria: g.categoria, equipo: g.equipo, jugador: j.jugador, notas: j.notas }
+          );
         });
       });
 
@@ -2249,29 +2510,90 @@
 
       const demoHockey = {
         padron: [
-          { categoria: "Sub-12", equipo: "A", jugador: "Álvarez, Sofía (🧩 DUA)", dni: "49812345" },
-          { categoria: "Sub-12", equipo: "A", jugador: "Rojas, Camila",          dni: "49823456" },
-          { categoria: "Sub-12", equipo: "A", jugador: "Cáceres, Martina (Arq)", dni: "49834567" },
-          { categoria: "Sub-12", equipo: "B", jugador: "Ibáñez, Delfina",        dni: "49845678" },
-          { categoria: "Sub-12", equipo: "B", jugador: "Luna, Victoria",         dni: "49856789" }
+          { id: "demo-hockey-1", categoria: "Sub-12", equipo: "A", jugador: "Álvarez, Sofía (🧩 DUA)", dni: "49812345" },
+          { id: "demo-hockey-2", categoria: "Sub-12", equipo: "A", jugador: "Rojas, Camila",          dni: "49823456" },
+          { id: "demo-hockey-3", categoria: "Sub-12", equipo: "A", jugador: "Cáceres, Martina (Arq)", dni: "49834567" },
+          { id: "demo-hockey-4", categoria: "Sub-12", equipo: "B", jugador: "Ibáñez, Delfina",        dni: "49845678" },
+          { id: "demo-hockey-5", categoria: "Sub-12", equipo: "B", jugador: "Luna, Victoria",         dni: "49856789" }
         ],
         asistencia: [
           { fecha: hoy, categoria: "Sub-12", equipo: "A", jugador: "Álvarez, Sofía (🧩 DUA)", estado: "P | Sem:V" },
+          { fecha: f2,  categoria: "Sub-12", equipo: "A", jugador: "Álvarez, Sofía (🧩 DUA)", estado: "P | Sem:V" },
+          { fecha: f3,  categoria: "Sub-12", equipo: "A", jugador: "Álvarez, Sofía (🧩 DUA)", estado: "P | Sem:V" },
           { fecha: hoy, categoria: "Sub-12", equipo: "A", jugador: "Rojas, Camila",          estado: "P | Sem:V" },
+          { fecha: f2,  categoria: "Sub-12", equipo: "A", jugador: "Rojas, Camila",          estado: "T | Sem:V" },
+          { fecha: f3,  categoria: "Sub-12", equipo: "A", jugador: "Rojas, Camila",          estado: "P | Sem:V" },
           { fecha: hoy, categoria: "Sub-12", equipo: "A", jugador: "Cáceres, Martina (Arq)", estado: "P | Sem:V" },
+          { fecha: f2,  categoria: "Sub-12", equipo: "A", jugador: "Cáceres, Martina (Arq)", estado: "P | Sem:V" },
+          { fecha: f3,  categoria: "Sub-12", equipo: "A", jugador: "Cáceres, Martina (Arq)", estado: "A | Sem:V" },
           { fecha: hoy, categoria: "Sub-12", equipo: "B", jugador: "Ibáñez, Delfina",        estado: "P | Sem:V" },
-          { fecha: hoy, categoria: "Sub-12", equipo: "B", jugador: "Luna, Victoria",         estado: "T | Sem:A" }
+          { fecha: f2,  categoria: "Sub-12", equipo: "B", jugador: "Ibáñez, Delfina",        estado: "P | Sem:V" },
+          { fecha: hoy, categoria: "Sub-12", equipo: "B", jugador: "Luna, Victoria",         estado: "T | Sem:A" },
+          { fecha: f2,  categoria: "Sub-12", equipo: "B", jugador: "Luna, Victoria",         estado: "P | Sem:V" }
         ],
         evaluaciones: [
+          {
+            fecha: f5, categoria: "Sub-12", equipo: "A", jugador: "Álvarez, Sofía (🧩 DUA)",
+            notas: { "Conducción (derecha y revés)": 7, "Pase (push / slap)": 7, "Recepción": 7.5, "Barrida / hit": 6.5, "Tackle y marca": 6.5, "Ubicación en cancha": 7, "Toma de decisión": 7, "Actitud y compromiso (Carácter)": 8, "Respeto y convivencia (Conexión)": 8.5, "Tolerancia al error y frustración (Confianza)": 7.5 }
+          },
+          {
+            fecha: f3, categoria: "Sub-12", equipo: "A", jugador: "Álvarez, Sofía (🧩 DUA)",
+            notas: { "Conducción (derecha y revés)": 7.5, "Pase (push / slap)": 7.5, "Recepción": 8, "Barrida / hit": 7, "Tackle y marca": 7, "Ubicación en cancha": 7.5, "Toma de decisión": 7.5, "Actitud y compromiso (Carácter)": 8.5, "Respeto y convivencia (Conexión)": 8.5, "Tolerancia al error y frustración (Confianza)": 8 }
+          },
           {
             fecha: hoy, categoria: "Sub-12", equipo: "A", jugador: "Álvarez, Sofía (🧩 DUA)",
             notas: { "Conducción (derecha y revés)": 8, "Pase (push / slap)": 8, "Recepción": 8.5, "Barrida / hit": 7.5, "Tackle y marca": 7.5, "Ubicación en cancha": 8, "Toma de decisión": 8, "Actitud y compromiso (Carácter)": 9, "Respeto y convivencia (Conexión)": 9, "Tolerancia al error y frustración (Confianza)": 8.5 }
           },
           {
+            fecha: f5, categoria: "Sub-12", equipo: "A", jugador: "Rojas, Camila",
+            notas: { "Conducción (derecha y revés)": 7.5, "Pase (push / slap)": 7.5, "Recepción": 7.5, "Barrida / hit": 7, "Tackle y marca": 7, "Ubicación en cancha": 7, "Toma de decisión": 7, "Actitud y compromiso (Carácter)": 8, "Respeto y convivencia (Conexión)": 8, "Tolerancia al error y frustración (Confianza)": 7.5 }
+          },
+          {
+            fecha: f3, categoria: "Sub-12", equipo: "A", jugador: "Rojas, Camila",
+            notas: { "Conducción (derecha y revés)": 7, "Pase (push / slap)": 7, "Recepción": 7.5, "Barrida / hit": 7, "Tackle y marca": 6.5, "Ubicación en cancha": 7.5, "Toma de decisión": 7, "Actitud y compromiso (Carácter)": 8.5, "Respeto y convivencia (Conexión)": 8, "Tolerancia al error y frustración (Confianza)": 8 }
+          },
+          {
             fecha: hoy, categoria: "Sub-12", equipo: "A", jugador: "Rojas, Camila",
             notas: { "Conducción (derecha y revés)": 7.5, "Pase (push / slap)": 7, "Recepción": 7.5, "Barrida / hit": 7, "Tackle y marca": 7, "Ubicación en cancha": 7.5, "Toma de decisión": 7, "Actitud y compromiso (Carácter)": 8.5, "Respeto y convivencia (Conexión)": 8.5, "Tolerancia al error y frustración (Confianza)": 8 }
+          },
+          {
+            fecha: f5, categoria: "Sub-12", equipo: "A", jugador: "Cáceres, Martina (Arq)",
+            notas: { "Conducción (derecha y revés)": 6.5, "Pase (push / slap)": 7, "Recepción": 7, "Barrida / hit": 7.5, "Tackle y marca": 7.5, "Ubicación en cancha": 8, "Toma de decisión": 7.5, "Actitud y compromiso (Carácter)": 8, "Respeto y convivencia (Conexión)": 8, "Tolerancia al error y frustración (Confianza)": 7.5 }
+          },
+          {
+            fecha: f3, categoria: "Sub-12", equipo: "A", jugador: "Cáceres, Martina (Arq)",
+            notas: { "Conducción (derecha y revés)": 7, "Pase (push / slap)": 7.5, "Recepción": 7.5, "Barrida / hit": 7.5, "Tackle y marca": 8, "Ubicación en cancha": 8, "Toma de decisión": 7.5, "Actitud y compromiso (Carácter)": 8.5, "Respeto y convivencia (Conexión)": 8.5, "Tolerancia al error y frustración (Confianza)": 8 }
+          },
+          {
+            fecha: hoy, categoria: "Sub-12", equipo: "A", jugador: "Cáceres, Martina (Arq)",
+            notas: { "Conducción (derecha y revés)": 7, "Pase (push / slap)": 7.5, "Recepción": 8, "Barrida / hit": 8, "Tackle y marca": 8, "Ubicación en cancha": 8.5, "Toma de decisión": 8, "Actitud y compromiso (Carácter)": 8.5, "Respeto y convivencia (Conexión)": 8.5, "Tolerancia al error y frustración (Confianza)": 8 }
+          },
+          {
+            fecha: f5, categoria: "Sub-12", equipo: "B", jugador: "Ibáñez, Delfina",
+            notas: { "Conducción (derecha y revés)": 6.5, "Pase (push / slap)": 6.5, "Recepción": 7, "Barrida / hit": 6, "Tackle y marca": 6.5, "Ubicación en cancha": 6.5, "Toma de decisión": 6.5, "Actitud y compromiso (Carácter)": 7.5, "Respeto y convivencia (Conexión)": 8, "Tolerancia al error y frustración (Confianza)": 7 }
+          },
+          {
+            fecha: f3, categoria: "Sub-12", equipo: "B", jugador: "Ibáñez, Delfina",
+            notas: { "Conducción (derecha y revés)": 7, "Pase (push / slap)": 7, "Recepción": 7.5, "Barrida / hit": 6.5, "Tackle y marca": 7, "Ubicación en cancha": 7, "Toma de decisión": 7, "Actitud y compromiso (Carácter)": 8, "Respeto y convivencia (Conexión)": 8.5, "Tolerancia al error y frustración (Confianza)": 7.5 }
+          },
+          {
+            fecha: hoy, categoria: "Sub-12", equipo: "B", jugador: "Ibáñez, Delfina",
+            notas: { "Conducción (derecha y revés)": 7.5, "Pase (push / slap)": 7, "Recepción": 7.5, "Barrida / hit": 7, "Tackle y marca": 7, "Ubicación en cancha": 7.5, "Toma de decisión": 7, "Actitud y compromiso (Carácter)": 8, "Respeto y convivencia (Conexión)": 8.5, "Tolerancia al error y frustración (Confianza)": 8 }
+          },
+          {
+            fecha: f5, categoria: "Sub-12", equipo: "B", jugador: "Luna, Victoria",
+            notas: { "Conducción (derecha y revés)": 7, "Pase (push / slap)": 6.5, "Recepción": 6.5, "Barrida / hit": 6.5, "Tackle y marca": 6, "Ubicación en cancha": 6.5, "Toma de decisión": 6, "Actitud y compromiso (Carácter)": 7, "Respeto y convivencia (Conexión)": 7.5, "Tolerancia al error y frustración (Confianza)": 6.5 }
+          },
+          {
+            fecha: f3, categoria: "Sub-12", equipo: "B", jugador: "Luna, Victoria",
+            notas: { "Conducción (derecha y revés)": 7, "Pase (push / slap)": 7, "Recepción": 7, "Barrida / hit": 6.5, "Tackle y marca": 6.5, "Ubicación en cancha": 7, "Toma de decisión": 6.5, "Actitud y compromiso (Carácter)": 7.5, "Respeto y convivencia (Conexión)": 7.5, "Tolerancia al error y frustración (Confianza)": 7 }
+          },
+          {
+            fecha: hoy, categoria: "Sub-12", equipo: "B", jugador: "Luna, Victoria",
+            notas: { "Conducción (derecha y revés)": 7.5, "Pase (push / slap)": 7, "Recepción": 7.5, "Barrida / hit": 7, "Tackle y marca": 6.5, "Ubicación en cancha": 7, "Toma de decisión": 7, "Actitud y compromiso (Carácter)": 7.5, "Respeto y convivencia (Conexión)": 8, "Tolerancia al error y frustración (Confianza)": 7 }
           }
         ],
+        fichas: { "demo-hockey-1": { dua: { ...DUA_DEFAULT["Álvarez, Sofía (🧩 DUA)"] } } },
         gestos: null, email: "ugi@ccba.com.ar"
       };
 
@@ -2381,110 +2703,14 @@
       almacen.setItem('muni360_legajos_ugi_v2', JSON.stringify(mapaLegajosDemo));
 
       const sesionDemo = {
-        usuario: "demo", areas: ["Colonia", "COYFD"], area: dep, esAdminTotal: true, modoDemo: true, rol: "Dirección UGI", profeNombre: "Juan Machado"
+        usuario: "demo", areas: AREA_FIJA ? ["Colonia", "COYFD"] : [dep, "Hockey sobre Césped Damas"], area: dep, esAdminTotal: true, modoDemo: true, rol: "Dirección UGI", profeNombre: "Juan Machado"
       };
-      almacen.setItem('muni360cyc_sesion_activa', JSON.stringify(sesionDemo));
+      almacen.setItem(CLAVES_PORTAL.sesion, JSON.stringify(sesionDemo));
       window.MuniDemoRuntime?.reset?.();
       iniciarSesion(sesionDemo);
       toast("🎭 Modo Demo activado con éxito");
     };
 
-
-    function actualizarEstadoLista(){
-      const nombres=plantelActualNombres();
-      const asistencia=nombres.filter(j=>['P','A','T'].includes(asistTempDep[j])).length;
-      const semaforo=nombres.filter(j=>['V','A','R'].includes(semTempDep[j])).length;
-      const completa=!!nombres.length&&asistencia===nombres.length&&semaforo===nombres.length&&!!Muni360Time.dateIso($('input-fecha').value);
-      $('portal-completion').textContent='Asistencia '+asistencia+'/'+nombres.length+' · Semáforo '+semaforo+'/'+nombres.length+' · '+(2*nombres.length-asistencia-semaforo)+' marcas pendientes';
-      return {completa,asistencia,semaforo};
-    }
-    let comparacionPortal={context:'',players:[],days:30,showAvg:true};
-    let periodoPortal=30,avisosPortal={items:[],loaded:false,loading:false,error:''},avisosGeneration=0;
-    function renderPortal(){
-      if(!window.MuniPortal)return;
-      const views=window.MuniPortal.views(datosDeporte,$('input-fecha').value,areaActiva,sesion,{days:periodoPortal,cat:$('sel-categoria').value,eq:$('sel-equipo').value||'General',label:nombreBaseDua,dua:obtenerFichaDua});
-      for(const id of ['inicio','seguimiento','avisos'])$('tab-'+id).innerHTML=views[id];
-      $('equipos-contenido').innerHTML=views.equipos;
-      montarAsignaciones();
-      renderComparacionPortal();
-      $('tab-agenda').innerHTML=window.MuniPortal.agenda(window.MuniCommunityCatalog?.horarios||[],areaActiva);
-      renderAvisosPortal();
-      window.MuniPortal.hydrate?.();
-    }
-    function montarAsignacionesDelEquipo(){
-      const target=$('asignaciones-del-equipo');
-      if(!target)return;
-      const categoria=$('sel-categoria').value, equipo=$('sel-equipo').value;
-      const allowed=(sesion?.canManageUsers||sesion?.rol==='Coordinación') &&
-        almacen.getItem('muni360_modo_demo')!=='1' &&
-        categoria && equipo && equiposDep(categoria).includes(equipo);
-      const context=allowed?JSON.stringify([sesion.usuario,areaActiva,categoria,equipo]):'';
-      if((target.dataset?.context||'')===context)return;
-      target.dataset.context=context;
-      target.replaceChildren();
-      if(!allowed)return;
-      target.innerHTML='<details style="margin-top:1rem"><summary class="btn-sec">Asignar profesor o profesores</summary>'+
-        '<p class="hint" role="status" style="margin:.6rem 0 .2rem"></p><form><fieldset></fieldset>'+
-        '<button type="submit" class="btn" style="width:auto;min-width:170px;padding:10px 20px;" disabled>Guardar profesores</button></form></details>';
-      window.MuniTeamAccess?.mountTeam(target.firstElementChild,areaActiva,{categoria,equipo},
-        (path,body)=>MuniGoogle.call(path,body));
-    }
-    function montarAsignaciones(){
-      const target=$('equipos-asignaciones');
-      if(!target)return;
-      const allowed=sesion?.canManageUsers && almacen.getItem('muni360_modo_demo')!=='1';
-      const context=allowed?JSON.stringify([sesion.usuario,areaActiva]):'';
-      if(target.dataset.context===context)return;
-      target.replaceChildren();
-      target.dataset.context='';
-      if(!allowed||tabActual!=='equipos')return;
-      target.dataset.context=context;
-      target.innerHTML='<div class="card"><div class="spread"><h3>Asignar grupos</h3>'+
-        '<button type="button" class="btn-sec" data-team-access-refresh>Actualizar</button></div>'+
-        '<p class="hint" role="status"></p><div data-team-access-fields></div></div>';
-      window.MuniTeamAccess?.mount(target.firstElementChild,areaActiva,(path,body)=>MuniGoogle.call(path,body));
-    }
-    function renderComparacionPortal(){
-      if(!window.MuniPortal)return;
-      const cat=$('sel-categoria').value,eq=$('sel-equipo').value||'General';
-      const context=JSON.stringify([storageScope,areaActiva,cat,eq]);
-      if(comparacionPortal.context!==context)comparacionPortal={context,players:[],days:30,showAvg:true};
-      $('tab-comparar').innerHTML=window.MuniPortal.comparison(datosDeporte,{activity:areaActiva,cat,eq,end:$('input-fecha').value,days:comparacionPortal.days,players:comparacionPortal.players,showAvg:comparacionPortal.showAvg,label:nombreBaseDua});
-    }
-    $('app-screen').addEventListener('change',e=>{
-      if(e.target.matches('[data-portal-period]')){periodoPortal=Number(e.target.value);renderPortal();return;}
-      if(!e.target.matches('[data-compare-control]'))return;
-      comparacionPortal.players=[$('portal-player-0').value,$('portal-player-1').value];
-      comparacionPortal.days=Number($('portal-compare-days').value);
-      comparacionPortal.showAvg=$('portal-compare-avg')?.checked!==false;
-      renderComparacionPortal();
-    });
-    $('portal-backdrop').addEventListener('click',()=>{document.body.classList.remove('portal-menu-open');$('portal-menu').setAttribute('aria-expanded','false');});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body?.classList.remove('portal-menu-open');$('portal-menu').setAttribute('aria-expanded','false');}});
-    $('portal-mobile-nav').addEventListener('click',e=>{const b=e.target.closest('[data-portal-tab]');if(b)cambiarTab(b.dataset.portalTab);});
-    $('portal-menu').addEventListener('click',()=>{
-      const open=document.body.classList.toggle('portal-menu-open');
-      $('portal-menu').setAttribute('aria-expanded',String(open));
-    });
-    $('app-screen').addEventListener('click',e=>{
-      if(e.target.closest('[data-compare-swap]')){comparacionPortal.players=[$('portal-player-1').value,$('portal-player-0').value];renderComparacionPortal();return;}
-      if(e.target.closest('[data-feed-refresh]')){cargarAvisosPortal(true);return;}
-      const player=e.target.closest('[data-portal-player]');
-      if(player){if(draftContext)return toast('Guardá o descartá la lista en edición antes de abrir otro grupo.');abrirGrupoPortal(player.dataset.cat,player.dataset.eq);if(player.dataset.action==='compare'){const otro=plantelActualNombres().find(j=>j!==player.dataset.portalPlayer)||'';comparacionPortal.players=[player.dataset.portalPlayer,otro];cambiarTab('comparar');}else{cambiarTab('evaluacion');abrirPanelEval(player.dataset.portalPlayer);}return;}
-      const dua=e.target.closest('[data-portal-dua]');
-      if(dua){if(draftContext)return toast('Guardá o descartá la lista en edición antes de cambiar de grupo.');abrirGrupoPortal(dua.dataset.cat,dua.dataset.eq);window.verPasaporteDUA(dua.dataset.portalDua);return;}
-      const action=e.target.closest('[data-portal-tab]');
-      if(action)cambiarTab(action.dataset.portalTab);
-      const team=e.target.closest('[data-portal-team]');
-      if(!team)return;
-      if(draftContext)return toast('Guardá o descartá la asistencia en edición antes de cambiar de equipo.');
-      abrirGrupoPortal(team.dataset.cat,team.dataset.eq);cambiarTab('asistencia');
-    });
-    function abrirGrupoPortal(cat,eq){
-      if(!categoriasDep().includes(cat)||!equiposDep(cat).includes(eq))return false;
-      $('sel-categoria').value=cat;$('sel-equipo').innerHTML=equiposDep(cat).map(e=>'<option value="'+esc(e)+'">'+esc(e)+'</option>').join('');$('sel-equipo').disabled=false;$('sel-equipo').value=eq;
-      guardarUltimaSeleccionGrupo();filtrosDesplegados=false;renderVistaActiva();return true;
-    }
 
 
     $('recuperar-fichas-locales').onclick=recuperarFichasLocales;
@@ -2502,6 +2728,113 @@
 
 
 
+    function actualizarEstadoLista(){
+      const nombres=plantelActualNombres();
+      const asistencia=nombres.filter(j=>['P','A','T'].includes(asistTempDep[j])).length;
+      const semaforo=nombres.filter(j=>['V','A','R'].includes(semTempDep[j])).length;
+      const completa=!!nombres.length&&asistencia===nombres.length&&semaforo===nombres.length&&!!Muni360Time.dateIso($('input-fecha').value);
+      $('portal-completion').textContent='Asistencia '+asistencia+'/'+nombres.length+' · Semáforo '+semaforo+'/'+nombres.length;
+      $('btn-guardar-asist').disabled=!nombres.length||esSoloConsulta()||guardandoOperacion;
+      return {completa,asistencia,semaforo};
+    }
+    let avisosPortal={items:[],loaded:false,loading:false,error:''},avisosGeneration=0;
+    function renderPortal(){
+      if(!window.MuniPortal)return;
+      const views=window.MuniPortal.views(datosDeporte,$('input-fecha').value,areaActiva,sesion,{compact:true});
+      for(const id of ['inicio','seguimiento'])$('tab-'+id).innerHTML=views[id];
+      $('equipos-contenido').innerHTML=esProfePorEquipo()?equiposProfe():views.equipos;
+      montarAsignaciones();
+      $('tab-agenda').innerHTML=window.MuniPortal.agenda(window.MuniCommunityCatalog?.horarios||[],areaActiva);
+      renderAvisosPortal();
+      window.MuniPortal.hydrate?.();
+    }
+    function equiposProfe(){
+      const isBase=cfgActual().esBase;
+      const wordEq=isBase?'grupos':'equipos';
+      const sports=actividadesPortal(sesion).filter(d=>sesion.areas.includes(d.nombre)).map(d=>d.nombre);
+      const sportBar=sports.length>1?'<div class="rol-switch" role="group" aria-label="Cambiar actividad" style="margin-bottom:12px;">'+
+        sports.map(name=>'<button type="button" class="rol-btn" data-profe-sport="'+esc(name)+'" aria-pressed="'+String(name===areaActiva)+'">'+esc(name)+'</button>').join('')+'</div>':'';
+      const groups=categoriasDep().flatMap(cat=>equiposDep(cat).map(eq=>({cat,eq})));
+      return '<div class="portal-hero"><h2>Mis '+wordEq+'</h2></div>'+sportBar+
+        (groups.length?groups.map(({cat,eq})=>{
+          const data=' data-portal-team="1" data-cat="'+esc(cat)+'" data-eq="'+esc(eq)+'"';
+          const count=datosDeporte.padron.filter(p=>p.categoria===cat&&p.equipo===eq).length;
+          return '<article class="card spread"><div><h3>'+esc(cat+(eq==='General'?'':' · '+eq))+'</h3>'+
+            '<p class="hint">'+count+' deportistas</p></div>'+
+            '<button type="button" class="btn-sec"'+data+'>Abrir lista</button></article>';
+        }).join(''):'<div class="card"><p class="hint">'+
+          (datosDeporte.scopeEquipos?'Todavía no tenés '+wordEq+' asignados con plantel. Contactá a Coordinación.':'Actualizá la actividad para consultar tus '+wordEq+'.')+'</p></div>');
+    }
+    function montarAsignacionesDelEquipo(){
+      const target=$('asignaciones-del-equipo');
+      const categoria=$('sel-categoria').value, equipo=$('sel-equipo').value;
+      const allowed=(sesion?.canManageUsers||sesion?.rol==='Coordinación') &&
+        almacen.getItem('muni360_modo_demo')!=='1' &&
+        categoria && equipo && equiposDep(categoria).includes(equipo);
+      const context=allowed?JSON.stringify([sesion.usuario,areaActiva,categoria,equipo]):'';
+      if((target.dataset?.context||'')===context)return;
+      target.dataset.context=context;
+      target.replaceChildren();
+      if(!allowed)return;
+      target.innerHTML='<details style="margin-top:1rem"><summary class="btn-sec">Asignar profesor o profesores</summary>'+
+        '<p class="hint" role="status" style="margin:.6rem 0 .2rem"></p><form><fieldset></fieldset>'+
+        '<button type="submit" class="btn" style="width:auto;min-width:170px;padding:10px 20px;" disabled>Guardar profesores</button></form></details>';
+      window.MuniTeamAccess?.mountTeam(target.firstElementChild,areaActiva,{categoria,equipo},
+        (path,body)=>MuniGoogle.call(path,body));
+    }
+    function montarAsignaciones(){
+      const target=$('equipos-asignaciones');
+      const allowed=sesion?.canManageUsers &&
+        almacen.getItem('muni360_modo_demo')!=='1';
+      const context=allowed?JSON.stringify([sesion.usuario,areaActiva]):'';
+      if(target.dataset.context===context)return;
+      target.replaceChildren();
+      target.dataset.context='';
+      if(!allowed||tabActual!=='equipos')return;
+      target.dataset.context=context;
+      const titulo=cfgActual().esBase?'Asignar grupos':'Asignar equipos';
+      target.innerHTML='<div class="card"><div class="spread"><h3>'+titulo+'</h3>'+
+        '<button type="button" class="btn-sec" data-team-access-refresh>Actualizar</button></div>'+
+        '<p class="hint" role="status"></p><div data-team-access-fields></div></div>';
+      window.MuniTeamAccess?.mount(target.firstElementChild,areaActiva,(path,body)=>MuniGoogle.call(path,body));
+    }
+    $('portal-backdrop').addEventListener('click',()=>{document.body.classList.remove('portal-menu-open');$('portal-menu').setAttribute('aria-expanded','false');});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body?.classList.remove('portal-menu-open');$('portal-menu').setAttribute('aria-expanded','false');}});
+    $('portal-mobile-nav').addEventListener('click',e=>{const b=e.target.closest('[data-portal-tab]');if(b)cambiarTab(b.dataset.portalTab);});
+    $('portal-menu').addEventListener('click',()=>{
+      const open=document.body.classList.toggle('portal-menu-open');
+      $('portal-menu').setAttribute('aria-expanded',String(open));
+    });
+    $('app-screen').addEventListener('click',e=>{
+      const sportBtn=e.target.closest('[data-profe-sport]');
+      if(sportBtn){
+        const nextSport=sportBtn.dataset.profeSport;
+        if(draftContext)return toast('Guardá la asistencia antes de cambiar de actividad.');
+        if(nextSport&&nextSport!==areaActiva){
+          areaActiva=nextSport;
+          $('sel-deporte').value=areaActiva;
+          try{if(almacen.getItem('muni360_modo_demo')!=='1')localStorage.setItem(CLAVES_PORTAL.ultimaArea,areaActiva);}catch(_){}
+          $('sel-categoria').value='';$('sel-equipo').value='';
+          actualizarCabeceraYPestanas();iniciarEleccionGrupo();cargarAreaActiva();
+        }
+        return;
+      }
+      if(e.target.closest('[data-feed-refresh]')){cargarAvisosPortal(true);return;}
+      const dua=e.target.closest('[data-portal-dua]');
+      if(dua){if(draftContext)return toast('Guardá o descartá la lista en edición antes de cambiar de grupo.');abrirGrupoPortal(dua.dataset.cat,dua.dataset.eq);window.verPasaporteDUA(dua.dataset.portalDua);return;}
+      const action=e.target.closest('[data-portal-tab]');
+      if(action)cambiarTab(action.dataset.portalTab);
+      const team=e.target.closest('[data-portal-team]');
+      if(!team)return;
+      if(draftContext)return toast('Guardá o descartá la asistencia en edición antes de cambiar de '+etiquetasArea().unidad.toLowerCase()+'.');
+      if(abrirGrupoPortal(team.dataset.cat,team.dataset.eq))cambiarTab(team.dataset.destino||'asistencia');
+    });
+    function abrirGrupoPortal(cat,eq){
+      if(!categoriasDep().includes(cat)||!equiposDep(cat).includes(eq))return false;
+      $('sel-categoria').value=cat;$('sel-equipo').innerHTML=equiposDep(cat).map(e=>'<option value="'+esc(e)+'">'+esc(e)+'</option>').join('');$('sel-equipo').disabled=false;$('sel-equipo').value=eq;
+      esperaEquipo=false;$('app-screen').classList.remove('eligiendo-grupo');
+      guardarUltimaSeleccionGrupo();filtrosDesplegados=false;renderVistaActiva();return true;
+    }
     function markDraft(){
       if(esSoloConsulta())return;
       draftContext={cat:$('sel-categoria').value,eq:$('sel-equipo').value,date:$('input-fecha').value,deporte:areaActiva};
@@ -2509,8 +2842,10 @@
       const saved={...draftContext,uid:storageScope,asistencia:asistTempDep,semaforo:semTempDep,comida:comidaTempDep,clima:$('sel-clima-clase').value,puntos:$('sel-puntos-ciudad').value};
       try{localStorage.setItem(claveBorradorAsistencia(),JSON.stringify(saved));}
       catch(_){$('draft-status').textContent='No hay espacio para el borrador. Guardá antes de salir.';return;}
-      $('draft-status').textContent='Borrador conservado en este dispositivo. Guardando automáticamente…';
+      const estadoLista=actualizarEstadoLista();
+      $('draft-status').textContent=estadoLista.completa?'Borrador conservado en este dispositivo. Guardando automáticamente…':'Borrador conservado. Podés completar todo el grupo o pulsar Guardar para enviarlo así.';
       clearTimeout(autosaveTimer);
+      if(!estadoLista.completa)return;
       const context=JSON.stringify(draftContext),uid=storageScope;
       autosaveTimer=setTimeout(()=>{
         if(!draftContext||JSON.stringify(draftContext)!==context||storageScope!==uid||areaActiva!==draftContext.deporte)return;
@@ -2557,18 +2892,18 @@
     const demoParam=new URLSearchParams(location.search).get('demo');
     if(demoParam==='1')window.cargarDemoVideoUGI();
     else if(window.MuniGoogle){
-      $('login-error').textContent='Ingresando a tu espacio…';
-      $('google-login').classList.add('hidden');
-      $('revisar-acceso').classList.add('hidden');
+      mostrarEstadoAcceso('checking','Comprobando tu sesión…');
       MuniGoogle.observe((user,error)=>{
-        if(error){$('google-login').classList.remove('hidden');$('revisar-acceso').classList.remove('hidden');$('login-error').textContent=error.message;return;}
+        if(error){if(!loggingIn)mostrarEstadoAcceso('ready',error.message,true);return;}
         if(user){cargarPerfilGoogle(user);return;}
+        if(loggingIn)return;
         if(sesion){if(syncClient)syncClient.stop();syncClient=null;sesion=null;limpiarCachePrivada();['app-header','barra-estado','app-screen','portal-mobile-nav'].forEach(id=>$(id).classList.add('hidden'));document.body?.classList.remove('portal-menu-open');$('portal-menu').setAttribute('aria-expanded','false');$('login-screen').classList.remove('hidden');}
-        $('google-login').classList.remove('hidden');
-        $('revisar-acceso').classList.remove('hidden');
-        $('login-error').textContent='';
+        mostrarEstadoAcceso('ready','',false);
       });
+    }else if(demoParam!=='1'){
+      mostrarEstadoAcceso('ready','',false);
     }
   </script>
+
 </body>
 </html>

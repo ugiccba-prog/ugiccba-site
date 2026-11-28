@@ -27,12 +27,8 @@ const server=http.createServer(async(req,res)=>{
  }catch(error){res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({error:error.message}));}
 });
 async function navegar(page,portal,id){if(await page.locator('#portal-menu').isVisible())await page.locator('#portal-menu').click();await page.locator('[data-tab="'+id+'"]').click();}
+// Deportes, Colonia y COYFD comparten la misma fuente: en los tres se elige el grupo antes de la lista.
 async function elegirGrupoDeportes(page, portal, restored=false) {
- if (portal !== 'muni360/deportes') {
-  await navegar(page, portal, 'asistencia');
-  await page.locator('#tab-asistencia').waitFor({state:'visible'});
-  return;
- }
  const categoria = page.locator('#sel-categoria');
  const equipo = page.locator('#sel-equipo');
  await categoria.locator('option').nth(1).waitFor({state:'attached'});
@@ -78,7 +74,8 @@ async function until(check){const end=Date.now()+12000;while(Date.now()<end){if(
    await page.locator('#dua-modal').click({position:{x:2,y:2}});
    await page.evaluate(()=>{document.getElementById('sel-clima-clase').value='Fuego';document.getElementById('sel-puntos-ciudad').value='0';});
    await page.locator('#lista-asist [data-e="P"]').first().click();
-   if(portal==='muni360/deportes'){await page.locator('#lista-asist [data-e="P"]').last().click();await page.locator('#lista-asist [data-sem="V"]').first().click();await page.locator('#lista-asist [data-sem="V"]').last().click();}
+   // Todos arrancan en N (sin observar): el autoguardado espera la lista completa en los tres portales.
+   await page.locator('#lista-asist [data-e="P"]').last().click();await page.locator('#lista-asist [data-sem="V"]').first().click();await page.locator('#lista-asist [data-sem="V"]').last().click();
    await until(async()=>(await e.read('owner',deporte)).asistencia.length===2);
    await until(async()=>await page.evaluate(()=>syncClient.queue.length===0&&!guardandoOperacion));
    assert.equal((await e.read('owner',deporte)).sheetsStatus,'pending');

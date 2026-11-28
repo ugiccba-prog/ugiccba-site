@@ -21,11 +21,11 @@ Ingreso con Google vía Firebase Authentication (proyecto `muni360-ugi-ensayo`).
 
 1. **Datos de menores.** No copiar datos reales (nombres, DNI, legajos) a commits, issues, PR, pruebas ni conversaciones con servicios externos. Las pruebas y demos usan datos ficticios. No agregar analítica ni rastreo a Muni360 ni a Comunidad.
 2. **Nunca editar `muni360/` directamente.** Editar las fuentes y correr `npm run build:muni360-public`. El CI falla si el paquete no coincide (`npm run check:muni360-public`).
-3. **Lógica compartida de los portales.** Deportes (`apps/muni360/source/deportes/`) y Colonia/COYFD (`apps/muni360/source/colonia/`) comparten:
-   - `assets/scripts/muni360-portal-comun.js`: funciones comunes. **Un cambio acá afecta a todos los portales.**
-   - `assets/styles/muni360-app.css`: estilos comunes.
-   - Las diferencias deliberadas entre portales están en la constante `PORTAL_MUNI` al inicio del `<script>` de cada `index.html`. Si una función pasa a necesitar una diferencia, agregá un campo a `PORTAL_MUNI` en vez de duplicar la función.
-   - Antes de duplicar código entre los dos `index.html`, fijate si va en el archivo común.
+3. **Una sola fuente para los portales.** Deportes, Colonia y COYFD (y el acceso unificado `/muni360/`) salen de `apps/muni360/source/portal/index.html`. **Un cambio ahí afecta a los cuatro.** El build (`scripts/build-muni360-public.cjs`) fija `window.MUNI_BASE_AREA` en Colonia y COYFD, `window.MUNI_UNIFIED_PORTAL` en `/muni360/` y quita el módulo de presentes diarios del portal de Deportes.
+   - Las diferencias entre áreas no se duplican: salen de `CATALOGO_MUNI360` (`esBase`, `tieneComida`), de `AREA_FIJA`/`CLAVES_PORTAL`/`PORTAL_MUNI` y de `etiquetasArea()` (Equipo/Grupo, Equipo·Tira/Subgrupo). Los textos que cambian llevan `data-etiqueta-area`. Si aparece una diferencia nueva, agregala ahí.
+   - Decisiones vigentes (28/11/2026): estado inicial `N` (sin observar) en todas las áreas; comedor y vianda sólo en Colonia; presentes diarios sólo en Colonia y COYFD; borrador y observación de evaluación y matriz individual en todas; sin Comparar; sin regla especial para el profe que también es jugador. Cada Profe trabaja sólo con los equipos/grupos que le asigna Coordinación (lo hace cumplir el servidor).
+   - `assets/scripts/muni360-portal-comun.js` y `assets/styles/muni360-app.css` reúnen funciones y estilos comunes.
+   - Las pruebas leen la fuente como cada portal con `readPortal('portal:deportes' | 'portal:colonia' | 'portal:coyfd')` de `tests/helpers/portal-source.cjs`.
 4. **Content-Security-Policy.** Cada página tiene una etiqueta `<meta http-equiv="Content-Security-Policy">` con la lista de dominios permitidos. **Si agregás un servicio externo** (script, fuente, API, iframe), sumá su dominio a la directiva correcta (`script-src`, `connect-src`, `frame-src`…) en todas las páginas que lo usen; si no, el navegador lo bloquea y el error sólo aparece en la consola (F12).
 5. **Versiones fijas.** Scripts de CDN con versión exacta e `integrity` (SRI), como MediaPipe en `apps/training/reaccion.html`.
 6. **Finales de línea.** El repo mezcla LF y CRLF según el archivo (por ejemplo, las fuentes de Muni360 y varias pruebas del servidor usan CRLF). Respetá el final de línea que ya tiene cada archivo; herramientas como Python con `open()` en modo texto los convierten sin avisar.
@@ -97,6 +97,7 @@ Las migraciones SQL están en `server/supabase/sql/` numeradas; aplicar en orden
 ## Trampas conocidas
 
 - Reemplazos masivos con `sed` sobre HTML: verificar que no toquen URLs reales (pasó con `googletagmanager` dentro del `src` de gtag).
-- Las pruebas de `tests/` leen el HTML de los portales y ejecutan sus `<script>`; para que incluyan el archivo común usan `tests/helpers/portal-source.cjs` (`readPortal`). Las pruebas nuevas de portales deben usarlo.
+- Las pruebas de `tests/` leen el HTML de los portales y ejecutan sus `<script>`; para que incluyan el archivo común usan `tests/helpers/portal-source.cjs` (`readPortal`). Las pruebas nuevas de portales deben usarlo, con los nombres `portal:deportes`, `portal:colonia` o `portal:coyfd`.
 - `apps/muni360/source/*/index.html` referencia `../assets/...`, que recién existe tras compilar; abrir las fuentes directo en el navegador no funciona, hay que usar `muni360/`.
+- `scripts/check-muni360-visual.cjs`, `browser-flow.cjs` y otras herramientas con Playwright buscan su propio Chromium; en entornos en la nube pasar `MUNI360_BROWSER_PATH=/opt/pw-browsers/chromium` (o la ruta local de Chromium).
 - Desde entornos de desarrollo en la nube, `ugiccba.com.ar`, `supabase.co` y los CDN pueden estar bloqueados: las pruebas reales con Google las hace una persona en su navegador.

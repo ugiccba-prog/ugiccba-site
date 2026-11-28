@@ -18,11 +18,11 @@ Las interfaces de Deportes, Colonia y COYFD conservan Firebase Google login, aut
 
 ## Archivos y compilación
 
-Las fuentes son `apps/muni360/source/deportes/index.html` y `apps/muni360/source/colonia/index.html`. `muni360-portal.js` contiene los cálculos base y el comparador; `muni360-ui.js` agrega las vistas, gráficos y utilidades de presentación. `muni360-portal.css` contiene el diseño del portal. No utiliza los datos constantes del prototipo aportado.
+La fuente es `apps/muni360/source/portal/index.html` (única para Deportes, Colonia y COYFD). `muni360-portal.js` contiene los cálculos base y el comparador (hoy sin uso en los portales); `muni360-ui.js` agrega las vistas, gráficos y utilidades de presentación. `muni360-portal.css` contiene el diseño del portal. No utiliza los datos constantes del prototipo aportado.
 
 `npm run build:muni360-public` genera `/muni360/`, incluyendo Comunidad y el catálogo derivado de `comunidad/catalogo.js`. `npm run check:muni360-public` verifica recursos y hashes. No editar el paquete generado a mano.
 
-Desde `f3dcdcd`, Colonia y COYFD también usan el portal visual completo y sus funciones adaptadas a grupos. Administración conserva su interfaz. El comparador, el seguimiento, la agenda y los avisos están disponibles en ambos portales operativos.
+Desde `f3dcdcd`, Colonia y COYFD también usan el portal visual completo y sus funciones adaptadas a grupos. Administración conserva su interfaz. Desde el 28/11/2026 los tres portales salen de la misma fuente: seguimiento, agenda y avisos están en todos, y el comparador se retiró de todos.
 
 ## Verificación realizada
 

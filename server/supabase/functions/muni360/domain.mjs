@@ -52,9 +52,8 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
     });
     s.asistencia=s.asistencia.filter(r=>!(inGroup(r)&&r.fecha===d.fecha)).concat(rows);
   }else if(d.tipo==='EVALUACION'){
-    if (equipoRestringido(actor,d.deporte) && (
-      !evaluacionesHabilitadas(actor,d.deporte) || actor.playerLinks[d.deporte] === p.id
-    )) throw new AccessError('PERMISOS','Tu cuenta no puede editar esta evaluación.');
+    if (equipoRestringido(actor,d.deporte) && !evaluacionesHabilitadas(actor,d.deporte))
+      throw new AccessError('PERMISOS','Tu cuenta no puede editar esta evaluación.');
     if (d.observacion!==undefined && (typeof d.observacion!=='string' || d.observacion.length>1000)) {
       invalid('La observación debe tener hasta 1000 caracteres.');
     }
@@ -108,7 +107,6 @@ const puedeVerObservacion = actor => ['Profe','Coordinación','Dirección UGI'].
 
 function scopeSports(state,actor,activity) {
   const assigned = row => equipoAsignado(actor,activity,row);
-  const ownId = actor.playerLinks?.[activity];
   const byName = row => JSON.stringify([row.categoria,row.equipo,String(row.jugador||'').trim().toLowerCase()]);
   const idsByName = new Map();
   for (const person of state.padron) {
@@ -117,16 +115,12 @@ function scopeSports(state,actor,activity) {
     ids.add(person.id);
     idsByName.set(key,ids);
   }
-  state.padron=state.padron.filter(assigned).map(p=>({
-    ...p,
-    ...(ownId && p.id===ownId ? {excluirEvaluacion:true} : {})
-  }));
+  state.padron=state.padron.filter(assigned);
   state.asistencia=state.asistencia.filter(assigned);
   state.evaluaciones=evaluacionesHabilitadas(actor,activity) ? state.evaluaciones.filter(row=>{
     if(!assigned(row))return false;
     const ids=idsByName.get(byName(row));
     // Legacy rows without a stable ID must resolve to a unique roster entry.
-    if(ownId && (row.jugadorId===ownId || ids?.has(ownId)))return false;
     return Boolean(row.jugadorId || ids?.size===1);
   }) : [];
 }

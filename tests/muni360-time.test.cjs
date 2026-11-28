@@ -47,7 +47,7 @@ test('Argentina: el editor de permisos muestra hora argentina y envia el vencimi
 
 
 test('Argentina: el historial de ambos portales renderiza el horario argentino y escapa el autor',async()=>{
- for(const file of ['apps/muni360/source/deportes/index.html','apps/muni360/source/colonia/index.html']){
+ for(const file of ['portal:deportes','portal:colonia']){
   const html=readPortal(file),start=html.indexOf('async function renderAuditoria(){'),end=html.indexOf('\n}\n',start)+2; // fin de la función en muni360-portal-comun.js
   assert.ok(start>0&&end>start);
   const output={innerHTML:''},esc=value=>String(value??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));

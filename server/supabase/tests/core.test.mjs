@@ -57,7 +57,7 @@ await test('dashboard scope reads aggregate state without fichas or versions',as
  const scoped=await rpc('mc_service',{p_action:'load',p:{uid:'owner',activity:areas[0],scope:'dashboard'}});
  assert.equal(scoped.state.padron.length,3);assert.equal('fichas' in scoped.state,false);assert.equal('versions' in scoped,false);
 });
-await test('team assignment grants only authorized groups and keeps the coach’s evaluation private',async()=>{
+await test('team assignment grants only authorized groups; coaches evaluate every player of their teams',async()=>{
  const sport=areas[0], group={categoria:'Mini',equipo:'A'};
  const target={uid:'teacher',deporte:sport};
  await db.query("insert into mc_private.users(uid,record) values('coord',$1)",[JSON.stringify({
@@ -74,39 +74,39 @@ await test('team assignment grants only authorized groups and keeps the coach’
   '/api/team-access/save'),e=>e.code==='PERMISOS');
  assert.equal(catalog.canLinkPlayer,false);
  assert.deepEqual(catalog.players,[]);
- await assert.rejects(()=>call('coord',{...target,playerId:'p1',revision:0},'/api/team-access/player'),e=>e.code==='PERMISOS');
+ // La regla del profe que también juega se retiró: ya no existe la ruta para vincularlo a una ficha.
+ await assert.rejects(()=>call('owner',{...target,playerId:'p1',revision:0},'/api/team-access/player'),e=>e.code==='RUTA');
  await assert.rejects(()=>call('teacher',{...target,teams:[group],revision:0},'/api/team-access/save'),e=>e.code==='PERMISOS');
  await assert.rejects(()=>call('coord',{...target,deporte:'Colonia',teams:[],revision:0},'/api/team-access/save'),e=>e.code==='PERMISOS');
  await call('coord',{...target,teams:[group],revision:0},'/api/team-access/save');
  const beforeLink=await load();
  assert.deepEqual(new Set(beforeLink.padron.map(row=>row.equipo)),new Set(['A']));
  await assert.rejects(()=>call('coord',{...target,teams:[],revision:0},'/api/team-access/save'),e=>e.code==='CONFLICTO');
- await call('owner',{...target,playerId:'p1',revision:1},'/api/team-access/player');
  const coach=await load(), manager=await load('owner'), fecha='2026-11-25';
- assert.equal(coach.padron.find(row=>row.id==='p1').excluirEvaluacion,true);
- assert.ok(coach.evaluaciones.every(row=>row.jugadorId!=='p1' && row.equipo==='A'));
- await assert.rejects(()=>call('teacher',operation(coach,'EVALUACION',{
-  fecha,jugador:'Juan ficticio',notas:{Tiro:9},accessVersion:coach.accessVersion
- })),e=>e.code==='PERMISOS');
+ assert.ok(coach.padron.every(row=>row.excluirEvaluacion===undefined));
+ assert.ok(coach.evaluaciones.every(row=>row.equipo==='A'));
  await assert.rejects(()=>call('teacher',operation(coach,'ASISTENCIA',{
   fecha,equipo:'B',datos:{'Otro ficticio':'P | Sem:V'},accessVersion:coach.accessVersion
  })),e=>e.code==='PERMISOS');
- await call('owner',operation(manager,'EVALUACION',{fecha,jugador:'Juan ficticio',notas:{Tiro:9},observacion:'Propia privada'}));
- await call('teacher',operation(coach,'EVALUACION',{
+ await call('owner',operation(manager,'EVALUACION',{fecha,jugador:'Juan ficticio',notas:{Tiro:9},observacion:'Observación de dirección'}));
+ await call('teacher',operation(await load(),'EVALUACION',{
   fecha,jugador:'Pedro ficticio',notas:{Tiro:7},observacion:'Observación de práctica',accessVersion:coach.accessVersion
  }));
  const visible=await load();
- assert.deepEqual(visible.evaluaciones.filter(row=>row.fecha===fecha).map(row=>[row.jugador,row.notas.Tiro,row.observacion]),[
+ assert.deepEqual(visible.evaluaciones.filter(row=>row.fecha===fecha).map(row=>[row.jugador,row.notas.Tiro,row.observacion]).sort(),[
+  ['Juan ficticio',9,'Observación de dirección'],
   ['Pedro ficticio',7,'Observación de práctica']
  ]);
- assert.ok(!JSON.stringify(visible.versiones).includes('juan ficticio'));
+ assert.ok(JSON.stringify(visible.versiones).includes('juan ficticio'));
+ await call('teacher',operation(visible,'EVALUACION',{fecha,jugador:'Juan ficticio',notas:{Tiro:8},accessVersion:coach.accessVersion}));
+ assert.equal((await load()).evaluaciones.find(row=>row.fecha===fecha&&row.jugador==='Juan ficticio').notas.Tiro,8);
  const projection=await db.query("select mc_private.sanitize($1) as state",[JSON.stringify(visible)]);
  assert.ok(!JSON.stringify(projection.rows).includes('Observación de práctica'));
- await call('coord',{...target,teams:[],revision:2},'/api/team-access/save');
+ await call('coord',{...target,teams:[],revision:1},'/api/team-access/save');
  const revoked=await load();
  assert.deepEqual(revoked.padron,[]);
  assert.deepEqual(revoked.evaluaciones,[]);
- const bulk={deporte:sport,team:group,changes:[{uid:'teacher',revision:3,assigned:true}]};
+ const bulk={deporte:sport,team:group,changes:[{uid:'teacher',revision:2,assigned:true}]};
  await assert.rejects(()=>call('coord',{...bulk,changes:[...bulk.changes,{uid:'zzz',revision:0,assigned:true}]},
   '/api/team-access/save-team'),e=>e.code==='PERMISOS');
  assert.deepEqual((await load()).padron,[]);

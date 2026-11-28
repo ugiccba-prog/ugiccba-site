@@ -26,8 +26,7 @@ Centralizar los recursos pedagógicos, las herramientas de convivencia y el sist
 
 ### 2. Gestión Deportiva: Muni 360
 * **Paquete público vigente en `main`:** `muni360/`, publicado en `https://ugiccba.com.ar/muni360/` (**39 archivos públicos**).
-  * `apps/muni360/source/deportes/index.html` → `/muni360/deportes/`: Portal de **Deportes**.
-  * `apps/muni360/source/colonia/index.html` → `/muni360/colonia/` y `/muni360/coyfd/`: Accesos y pantallas independientes para **Colonia** y **COYFD** (empaquetados desde una única fuente con alcance `MUNI_BASE_AREA`, [docs/muni360-portales-separados.md](docs/muni360-portales-separados.md)).
+  * `apps/muni360/source/portal/index.html` → `/muni360/` (acceso unificado), `/muni360/deportes/`, `/muni360/colonia/` y `/muni360/coyfd/`: **fuente única** de los portales de Deportes, Colonia y COYFD. El build fija el área de cada portal (`MUNI_BASE_AREA`) y las diferencias (Equipos/Grupos, comedor de Colonia, presentes diarios de Colonia y COYFD) salen de la configuración por área ([docs/muni360-portales-separados.md](docs/muni360-portales-separados.md)).
   * `apps/muni360/source/admin/index.html` → `/muni360/admin/`: Panel de **Usuarios y permisos** reservado a Dirección UGI.
   * `apps/muni360/source/encuesta/index.html` → `/muni360/encuesta/`: **Cuestionarios anónimos** para jugadores/as.
   * `muni360/` se genera con `npm run build:muni360-public`; Comunidad conserva sus avisos en `/comunidad/`.

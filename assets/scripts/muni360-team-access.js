@@ -67,11 +67,9 @@
       event.preventDefault();
       const teacher=catalog.teachers.find(row=>row.uid===uid);
       if (!teacher) return;
+      if (action!=='save') return;
       const data=new FormData(event.target);
-      const player=data.get('player');
-      if (action==='player' && !player) return;
-      const body=action==='save' ? {teams:data.getAll('team').map(index=>catalog.teams[Number(index)])} :
-        {playerId:player==='no-player'?null:player.slice(3)};
+      const body={teams:data.getAll('team').map(index=>catalog.teams[Number(index)])};
       const controls=[...content.querySelectorAll('button,select,input')].filter(el=>!el.disabled);
       controls.forEach(el=>el.disabled=true);
       status.textContent='Guardando…';
@@ -79,10 +77,9 @@
         const result=await call('/api/team-access/'+action,{deporte:activity,uid,revision:teacher.revision,...body});
         if (!container.isConnected) return;
         teacher.revision=result.revision;
-        if (action==='save') teacher.teams=body.teams;
-        else {teacher.reviewed=true;teacher.playerId=body.playerId;}
+        teacher.teams=body.teams;
         render();
-        status.textContent=action==='save'?(GroupWord+' guardados.'):'Verificación guardada.';
+        status.textContent=GroupWord+' guardados.';
       } catch(error) {
         if (!container.isConnected) return;
         if(error.code==='CONFLICTO') await refresh(error.message);
