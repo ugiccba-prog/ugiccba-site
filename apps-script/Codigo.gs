@@ -112,6 +112,12 @@ function topDiez(juego) {
 
   var esReaccion = juego.indexOf('REACCION') === 0;
   var esVision = juego.indexOf('VISION') === 0;
+  /* Modos nuevos de apps/training/gimnasio.html: GM_<MODO>_<NIVEL>, cada uno
+     con su propia tabla. En Visión de reojo gana el destello más corto; en el
+     resto, la marca más alta. La encuesta anónima nunca entra a una tabla. */
+  var esGimnasio = juego.indexOf('GM_') === 0;
+  if (esGimnasio && (juego === 'GM_ENCUESTA_RUTINA' || !/^GM_[A-Z_]+$/.test(juego))) return [];
+  var gimnasioMenor = esGimnasio && juego.indexOf('GM_VISION_PERIFERICA_') === 0;
   var mejores = {};   // una sola fila por jugador: su mejor marca
 
   valores.forEach(function (fila) {
@@ -125,7 +131,11 @@ function topDiez(juego) {
     if (!jugador) return;
 
     var marca;
-    if (esVision) {
+    if (esGimnasio) {
+      var puntos = numero(fila[idx.puntos]);
+      if (puntos === null || puntos < 0 || puntos > 100000) return;
+      marca = { jugador: jugador, deporte: fila[idx.deporte] || '', puntos: puntos, fecha: fila[idx.fecha] };
+    } else if (esVision) {
       var umbral = numero(fila[idx.umbral_ms]);
       var centro = numero(fila[idx.centro_ok_pct]);
       var rondas = numero(fila[idx.total]);
@@ -164,7 +174,8 @@ function topDiez(juego) {
     var clave = jugador.toLowerCase();
     var previo = mejores[clave];
     if (!previo) { mejores[clave] = marca; return; }
-    var gana = esVision   ? (marca.umbral < previo.umbral)
+    var gana = esGimnasio ? (gimnasioMenor ? marca.puntos < previo.puntos : marca.puntos > previo.puntos)
+             : esVision   ? (marca.umbral < previo.umbral)
              : esReaccion ? (marca.puntos > previo.puntos)
              :              (marca.efecto < previo.efecto);
     if (gana) mejores[clave] = marca;
@@ -172,7 +183,8 @@ function topDiez(juego) {
 
   var lista = Object.keys(mejores).map(function (k) { return mejores[k]; });
   lista.sort(function (a, b) {
-    return esVision   ? a.umbral - b.umbral
+    return esGimnasio ? (gimnasioMenor ? a.puntos - b.puntos : b.puntos - a.puntos)
+         : esVision   ? a.umbral - b.umbral
          : esReaccion ? b.puntos - a.puntos
          :              a.efecto - b.efecto;
   });
@@ -181,7 +193,8 @@ function topDiez(juego) {
      son chicos del club. Afuera va "Juan M.". */
   return lista.slice(0, 10).map(function (m, i) {
     var salida = { puesto: i + 1, jugador: acortarNombre(m.jugador), deporte: m.deporte };
-    if (esVision)        { salida.umbral = m.umbral; salida.centro = m.centro; }
+    if (esGimnasio)      { salida.puntos = m.puntos; }
+    else if (esVision)   { salida.umbral = m.umbral; salida.centro = m.centro; }
     else if (esReaccion) { salida.puntos = m.puntos; salida.reaccion = m.reaccion; }
     else                 { salida.efecto = m.efecto; salida.precision = m.precision; }
     return salida;

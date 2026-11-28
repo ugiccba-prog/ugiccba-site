@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#06182b">
+<meta name="description" content="Gimnasio Mental UGI - Club Ciudad de Buenos Aires: rutina de 3 minutos con Reacción, Stroop y Visión para entrenar la cabeza desde el celular.">
+<link rel="icon" type="image/png" href="../../assets/images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Gimnasio Mental | UGI CCBA</title>
+<link rel="canonical" href="https://ugiccba.com.ar/apps/training/gimnasio.html">
+<meta property="og:site_name" content="UGI · Club Ciudad de Buenos Aires">
+<meta property="og:locale" content="es_AR">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ugiccba.com.ar/apps/training/gimnasio.html">
+<meta property="og:title" content="Gimnasio Mental UGI · Jugá 3 minutos">
+<meta property="og:description" content="Reacción, Stroop y Visión en una rutina de 3 minutos. ¿Me ganás?">
+<meta property="og:image" content="https://ugiccba.com.ar/assets/images/og-ugi.jpg">
+<style>
+  :root{
+    --noche:#06182b; --noche-2:#0b2540; --noche-3:#123354; --celeste:#59bde9; --celeste-suave:#a9def1;
+    --blanco:#f4f8fc; --gris:#9fb3c8; --verde:#21d07a; --amarillo:#ffd23f; --rojo:#ff4b4b;
+    --radio:18px; --display:"Outfit",system-ui,sans-serif; --texto:"Plus Jakarta Sans",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--noche);color:var(--blanco);font-family:var(--texto);-webkit-tap-highlight-color:transparent}
+  body{min-height:100dvh;overflow-x:hidden}
+  a{color:var(--celeste-suave)}
+  .oculta{display:none!important}
+  .pantalla{max-width:720px;margin:0 auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+  h1,h2,h3,h4{font-family:var(--display);margin:0}
+  h1{font-size:clamp(2rem,8vw,2.8rem);line-height:1.02;letter-spacing:-.02em}
+  h2{font-size:1.5rem}
+  .eyebrow{color:var(--celeste);font-weight:800;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;margin:0 0 .4rem}
+  .bajada{color:var(--gris);margin:.6rem 0 1.2rem;line-height:1.45}
+  .btn{display:block;width:100%;min-height:58px;border:0;border-radius:999px;background:var(--celeste);color:var(--noche);
+    font:800 1.15rem/1 var(--display);cursor:pointer;padding:16px 22px;text-align:center;text-decoration:none}
+  .btn:active{transform:scale(.98)}
+  .btn-secundario{background:transparent;color:var(--blanco);border:2px solid #2c4a6b}
+  .btn-chico{min-height:44px;font-size:.95rem;padding:10px 16px}
+  .fila-btns{display:grid;gap:10px;margin-top:14px}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--amarillo);outline-offset:3px}
+  .tarjeta{background:var(--noche-2);border:1px solid #1d3b5c;border-radius:var(--radio);padding:16px;margin:14px 0}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .top a{font-size:.85rem;text-decoration:none;color:var(--gris)}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.85rem;color:var(--gris)}
+  .brand img{width:28px;height:28px;object-fit:contain}
+  /* Semáforo previo */
+  .semaforo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 6px}
+  .sem{border:2px solid #24405f;background:var(--noche-3);color:var(--blanco);border-radius:14px;min-height:62px;font-weight:700;font-size:.85rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .sem::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--c)}
+  .sem[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+  .sem-nota{min-height:1.3em;color:var(--celeste-suave);font-size:.9rem;margin:6px 0 12px}
+  .desafio{background:linear-gradient(135deg,#1b4e7a,#0d2d4b);border:1px solid var(--celeste);border-radius:var(--radio);padding:14px;margin:0 0 14px}
+  .desafio p{margin:0 0 10px;font-weight:600}
+  /* Lista de juegos */
+  .grupo-juego{margin:22px 0}
+  .grupo-juego h3{font-size:1.25rem;margin-bottom:8px}
+  .tarjeta-modo{background:var(--noche-2);border:1px solid #1d3b5c;border-radius:var(--radio);padding:14px;margin:10px 0;display:grid;gap:10px}
+  .tarjeta-modo h4{font-size:1.05rem}
+  .tarjeta-modo p{margin:4px 0 0;color:var(--gris);font-size:.88rem}
+  .mini-record{color:var(--amarillo)!important;font-weight:700}
+  .niveles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .btn-nivel{min-height:46px;border-radius:12px;border:1px solid #2c4a6b;background:var(--noche-3);color:var(--blanco);font-weight:700;font-size:.85rem;cursor:pointer}
+  .btn-nivel:first-child{background:var(--celeste);color:var(--noche);border-color:var(--celeste)}
+  .link-clasico{display:inline-block;margin-top:4px;font-size:.88rem}
+  .ajustes{display:grid;gap:10px}
+  .ajustes label{display:flex;gap:10px;align-items:center;font-size:.92rem}
+  .ajustes input{width:22px;height:22px;accent-color:var(--celeste)}
+  /* Intro */
+  .intro-linea{font-size:1.25rem;font-weight:700;line-height:1.35;margin:14px 0 8px}
+  /* Juego */
+  #pantalla-juego{max-width:none;padding:0}
+  .hud{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:12px 16px;background:var(--noche-2);border-bottom:1px solid #1d3b5c;position:sticky;top:0;z-index:3}
+  .hud-titulo{font:800 1rem var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud b{font:800 1.15rem var(--display);color:var(--celeste);white-space:nowrap}
+  #hud-tiempo{min-width:3.2em;text-align:right;color:var(--blanco)}
+  .hud-sub{display:flex;gap:12px;justify-content:space-between;padding:6px 16px;font-size:.85rem;color:var(--gris);min-height:30px}
+  .hud-racha{color:var(--amarillo);font-weight:800}
+  .en-racha .zona{box-shadow:inset 0 0 0 4px var(--amarillo)}
+  .hud-aviso{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%) scale(.9);font:800 clamp(1.6rem,7vw,2.6rem) var(--display);text-align:center;
+    background:rgba(6,24,43,.92);border:2px solid var(--celeste);border-radius:20px;padding:16px 22px;opacity:0;pointer-events:none;z-index:5;transition:opacity .15s,transform .15s;max-width:90vw}
+  .hud-aviso.visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .practica-barra{padding:10px 16px;background:#123c5e;color:var(--blanco);font-weight:700;text-align:center;min-height:44px}
+  .zona{position:relative;margin:0 auto;width:100%;max-width:720px;height:calc(100dvh - 150px);min-height:380px;overflow:hidden;touch-action:manipulation;user-select:none}
+  .pie-juego{max-width:720px;margin:0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom))}
+  .chispa{position:absolute;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;pointer-events:none;animation:chispa .45s ease-out forwards;z-index:4}
+  .chispa-bien{border:6px solid var(--verde)} .chispa-mal{border:6px solid var(--rojo)}
+  @keyframes chispa{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+  /* Reacción */
+  .reac-lados{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+  .reac-lado{border:0;background:transparent;border-right:1px dashed #24405f;cursor:pointer}
+  .reac-lado:last-child{border-right:0}
+  .reac-lado:active{background:rgba(89,189,233,.07)}
+  .reac-estimulo{position:absolute;top:45%;width:min(30vw,150px);height:min(30vw,150px);margin:calc(min(30vw,150px) / -2) 0 0 calc(min(30vw,150px) / -2);border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;font:800 3.5rem var(--display);color:#fff}
+  .reac-estimulo.lado-0{left:25%} .reac-estimulo.lado-1{left:75%}
+  .reac-estimulo.blanco{background:radial-gradient(circle at 35% 35%,#c9ecfb,var(--celeste) 55%,#2a8cc0);box-shadow:0 0 40px rgba(89,189,233,.6)}
+  .reac-estimulo.senuelo{background:var(--rojo);box-shadow:0 0 30px rgba(255,75,75,.5)}
+  /* Stroop */
+  .zona-stroop{display:flex;flex-direction:column;padding:12px 16px;border:4px solid transparent;border-radius:12px}
+  .zona-stroop.regla-palabra{border-color:var(--amarillo)}
+  .stroop-regla{text-align:center;font-weight:800;color:var(--celeste-suave);min-height:1.4em}
+  .regla-palabra .stroop-regla{color:var(--amarillo)}
+  .stroop-estimulo{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px}
+  .stroop-palabra{font:800 clamp(2.4rem,13vw,4.6rem) var(--display);letter-spacing:.02em}
+  .stroop-forma{font-size:clamp(4rem,22vw,7rem);line-height:1}
+  .stroop-botones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stroop-btn{min-height:78px;border-radius:16px;border:2px solid #2c4a6b;background:var(--noche-3);color:var(--blanco);font:800 1.05rem var(--display);display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+  .stroop-btn:active{transform:scale(.97)}
+  .stroop-muestra{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1.4rem}
+  /* Visión */
+  .zona-vision{display:flex;flex-direction:column}
+  .vis-campo{position:relative;flex:1;min-height:300px}
+  .vis-centro{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 3rem var(--display);color:var(--blanco);width:80px;height:80px;display:flex;align-items:center;justify-content:center}
+  .vis-punto{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--amarillo);box-shadow:0 0 14px var(--amarillo)}
+  .vis-distractor{background:transparent;border:3px solid var(--amarillo);box-shadow:none}
+  .vis-mascara{background:repeating-linear-gradient(45deg,#0b2540 0 6px,#123354 6px 12px)}
+  .vis-sector{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;border:2px solid var(--celeste);background:rgba(89,189,233,.12);cursor:pointer}
+  .vis-respuesta{padding:10px 16px;text-align:center}
+  .vis-respuesta p{margin:0 0 10px;font-weight:700}
+  .vis-figuras{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .vis-fig{min-height:72px;border-radius:16px;border:2px solid #2c4a6b;background:var(--noche-3);color:var(--blanco);font-size:2.2rem;cursor:pointer}
+  /* Rastreo */
+  .zona-rastreo{display:flex;flex-direction:column}
+  .rastreo-canvas{flex:1;width:100%;min-height:320px;display:block;touch-action:none}
+  .rastreo-msg{margin:0;padding:10px 16px;text-align:center;font-weight:700;min-height:2.6em}
+  /* Calma */
+  .calma{text-align:center}
+  .calma-circulo{width:180px;height:180px;margin:30px auto;border-radius:50%;background:radial-gradient(circle,var(--celeste-suave),var(--celeste) 60%,#2a8cc0);transform:scale(.7);transition:transform 4s ease-in-out}
+  .calma-circulo.crece{transform:scale(1)} .calma-circulo.quieto{transform:scale(1)} .calma-circulo.achica{transform:scale(.6);transition-duration:6s}
+  .calma-texto{font:800 1.6rem var(--display)}
+  /* Resultado */
+  .marca{background:var(--noche-2);border:1px solid #1d3b5c;border-radius:var(--radio);padding:16px;margin:12px 0}
+  .marca-titulo{margin:0;color:var(--gris);font-weight:700;font-size:.9rem}
+  .marca-valor{margin:4px 0 6px;font:800 2.2rem var(--display);color:var(--blanco)}
+  .record{font-size:.9rem;background:var(--amarillo);color:var(--noche);border-radius:999px;padding:3px 10px;vertical-align:middle}
+  .marca-comp{margin:0 0 8px;font-weight:700}
+  .comp-mejor{color:var(--verde)} .comp-peor{color:#ffb4a8} .comp-igual,.comp-primera{color:var(--celeste-suave)}
+  .marca ul{margin:0;padding-left:1.1rem;color:var(--blanco);line-height:1.45}
+  .mapa{margin:10px auto 0;max-width:240px;text-align:center}
+  .mapa figcaption{font-size:.75rem;color:var(--gris);margin-top:4px}
+  .desafio-res{font-weight:800;color:var(--amarillo);min-height:1.2em}
+  .campo{display:grid;gap:6px;margin:8px 0}
+  .campo input[type=text]{min-height:48px;border-radius:12px;border:1px solid #2c4a6b;background:var(--noche-3);color:var(--blanco);padding:10px 12px;font:inherit}
+  .acepto{display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:var(--gris);margin:8px 0}
+  .acepto input{width:22px;height:22px;flex:none;accent-color:var(--celeste)}
+  .ranking-lista{list-style:none;padding:0;margin:10px 0 0}
+  .ranking-lista li{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid #1d3b5c}
+  .ranking-lista span{margin-left:auto;font-weight:800;color:var(--celeste)}
+  .ranking-lista small{color:var(--gris)}
+  details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+  .nota{font-size:.8rem;color:var(--gris);line-height:1.4}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+  @media (min-width:700px){.pantalla{padding-top:28px}.zona{height:calc(100dvh - 170px)}}
+</style>
+</head>
+<body>
+
+<!-- ============================ INICIO ============================ -->
+<main id="pantalla-inicio" class="pantalla">
+  <div class="top">
+    <span class="brand"><img src="../../escudo-ccba.png" alt="">UGI · Club Ciudad</span>
+    <a href="../../pages/jugadores.html">← Portal de Jugadores</a>
+  </div>
+
+  <div id="desafio-banner" class="desafio oculta">
+    <p id="desafio-texto"></p>
+    <button type="button" class="btn btn-chico" id="btn-desafio">Aceptar el desafío</button>
+  </div>
+
+  <p class="eyebrow">Gimnasio Mental</p>
+  <h1>Entrená la cabeza en 3 minutos</h1>
+  <p class="bajada">Reacción, Stroop y Visión: un minuto de cada uno. Sin registrarte: tus marcas quedan en este celular.</p>
+
+  <section class="tarjeta" aria-labelledby="sem-titulo">
+    <h2 id="sem-titulo" style="font-size:1.05rem">¿Cómo llegás hoy? <span style="color:var(--gris);font-weight:500">(opcional)</span></h2>
+    <div class="semaforo">
+      <button type="button" class="sem" data-semaforo="verde" aria-pressed="false" style="--c:var(--verde)">Tranquilo/a</button>
+      <button type="button" class="sem" data-semaforo="amarillo" aria-pressed="false" style="--c:var(--amarillo)">Nervioso/a</button>
+      <button type="button" class="sem" data-semaforo="rojo" aria-pressed="false" style="--c:var(--rojo)">Con bronca</button>
+    </div>
+    <p class="sem-nota" id="semaforo-nota" aria-live="polite"></p>
+    <button type="button" class="btn" id="btn-rutina" data-foco>Jugar 3 minutos</button>
+  </section>
+
+  <h2 style="margin-top:26px">Jugá por separado</h2>
+  <p class="bajada" style="margin-bottom:0">Elegí el nivel: Calentamiento, Partido o Presión. Cada nivel guarda su propio récord.</p>
+  <div id="lista-juegos"></div>
+
+  <details class="tarjeta">
+    <summary>Ajustes</summary>
+    <div class="ajustes">
+      <label><input type="checkbox" id="aj-sonido"> Sonido al acertar o errar</label>
+      <label><input type="checkbox" id="aj-vibracion"> Vibración</label>
+      <label><input type="checkbox" id="aj-simbolos"> Stroop con formas en vez de colores (daltonismo)</label>
+    </div>
+  </details>
+
+  <p class="nota">Tus récords se guardan sólo en este dispositivo. Si querés aparecer en una tabla de posiciones, lo decidís al final de cada partida. Para la Zona de Calma completa, entrá a <a href="../../ansiedad/index.html">Zona de Calma</a>.</p>
+</main>
+
+<!-- ============================ CALMA ============================ -->
+<main id="pantalla-calma" class="pantalla calma oculta">
+  <p class="eyebrow">Pausa de 30 segundos</p>
+  <h2>Bajamos un cambio y jugamos</h2>
+  <div class="calma-circulo" id="calma-circulo" aria-hidden="true"></div>
+  <p class="calma-texto" id="calma-texto" aria-live="polite">Inhalá</p>
+  <p id="calma-tiempo" class="bajada">30 s</p>
+  <button type="button" class="btn btn-secundario" id="btn-calma-saltear" data-foco>Ya estoy, quiero jugar</button>
+</main>
+
+<!-- ============================ INTRO ============================ -->
+<main id="pantalla-intro" class="pantalla oculta">
+  <p class="eyebrow">Gimnasio Mental</p>
+  <h2 id="intro-titulo"></h2>
+  <p class="intro-linea" id="intro-linea"></p>
+  <p class="bajada" id="intro-consigna"></p>
+  <div class="fila-btns">
+    <button type="button" class="btn" id="btn-probar" data-foco>Probar con un ejemplo</button>
+    <button type="button" class="btn" id="btn-jugar">Jugar</button>
+    <button type="button" class="btn btn-secundario btn-chico" id="btn-intro-salir">Volver al inicio</button>
+  </div>
+</main>
+
+<!-- ============================ JUEGO ============================ -->
+<main id="pantalla-juego" class="pantalla oculta">
+  <div class="hud" role="status" aria-live="off">
+    <span class="hud-titulo" id="hud-titulo"></span>
+    <b id="hud-marcador"></b>
+    <b id="hud-tiempo"></b>
+  </div>
+  <div class="hud-sub"><span class="hud-racha" id="hud-racha"></span><span id="hud-vidas" aria-label="Vidas"></span></div>
+  <div class="practica-barra oculta" id="practica-barra"><span id="practica-texto" aria-live="polite"></span></div>
+  <div class="zona" id="zona"></div>
+  <div class="hud-aviso" id="hud-aviso" aria-live="assertive"></div>
+  <div class="pie-juego"><button type="button" class="btn btn-secundario btn-chico" id="btn-cortar">Terminar acá</button></div>
+</main>
+
+<!-- ============================ RESULTADO ============================ -->
+<main id="pantalla-resultado" class="pantalla oculta">
+  <p class="eyebrow">Cómo te fue</p>
+  <div id="resultado-tarjeta"></div>
+  <p class="desafio-res" id="resultado-desafio" aria-live="polite"></p>
+  <div class="fila-btns">
+    <button type="button" class="btn" id="btn-otra" data-foco>Otra ronda</button>
+    <button type="button" class="btn btn-secundario" id="btn-compartir">Compartir desafío</button>
+    <button type="button" class="btn btn-secundario btn-chico" id="btn-resultado-inicio">Volver al inicio</button>
+  </div>
+
+  <details class="tarjeta" id="ranking-bloque">
+    <summary>Tabla de posiciones (opcional)</summary>
+    <p class="nota">Si querés aparecer, poné tu nombre y deporte. En la tabla pública se ve abreviado, por ejemplo «Juan M.». Si no lo completás, tu marca queda sólo en este celular.</p>
+    <div class="campo"><label for="ranking-nombre">Nombre y apellido</label><input type="text" id="ranking-nombre" autocomplete="name" maxlength="60"></div>
+    <div class="campo"><label for="ranking-deporte">Deporte</label><input type="text" id="ranking-deporte" autocomplete="off" maxlength="60" placeholder="Hockey, Básquet…"></div>
+    <label class="acepto"><input type="checkbox" id="ranking-acepto"> Acepto que mi nombre abreviado y mi marca aparezcan en la tabla del club.</label>
+    <div class="fila-btns">
+      <button type="button" class="btn btn-chico" id="btn-anotarme">Anotar mi marca</button>
+      <button type="button" class="btn btn-secundario btn-chico" id="btn-ver-tabla">Ver la tabla</button>
+    </div>
+    <p class="nota" id="ranking-estado" aria-live="polite"></p>
+    <ol class="ranking-lista" id="ranking-lista"></ol>
+  </details>
+</main>
+
+<!-- ============================ FIN DE RUTINA ============================ -->
+<main id="pantalla-rutina" class="pantalla oculta">
+  <p class="eyebrow">Rutina completa</p>
+  <h2>¡3 minutos hechos!</h2>
+  <div id="rutina-marcas"></div>
+  <section class="tarjeta" id="encuesta">
+    <p style="margin:0 0 10px;font-weight:700">¿Te dieron ganas de jugar otra?</p>
+    <div class="niveles" style="grid-template-columns:1fr 1fr">
+      <button type="button" class="btn-nivel" id="btn-encuesta-si">Sí</button>
+      <button type="button" class="btn-nivel" id="btn-encuesta-no" style="background:var(--noche-3);color:var(--blanco);border-color:#2c4a6b">No mucho</button>
+    </div>
+    <p class="nota">Es anónima: sólo se guarda la respuesta, sin tu nombre.</p>
+  </section>
+  <p class="nota" id="encuesta-gracias" aria-live="polite"></p>
+  <div class="fila-btns">
+    <button type="button" class="btn" id="btn-rutina-otra" data-foco>Otra vuelta</button>
+    <button type="button" class="btn btn-secundario" id="btn-rutina-compartir">Compartir desafío</button>
+    <button type="button" class="btn btn-secundario btn-chico" id="btn-rutina-inicio">Volver al inicio</button>
+  </div>
+</main>
+
+<script src="ugi-envio.js"></script>
+<script src="gimnasio.js"></script>
+</body>
+</html>
