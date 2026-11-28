@@ -1,5 +1,21 @@
 # Gimnasio Mental UGI
 
+## Rutina de 3 minutos y modos nuevos (28/11/2026)
+
+Nueva app para el celular: [`apps/training/gimnasio.html`](../apps/training/gimnasio.html) con su lógica en `apps/training/gimnasio.js`. Es la acción principal del [Portal de Jugadores](../pages/jugadores.html) («Jugar 3 minutos») y `apps/training/mobile.html` lleva directo a la rutina. Los juegos clásicos (`reaccion.html` con cámara, `stroop.html`, `vision.html`) y sus rankings no cambiaron: quedan enlazados desde la app.
+
+| Etapa | Qué incluye |
+| --- | --- |
+| 1 · Rutina | «Jugar 3 minutos» sin formulario: Reacción táctil, Stroop Sprint y Visión de reojo, 60 s cada uno en Calentamiento. Ejemplo guiado la primera vez de cada juego (después se saltea). Check-in opcional del Semáforo: en rojo propone 30 s de calma antes de jugar. Cierre con las tres marcas, comparación contra la **mediana de las últimas 5 partidas** del mismo modo y nivel, récord personal en el dispositivo, «Otra vuelta» y una pregunta anónima («¿Te dieron ganas de jugar otra?»). |
+| 2 · Modos y niveles | Calentamiento, Partido y Presión en cada juego, con récord propio por nivel. Reacción táctil izquierda/derecha con señuelos rojos. Stroop: Sprint, Supervivencia (3 vidas, cada vez más rápido) y Cambio de regla (cambia el borde y pasa a «leé la palabra»). Visión: De reojo (escalera de duración del destello, distractores en Presión, mapa de aciertos por zona) y Rastreo («seguí a tus compañeros»). Modo con formas para daltonismo, también en Cambio de regla. Sonido apagado de entrada, vibración opcional, respeto de «reducir movimiento». |
+| 3 · Social | «Compartir desafío» por WhatsApp (o el menú de compartir del celular) con un enlace `gimnasio.html?desafio=<modo>&nivel=<nivel>&marca=<n>` que muestra la marca a superar. Tabla de posiciones **opcional** al final de cada partida: nombre y deporte recién ahí, con aceptación explícita; la tabla pública muestra el nombre abreviado. |
+
+**Privacidad:** la app no carga Google Analytics. Récords, historial y ajustes quedan en `localStorage` (`ugi_gimnasio_v2`). Sólo salen datos si el jugador se anota en una tabla (`juego: GM_<MODO>_<NIVEL>`) o responde la pregunta anónima (`juego: GM_ENCUESTA_RUTINA`, `jugador: Anónimo`, `puntos` 1 = sí / 0 = no, `total` = rutinas hechas en ese dispositivo). Ambos usan `ugi-envio.js` y la misma planilla.
+
+**Pendiente — publicar el Apps Script (versión 6):** `apps-script/Codigo.gs` ya sabe armar las tablas `GM_…` (en Visión de reojo gana el destello más corto; en el resto, la marca más alta; la encuesta nunca entra). Hasta que se publique, las marcas y las respuestas **se guardan** en la planilla (el receptor actual acepta cualquier juego), pero «Ver la tabla» muestra «Todavía no hay marcas». Para publicarlo: copiar `Codigo.gs` al proyecto «Gimnasio Mental UGI - Resultados y ranking» (ID abajo), **Implementar → Gestionar implementaciones → editar → Versión: Nueva**, sin crear una implementación nueva (la URL no debe cambiar). Las tablas clásicas `STROOP`, `REACCION` y `VISION` no cambian.
+
+**Verificación:** `npm run test:mental` (15 pruebas: núcleo de la rutina, comparación, récords, escalera, Stroop, desafío y tablas `GM_` del servidor). `node scripts/check-gimnasio-mental.cjs` incluye la app nueva (sin errores ni desborde a 390 y 1280 px). Recorrido automatizado con Chromium y reloj simulado: rutina completa con semáforo rojo y pausa, ejemplo guiado de los cuatro juegos, Stroop con formas, los modos sueltos, tabla opcional (con y sin aceptación) y desafío por enlace (válido e inválido), sin errores de JavaScript. No se probó en un celular físico ni con la planilla real.
+
 ## Estado publicado al 24 de noviembre de 2026
 
 Las mejoras del portal, los tres juegos y la Zona de Calma están publicadas en [el portal de jugadores](https://ugiccba.com.ar/pages/jugadores.html). El receptor de resultados en Apps Script está desplegado en su **versión 5**, conservando la URL existente.
