@@ -22,7 +22,16 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 
 **Cómo se verificó:** `lint:css`, `lint:js`, `test:mental`, `test:muni360` (220) y `check:muni360-public` sin errores; 0 links internos rotos; recorrido con Chromium a 1366 y 390 px en 5 páginas (menú del celular abre y cierra, 0 errores de JavaScript).
 
-**Pendiente (paso 2):** `ansiedad/`, `comunidad/` y `apps/training/` siguen con su propia cabecera; dividir `pages/jugadores.html` (juegos, guías, diploma y ranking); quitar los estilos en línea; acercar el hero y los componentes a la portada de Muni360 (radio 20px, crema `#f4efe6`, bordes `#e4ddd0`).
+## Rediseño del sitio público · paso 2: Jugadores dividido (28/11/2026)
+
+`pages/jugadores.html` era una sola página de 57 KB. Ahora son tres, con los estilos compartidos en `assets/styles/ugi-jugadores.css`:
+- `pages/jugadores.html`: portada del portal con la rutina de 3 minutos, el check-in del día y un índice de 4 tarjetas.
+- `pages/jugadores-juegos.html`: Reacción, Stroop, Visión, Zona de Calma y la **tabla de posiciones** (carga `ugi-envio.js` y `ranking.js`).
+- `pages/jugadores-material.html`: guías en PDF y generador de diploma.
+
+`scripts/check-gimnasio-mental.cjs` ahora prueba el ranking en `jugadores-juegos.html` (antes en `jugadores.html`) y revisa el ancho de las tres páginas nuevas; el sitemap suma las dos páginas nuevas. Verificación: `lint:css`, `lint:js` y `check:mental:ui` sin errores; el semáforo del día y el diploma funcionan en su página nueva.
+
+**Pendiente:** `ansiedad/`, `comunidad/` y `apps/training/` siguen con su propia cabecera; quitar los estilos en línea que quedan en `familias.html` y en los módulos; acercar el hero y los componentes de la home a la portada de Muni360 (radio 20px, crema `#f4efe6`, bordes `#e4ddd0`).
 
 ## Unificación de Deportes, Colonia y COYFD (28/11/2026) · Edge Function v26 desplegada
 

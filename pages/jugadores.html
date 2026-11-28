@@ -14,7 +14,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Portal oficial de Jugadores y Jugadoras UGI - Club Ciudad de Buenos Aires. Gimnasio mental interactivo, guías descargables y herramientas formativas." />
+  <meta name="description" content="Portal oficial de Jugadores y Jugadoras UGI - Club Ciudad de Buenos Aires. Gimnasio mental en 3 minutos, check-in del día, juegos, guías y diploma." />
   <meta name="theme-color" content="#59bde9" />
   <link rel="icon" type="image/png" href="../assets/images/favicon.png" />
   
@@ -26,7 +26,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://ugiccba.com.ar/pages/jugadores.html" />
   <meta property="og:title" content="Portal de Jugadores | UGI CCBA" />
-  <meta property="og:description" content="Gimnasio Mental interactivo, guías de formación 'Tu Equipo', cuadernillo 'Mi Equipo' y herramientas para deportistas." />
+  <meta property="og:description" content="Portal oficial de Jugadores y Jugadoras UGI - Club Ciudad de Buenos Aires. Gimnasio mental en 3 minutos, check-in del día, juegos, guías y diploma." />
   <meta property="og:image" content="https://ugiccba.com.ar/assets/images/og-ugi.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -34,334 +34,11 @@
   <meta name="twitter:card" content="summary_large_image" />
   
   <link rel="stylesheet" href="../assets/styles/ugi-shell.css">
-  <style>
-    /* VARIABLES Y BASE (Identico a tu index.html) */
-    :root {
-      --sky: #59bde9; --sky-light: #a9def1; --sky-dark: #2a8fc1;
-      --navy: #082b49; --navy-soft: #143d5b; --paper: #fffdf8;
-      --ink: #102b3c; --muted: #60727d; --line: rgba(8, 43, 73, 0.18);
-      --radius: 1.5rem;
-      --display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    }
-    
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; overflow-x: hidden; width: 100%; }
-    body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--sans); line-height: 1.6; overflow-x: hidden; width: 100%; }
-    a { text-decoration: none; }
-    .btn-main, .nav-cta, .btn-group a, button { text-decoration: none !important; border-bottom: none !important; }
-
-    
-
-    
-
-    /* CONTENIDO PORTAL */
-    .hero-portal { background: var(--sky); padding: 10rem 7vw 5rem; text-align: center; }
-    .hero-portal h1 { font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; font-size: clamp(3rem, 7vw, 5.5rem); margin: 0; line-height: 1.05; color: var(--navy); }
-    
-    .container { max-width: 1000px; margin: 0 auto; padding: 5rem 20px; }
-
-    /* ---------- Tabla de posiciones ---------- */
-    .ranking { margin-top: 6rem; }
-    .ranking h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; font-size: clamp(2rem, 4vw, 2.8rem); margin: 0 0 0.3rem; }
-    .ranking .bajada { color: var(--muted); margin: 0 0 1.6rem; }
-    .rank-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.2rem; flex-wrap: wrap; }
-    .rank-tab {
-      border: 1px solid var(--line); background: transparent; color: var(--navy);
-      font-family: inherit; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em;
-      text-transform: uppercase; padding: 0.6rem 1.2rem; border-radius: 999px; cursor: pointer;
-      transition: 0.2s;
-    }
-    .rank-tab:hover { border-color: var(--navy); }
-    .rank-tab.activo { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .rank-caja { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #fff; }
-    .rank-tabla { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-    .rank-tabla th {
-      text-align: left; font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
-      color: var(--muted); font-weight: 700; padding: 1rem 1.2rem; border-bottom: 1px solid var(--line);
-    }
-    .rank-tabla td { padding: 0.9rem 1.2rem; border-bottom: 1px solid rgba(8,43,73,0.07); }
-    .rank-tabla tr:last-child td { border-bottom: none; }
-    .rank-tabla .puesto { width: 3rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .rank-tabla .podio .puesto { color: var(--sky-dark); font-weight: 800; }
-    .rank-tabla .podio td { background: rgba(89,189,233,0.07); }
-    .rank-tabla .dato { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-    .rank-tabla th:not(:first-child):not(:nth-child(2)) { text-align: right; }
-    .rank-tabla .deporte { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-    .rank-aviso { padding: 1.4rem 1.2rem; margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
-    @media (max-width: 560px) { .oculta-chico { display: none; } }
-
-    /* TARJETAS DE MÓDULOS */
-    .app-card {
-      background: white; border-radius: var(--radius); border: 1px solid var(--line);
-      display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; margin-bottom: 4rem;
-      box-shadow: 0 10px 30px rgba(8,43,73,0.05);
-    }
-    .app-info { padding: clamp(2rem, 5vw, 4rem); }
-    .app-info h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; font-size: clamp(2rem, 3.5vw, 3.5rem); margin: 0.5rem 0; line-height: 1.1; }
-    .app-visual { background: #f0f4f8; display: flex; align-items: center; justify-content: center; padding: 2rem; }
-    
-    /* BOTONES ACCIÓN */
-    .btn-group { display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem; }
-    .btn-main { 
-        padding: 1.2rem 2rem; border-radius: 999px; text-decoration: none; 
-        font-weight: bold; text-align: center; transition: 0.3s; font-size: 0.9rem;
-    }
-    .btn-navy { background: var(--navy); color: white; }
-    .btn-yellow { background: #ffc107; color: #000; }
-    .btn-main:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
-
-    /* CONTENEDOR JUEGO PC */
-    .game-window { 
-        display: none; background: #000; border-radius: var(--radius); 
-        overflow: hidden; position: relative; width: 100%; padding-top: 56.25%; 
-        margin-top: 2rem; box-shadow: 0 20px 50px rgba(0,0,0,0.2);
-    }
-    .game-window.active { display: block; }
-    .game-window iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
-
-    @media (max-width: 850px) {
-      .app-card { grid-template-columns: 1fr; }
-      .app-visual { order: -1; min-height: 200px; }
-    }
-
-    /* =========================================
-       WIDGET SEMÁFORO DIARIO (RECUADRO INSTITUCIONAL)
-       ========================================= */
-    .semaforo-diario-card {
-      background: white; border: 2px solid var(--sky); border-radius: var(--radius);
-      padding: clamp(1.8rem, 5vw, 3.8rem) clamp(1rem, 3.5vw, 2.5rem); margin: 3.5rem 0 5rem;
-      box-shadow: 0 14px 38px rgba(8,43,73,0.08); text-align: center;
-      position: relative; overflow-wrap: break-word; word-break: break-word; box-sizing: border-box;
-    }
-    .semaforo-diario-card .sem-eyebrow {
-      text-transform: uppercase; letter-spacing: 0.18em; font-size: 0.78rem; font-weight: 800;
-      color: var(--sky-dark); margin: 0 0 0.5rem; font-family: var(--sans); display: block;
-    }
-    .semaforo-diario-card h2 {
-      font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; font-size: clamp(1.8rem, 6vw, 3.2rem); margin: 0 0 0.6rem;
-      color: var(--navy); line-height: 1.15; overflow-wrap: break-word;
-    }
-    .semaforo-diario-card .bajada {
-      max-width: 640px; margin: 0 auto 2.5rem; color: var(--muted); font-size: 1.05rem;
-      font-family: var(--sans); line-height: 1.5; overflow-wrap: break-word;
-    }
-    
-    .semaforo-btns-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem;
-      max-width: 760px; margin: 0 auto 2.2rem;
-    }
-    @media (max-width: 680px) {
-      .semaforo-btns-grid { grid-template-columns: 1fr; gap: 0.9rem; }
-    }
-    .semaforo-btn {
-      display: flex; flex-direction: column; align-items: center; gap: 0.75rem;
-      background: #faf8f5; border: 2px solid var(--line); border-radius: 1.25rem;
-      padding: 1.3rem 1rem; cursor: pointer; transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      font-family: var(--sans); outline: none; width: 100%; box-sizing: border-box;
-      overflow-wrap: break-word; word-break: break-word;
-    }
-    .semaforo-btn:hover {
-      transform: translateY(-4px); box-shadow: 0 10px 24px rgba(8,43,73,0.1);
-      border-color: var(--sky-dark); background: white;
-    }
-    .semaforo-circle {
-      width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center;
-      justify-content: center; transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-    .sem-dot { width: 18px; height: 18px; border-radius: 50%; display: block; }
-    .sem-verde .semaforo-circle { background: #e8f5e9; border: 2.5px solid #78aa85; box-shadow: 0 4px 14px rgba(120, 170, 133, 0.35); }
-    .sem-verde .sem-dot { background: #38a169; }
-    .sem-amarillo .semaforo-circle { background: #fef9e7; border: 2.5px solid #e8c46e; box-shadow: 0 4px 14px rgba(232, 196, 110, 0.35); }
-    .sem-amarillo .sem-dot { background: #d69e2e; }
-    .sem-rojo .semaforo-circle { background: #fdf2f0; border: 2.5px solid #e17c6b; box-shadow: 0 4px 14px rgba(225, 124, 107, 0.35); }
-    .sem-rojo .sem-dot { background: #e53e3e; }
-    
-    .semaforo-btn strong { color: var(--navy); font-size: 1.05rem; font-weight: 700; }
-    .semaforo-btn small { color: var(--muted); font-size: 0.82rem; line-height: 1.35; }
-
-    /* Estado seleccionado con claro feedback visual */
-    .semaforo-btn.selected {
-      border-color: var(--navy); background: white;
-      box-shadow: 0 12px 30px rgba(8,43,73,0.15);
-      outline: 2.5px solid var(--navy); outline-offset: -2px;
-    }
-    .semaforo-btn.selected .semaforo-circle {
-      transform: scale(1.12);
-    }
-
-    .semaforo-feedback-box {
-      display: none; background: #f7fafc; border: 1.5px solid var(--line); border-radius: 1.25rem;
-      padding: clamp(1.4rem, 4vw, 2.2rem) clamp(1rem, 3.5vw, 2.5rem); max-width: 700px; margin: 1.5rem auto 0;
-      animation: fadeIn 0.35s ease; text-align: center; box-sizing: border-box;
-      overflow-wrap: break-word; word-break: break-word;
-    }
-    
-    /* ANIMACIÓN RESPIRACIÓN */
-    .breathing-box {
-      margin-top: 1.8rem; padding: clamp(1.4rem, 4vw, 2.2rem) clamp(1rem, 3vw, 1.8rem);
-      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-soft) 100%);
-      color: white; border-radius: 1.25rem; display: none; text-align: center;
-      box-shadow: 0 12px 30px rgba(8,43,73,0.18); font-family: var(--sans);
-      box-sizing: border-box; overflow-wrap: break-word;
-    }
-    .breathing-circle-wrapper {
-      position: relative; width: 120px; height: 120px; margin: 1.2rem auto; display: flex;
-      align-items: center; justify-content: center;
-    }
-    .breathing-circle {
-      width: 54px; height: 54px; border-radius: 50%; background: var(--sky);
-      transition: transform 4s ease-in-out; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 1.1rem; color: var(--navy); box-shadow: 0 0 25px rgba(89,189,233,0.6);
-    }
-    .breathing-circle.inhale { transform: scale(2.0); background: var(--sky-light); }
-    .breathing-circle.exhale { transform: scale(1); background: var(--sky); }
-
-    /* =========================================
-       GENERADOR DE DIPLOMA (COMPACTO Y ELEGANTE)
-       ========================================= */
-    .diploma-editor-section {
-      background: white; border: 1.5px solid var(--line); border-radius: var(--radius);
-      padding: clamp(1.8rem, 5vw, 3.8rem) clamp(1rem, 3.5vw, 2.5rem); margin: 5rem 0;
-      box-shadow: 0 12px 36px rgba(8,43,73,0.06); text-align: center;
-      box-sizing: border-box; overflow-wrap: break-word;
-    }
-    .diploma-editor-section .dip-eyebrow {
-      text-transform: uppercase; letter-spacing: 0.18em; font-size: 0.78rem; font-weight: 800;
-      color: #b8860b; margin: 0 0 0.5rem; font-family: var(--sans); display: block;
-    }
-    .diploma-editor-section h2 {
-      font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; font-size: clamp(1.8rem, 6vw, 3rem); margin: 0 0 0.6rem;
-      color: var(--navy); line-height: 1.15; overflow-wrap: break-word;
-    }
-    .diploma-editor-section .bajada {
-      max-width: 620px; margin: 0 auto 2.5rem; color: var(--muted); font-size: 1.05rem;
-      font-family: var(--sans); line-height: 1.5; overflow-wrap: break-word;
-    }
-    
-    .diploma-form {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 1.2rem; max-width: 760px; margin: 0 auto 2.5rem; text-align: left;
-    }
-    @media (max-width: 740px) {
-      .diploma-form { grid-template-columns: 1fr; gap: 0.9rem; }
-    }
-    .diploma-input-group { display: flex; flex-direction: column; gap: 0.4rem; }
-    .diploma-input-group label {
-      font-size: 0.82rem; font-weight: 700; color: var(--navy); font-family: var(--sans);
-    }
-    .diploma-input {
-      padding: 0.85rem 1rem; border-radius: 12px; border: 1.5px solid var(--line);
-      font-family: var(--sans); font-size: 0.92rem; background: #faf8f5; color: var(--navy);
-      transition: all 0.2s ease; width: 100%; box-sizing: border-box;
-    }
-    .diploma-input:focus {
-      outline: none; border-color: #b8860b; background: white;
-      box-shadow: 0 0 0 4px rgba(184,134,11,0.2);
-    }
-
-    /* MARCO DEL DIPLOMA OFICIAL (COMPACTO Y PRESTIGIOSO) */
-    .diploma-frame {
-      max-width: 580px; width: 100%; margin: 0 auto; background: #fffdf9;
-      border: 2px solid var(--navy); border-radius: 8px;
-      padding: clamp(1.6rem, 4vw, 2.4rem) clamp(0.9rem, 3.5vw, 2.4rem); position: relative;
-      box-shadow: 0 12px 32px rgba(8,43,73,0.08);
-      outline: 1.5px solid #c5a059; outline-offset: -8px;
-      box-sizing: border-box; overflow-wrap: break-word; word-break: break-word;
-    }
-    .diploma-logos {
-      display: flex; justify-content: center; align-items: center; gap: 1.4rem; margin-bottom: 0.9rem;
-    }
-    .diploma-logos img { height: 42px; width: auto; object-fit: contain; }
-    
-    .diploma-title {
-      font-family: var(--display); font-weight: 800; font-size: clamp(1.25rem, 5vw, 1.7rem); color: var(--navy);
-      letter-spacing: clamp(0.04em, 1.2vw, 0.12em); margin: 0 0 0.35rem; text-transform: uppercase; font-weight: 700;
-      line-height: 1.2; overflow-wrap: break-word;
-    }
-    .diploma-sub {
-      font-family: var(--sans); font-size: clamp(0.68rem, 2.6vw, 0.82rem); font-weight: 700; color: #b8860b;
-      text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 1rem; line-height: 1.35;
-      overflow-wrap: break-word; word-break: break-word;
-    }
-    .diploma-awarded {
-      font-family: var(--sans); font-size: 0.76rem; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.3rem;
-    }
-    .diploma-name-display {
-      font-family: var(--display); font-weight: 800; font-size: clamp(1.25rem, 5.5vw, 1.9rem); color: var(--navy);
-      border-bottom: 1.5px solid var(--navy); display: inline-block;
-      padding: 0.1rem 0.6rem; margin: 0.2rem auto 0.9rem; max-width: 100%; font-weight: 700;
-      box-sizing: border-box; overflow-wrap: break-word; word-break: break-word;
-    }
-    .diploma-body {
-      font-family: var(--sans); font-size: clamp(0.82rem, 3vw, 0.92rem); color: #233b4d;
-      line-height: 1.55; margin: 0 auto 1.3rem; max-width: 460px;
-      overflow-wrap: break-word; word-break: break-word;
-    }
-    .diploma-footer {
-      display: flex; justify-content: space-between; align-items: flex-end;
-      margin-top: 1.6rem; padding-top: 1.2rem; border-top: 1px dashed rgba(8,43,73,0.18);
-      flex-wrap: wrap; gap: 1rem; width: 100%; box-sizing: border-box;
-    }
-    .diploma-club-info {
-      font-family: var(--sans); font-size: 0.78rem; color: var(--muted); text-align: left; line-height: 1.35;
-    }
-    .diploma-sign { text-align: center; }
-    .diploma-sign-line { width: 130px; height: 1px; background: var(--navy); margin: 0 auto 0.35rem; }
-    .diploma-sign-title { font-size: 0.82rem; font-weight: 700; color: var(--navy); font-family: var(--sans); }
-    .diploma-sign-sub { font-size: 0.7rem; color: var(--muted); font-family: var(--sans); }
-
-    .btn-print-diploma {
-      background: #b8860b; color: white; border: none; padding: 1rem 1.8rem;
-      cursor: pointer; border-radius: 999px; font-weight: 800; font-size: clamp(0.78rem, 3vw, 0.92rem);
-      letter-spacing: 0.03em; transition: all 0.25s ease; box-shadow: 0 6px 20px rgba(184,134,11,0.22);
-      font-family: var(--sans); max-width: 100%; box-sizing: border-box;
-    }
-    .btn-print-diploma:hover {
-      background: #996e08; transform: translateY(-2px); box-shadow: 0 10px 26px rgba(184,134,11,0.3);
-    }
-
-    @media (max-width: 520px) {
-      .diploma-footer {
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: 1.2rem;
-      }
-      .diploma-club-info {
-        text-align: center;
-      }
-    }
-
-    @media (max-width: 680px) {
-      .hero-portal { padding: 7.5rem 5vw 3.5rem; }
-      .container { padding: 2.5rem 12px 4rem; }
-      .app-card { margin-bottom: 2.5rem; }
-      .app-info { padding: 1.8rem 1.2rem; }
-      .btn-main { padding: 0.95rem 1.2rem; font-size: 0.85rem; width: 100%; box-sizing: border-box; }
-    }
-
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-    /* ESTILOS DE IMPRESIÓN EXCLUSIVA DEL DIPLOMA */
-    @media print {
-      body * { visibility: hidden !important; }
-      .diploma-frame, .diploma-frame * { visibility: visible !important; }
-      .diploma-frame {
-        position: fixed !important; left: 50% !important; top: 50% !important;
-        transform: translate(-50%, -50%) !important;
-        width: 90% !important; max-width: 650px !important; box-shadow: none !important;
-        border-width: 3px !important; margin: 0 !important; padding: 2.5rem !important;
-        background: #ffffff !important;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="../assets/styles/ugi-jugadores.css">
   <!-- TIPOGRAFÍAS MODERNAS Y HUMANAS (OUTFIT + PLUS JAKARTA SANS) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
-</head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
@@ -398,7 +75,6 @@
     </section>
 
     <div class="container">
-
         <!-- RUTINA DE 3 MINUTOS: acción principal del Gimnasio Mental (apps/training/gimnasio.html) -->
         <section style="background:#06182b;color:#f4f8fc;border-radius:1.5rem;padding:1.6rem 1.4rem;margin:0 0 2.5rem;text-align:center;">
           <p style="margin:0 0 .4rem;color:#59bde9;font-weight:800;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;">Nuevo · Para el celu</p>
@@ -456,334 +132,33 @@
           </div>
         </section>
         
-        <!-- MODULO 01: REACCIÓN (CÁMARA) -->
-        <article class="app-card" id="entrenamiento" style="margin-top: 4rem;">
-          <div class="app-info">
-            <p style="color: var(--sky-dark); font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em;">Módulo 01</p>
-            <h2>Reacción con cámara</h2>
-            <p>Aparecen círculos en la pantalla y se responde con la mano, sin tocar nada:
-               la cámara sigue el dedo índice. Hay que <strong>tocar los rojos</strong> y
-               <strong>dejar pasar los verdes</strong>, durante 45 segundos.</p>
-
-            <div style="margin-top:1.5rem; background:#f6f9fb; border-radius:1rem; padding:1rem 1.2rem; font-size:0.85rem;">
-              <strong>Qué mide:</strong>
-              <ul style="margin:0.5rem 0 0; padding-left:1.2rem;">
-                <li><b>Tiempo de reacción:</b> cuánto tarda la mano en llegar al estímulo correcto.</li>
-                <li><b>Inhibición motora:</b> los verdes que dejaste pasar contra los que manoteaste igual.</li>
-              </ul>
-            </div>
-
-            <p style="font-size:0.8rem; opacity:0.65; margin-top:1rem;">Necesita permiso de cámara. En celular se abre la versión liviana.</p>
-
-            <div class="btn-group">
-              <a href="../apps/training/reaccion.html" class="btn-main btn-navy">EMPEZAR ENTRENAMIENTO</a>
-            </div>
-          </div>
-          <div class="app-visual" style="background:#0a0a0a;">
-            <div style="display:flex; gap:18px; align-items:center;">
-              <div style="width:54px; height:54px; border-radius:50%; background:#ff3e3e; border:4px solid #fff;"></div>
-              <div style="width:54px; height:54px; border-radius:50%; background:#00ff88; border:4px solid rgba(255,255,255,.35); opacity:.5;"></div>
-            </div>
-          </div>
-        </article>
-
-        <!-- MODULO 02: STROOP -->
-        <article class="app-card" style="margin-top: 4rem;">
-  <div class="app-info">
-    <p style="color: var(--sky-dark); font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em;">Módulo 02</p>
-    <h2>Test de Stroop</h2>
-    <p>Aparece una palabra pintada de otro color. Hay que tocar el color de la
-       <strong>tinta</strong> e ignorar lo que dice la palabra. Mide cuánto te cuesta
-       frenar el impulso automático de leer.</p>
-
-    <div style="margin-top:1.5rem; background:#f6f9fb; border-radius:1rem; padding:1rem 1.2rem; font-size:0.85rem;">
-      <strong>Qué mide:</strong>
-      <ul style="margin:0.5rem 0 0; padding-left:1.2rem;">
-        <li><b>Precisión:</b> cuántas veces no te ganó el automatismo.</li>
-        <li><b>Efecto Stroop:</b> los milisegundos extra que tardás cuando la palabra
-            contradice al color. Es el dato a seguir semana a semana.</li>
-      </ul>
-    </div>
-
-    <div class="btn-group">
-      <a href="../apps/training/stroop.html" class="btn-main btn-navy">EMPEZAR TEST STROOP</a>
-    </div>
-  </div>
-  <div class="app-visual" style="background:#07111a;">
-    <div style="font-family:'Arial Black',sans-serif; font-size:2.2rem; color:#00C853;">ROJO</div>
-  </div>
-</article>
-
-        <!-- MODULO 03: VISIÓN PERIFÉRICA -->
-        <article class="app-card" style="margin-top: 4rem;">
-          <div class="app-info">
-            <p style="color: var(--sky-dark); font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em;">Módulo 03</p>
-            <h2>Visión periférica</h2>
-            <p>Un destello brevísimo: una figura en el centro y, al mismo tiempo, un punto
-               en algún lado. Hay que responder las dos cosas <strong>sin mover los ojos del centro</strong>.
-               El destello se acorta a medida que acertás.</p>
-
-            <div style="margin-top:1.5rem; background:#f6f9fb; border-radius:1rem; padding:1rem 1.2rem; font-size:0.85rem;">
-              <strong>Qué mide:</strong>
-              <ul style="margin:0.5rem 0 0; padding-left:1.2rem;">
-                <li><b>Umbral:</b> los milisegundos mínimos que necesitás para registrar algo fuera del foco.</li>
-                <li><b>Fijación:</b> la figura del centro controla que no hayas mirado de más. Sin eso, el umbral no vale.</li>
-              </ul>
-            </div>
-
-            <p style="font-size:0.8rem; opacity:0.65; margin-top:1rem;">Mejor en tablet o PC: cuanto más grande la pantalla, más campo visual abarca.</p>
-
-            <div class="btn-group">
-              <a href="../apps/training/vision.html" class="btn-main btn-navy">EMPEZAR TEST DE VISIÓN</a>
-            </div>
-          </div>
-          <div class="app-visual" style="background:#07111a;">
-            <svg width="190" height="150" viewBox="0 0 190 150" aria-hidden="true">
-              <line x1="87" y1="75" x2="103" y2="75" stroke="#eaf4fa" stroke-width="4" stroke-linecap="round"/>
-              <line x1="95" y1="67" x2="95" y2="83" stroke="#eaf4fa" stroke-width="4" stroke-linecap="round"/>
-              <circle cx="150" cy="38" r="13" fill="#FFD600" stroke="#fff" stroke-width="3"/>
-              <circle cx="95" cy="75" r="56" fill="none" stroke="rgba(89,189,233,.35)" stroke-width="2" stroke-dasharray="5 7"/>
-            </svg>
-          </div>
-        </article>
-
-
-
-        <!-- MODULO 04: ZONA DE CALMA Y GESTIÓN DE ANSIEDAD -->
-        <article class="app-card" id="zona-calma" style="margin-top: 4rem; border: 2px solid rgba(0, 168, 232, 0.35);">
-          <div class="app-info">
-            <p style="color: var(--sky-dark); font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em;">Módulo 04 &middot; Regulación en Cancha</p>
-            <h2>Zona de Calma y Enfoque</h2>
-            <p>Entrená tu termostato interno antes, durante o después de competir. Elegí cómo está tu motor hoy (Fuego, Vapor o Agua) y aplicá herramientas inmediatas para recuperar tu foco sin presión.</p>
-
-            <div style="margin-top:1.5rem; background:#f6f9fb; border-radius:1rem; padding:1rem 1.2rem; font-size:0.85rem;">
-              <strong>Herramientas incluidas:</strong>
-              <ul style="margin:0.5rem 0 0; padding-left:1.2rem;">
-                <li><b>Termostato Fuego / Agua / Vapor:</b> diagnóstico rápido y respiración guiada 4-2-6.</li>
-                <li><b>Anclaje 5-4-3-2-1 y Sin Presión:</b> protocolo sensorial y soluciones para destrabar nervios, arbitrajes o miedo al error.</li>
-                <li><b>Agenda Visual (DUA):</b> rutina paso a paso para anticipar la práctica y bajar la incertidumbre.</li>
-              </ul>
-            </div>
-
-            <div class="btn-group">
-              <a href="../ansiedad/index.html" class="btn-main btn-navy">ENTRAR A ZONA DE CALMA</a>
-            </div>
-          </div>
-          <div class="app-visual" style="background: radial-gradient(circle at 50% 25%, #0d2546 0%, #060d1a 85%); color: #f8f9fa;">
-            <div style="text-align: center; padding: 1rem;">
-              <div style="display: inline-flex; gap: 8px; margin-bottom: 1rem; background: rgba(255,255,255,0.06); padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12);">
-                <span style="color: #ff7675; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em;">FUEGO</span>
-                <span style="color: rgba(255,255,255,0.4);">/</span>
-                <span style="color: #55efc4; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em;">VAPOR</span>
-                <span style="color: rgba(255,255,255,0.4);">/</span>
-                <span style="color: #74b9ff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em;">AGUA</span>
-              </div>
-              <div style="font-family: var(--display); font-weight: 800; font-size: 1.55rem; color: #00c48c; letter-spacing: -0.02em; line-height: 1.15;">Estado Vapor</div>
-              <p style="font-size: 0.8rem; color: #94a3b8; margin: 0.4rem 0 0;">Energía alta &middot; Mente en calma</p>
-            </div>
-          </div>
-        </article>
-
-        <!-- ========================================================
-             SECCIÓN: GUÍAS Y CUADERNILLOS PARA JUGADORES
-             ======================================================== -->
-        <section id="guias-descarga" style="margin-top: 6rem;">
-          
-          <div style="text-align: center; margin-bottom: 3.5rem;">
-            <p style="text-transform: uppercase; letter-spacing: 0.15em; font-size: 0.8rem; font-weight: 800; color: var(--sky-dark); margin-bottom: 0.5rem;">Materiales Oficiales &middot; UGI CCBA</p>
-            <h2 style="font-family: var(--display); font-size: clamp(2.2rem, 4.5vw, 3.2rem); margin: 0; color: var(--navy); line-height: 1.1;">Cuadernillos y Guías de Formación</h2>
-            <p style="max-width: 650px; margin: 0.8rem auto 0; color: var(--muted); font-size: 1.05rem;">
-              Herramientas prácticas para llevar en el bolso, pintar y entrenar la cabeza y el corazón junto a tu equipo.
-            </p>
-          </div>
-
-          <!-- TARJETA 1: TU EQUIPO (GUÍA DE 8 CAPÍTULOS) -->
-          <article class="app-card" style="margin-bottom: 3.5rem; border: 2px solid var(--sky-dark);">
-            <div class="app-info">
-              <div style="display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.6rem; flex-wrap: wrap;">
-                <span style="background: var(--navy); color: white; font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.75rem; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em;">8 Capítulos &middot; Guía Oficial</span>
-                <span style="background: var(--cream); color: var(--navy); font-size: 0.72rem; font-weight: 700; padding: 0.3rem 0.75rem; border-radius: 999px; border: 1px solid var(--line);">Plan de 21 Días</span>
-              </div>
-              <h2 style="font-family: var(--display); font-size: clamp(2rem, 3.5vw, 2.8rem); margin: 0.2rem 0 0.8rem; line-height: 1.1; color: var(--navy);">TU EQUIPO</h2>
-              <p style="font-weight: 600; color: var(--sky-dark); margin-bottom: 0.8rem; font-size: 1.05rem;">
-                Guía práctica para jugadores y jugadoras en formación
-              </p>
-              <p>
-                Herramientas para entrenar la cabeza y el corazón, además del cuerpo: cómo regular las emociones bajo presión, qué hacer después del partido, construir hábitos saludables de vestuario y hablar con tu entrenador/a.
-              </p>
-
-              <div style="background: #f6f9fb; border-radius: 1rem; padding: 1.1rem 1.3rem; font-size: 0.88rem; margin: 0.5rem 0 1.5rem; border: 1px solid rgba(8,43,73,0.06);">
-                <strong style="color: var(--navy); display: block; margin-bottom: 0.4rem;">Qué incluye:</strong>
-                <ul style="margin: 0; padding-left: 1.2rem; line-height: 1.5;">
-                  <li><b>Las 4C:</b> Competencia, Confianza, Conexión y Carácter.</li>
-                  <li><b>Semáforo emocional:</b> Protocolo Nombrar, Respirar y Anclar.</li>
-                  <li><b>Código del vestuario:</b> Compañerismo y respeto dentro del equipo.</li>
-                  <li><b>6 Plantillas listas para completar y llevar en el bolso.</b></li>
-                </ul>
-              </div>
-
-              <div class="btn-group" style="margin-top: 0;">
-                <a href="../assets/docs/Tu-Equipo-Guia-Jugadores-UGI.pdf" download="Tu-Equipo-Guia-Jugadores-UGI.pdf" class="btn-main btn-navy" style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;">
-                  <span>DESCARGAR GUÍA EN PDF</span>
-                  <small style="opacity: 0.8; font-size: 0.75rem;">(4.2 MB)</small>
-                </a>
-              </div>
-            </div>
-
-            <div class="app-visual" style="background: linear-gradient(135deg, #082b49 0%, #143d5b 100%);">
-              <div style="text-align: center; color: white; padding: 1rem;">
-                <div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.2rem;">
-                  <img src="../assets/images/guia/escudo-ccba.png" alt="CCBA" style="height: 54px; width: auto; object-fit: contain;">
-                  <img src="../assets/images/guia/logo-ugi.png" alt="UGI" style="height: 54px; width: auto; object-fit: contain;">
-                </div>
-                <span style="display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sky); background: rgba(89,189,233,0.15); padding: 0.4rem 0.9rem; border-radius: 999px; margin-bottom: 0.8rem;">Guía Oficial</span>
-                <div style="font-family: var(--display); font-size: 1.6rem; line-height: 1.2;">Entrenar la cabeza</div>
-                <p style="font-size: 0.82rem; opacity: 0.75; margin-top: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase;">8 Capítulos y Ejercicios</p>
-              </div>
-            </div>
-          </article>
-
-          <!-- TARJETA 2: MI EQUIPO (CUADERNITO PARA PINTAR Y COMPLETAR) -->
-          <article class="app-card" style="margin-bottom: 5rem; border: 2px solid #78aa85;">
-            <div class="app-info">
-              <div style="display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.6rem; flex-wrap: wrap;">
-                <span style="background: #2e7d32; color: white; font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.75rem; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em;">Etapa Inicial &middot; Para Pintar</span>
-                <span style="background: var(--cream); color: var(--navy); font-size: 0.72rem; font-weight: 700; padding: 0.3rem 0.75rem; border-radius: 999px; border: 1px solid var(--line);">Para Guardar en el Bolso</span>
-              </div>
-              <h2 style="font-family: var(--display); font-size: clamp(2rem, 3.5vw, 2.8rem); margin: 0.2rem 0 0.8rem; line-height: 1.1; color: var(--navy);">MI EQUIPO</h2>
-              <p style="font-weight: 600; color: #2e7d32; margin-bottom: 0.8rem; font-size: 1.05rem;">
-                Un cuadernito para deportistas como vos: pintar, completar y jugar
-              </p>
-              <p>
-                Especialmente creado para chicos y chicas que empiezan su camino deportivo. Incluye caritas de emociones, técnicas de respiración divertidas, registro de hábitos y diploma.
-              </p>
-
-              <div style="background: #f6fbf7; border-radius: 1rem; padding: 1.1rem 1.3rem; font-size: 0.88rem; margin: 0.5rem 0 1.5rem; border: 1px solid rgba(46,125,50,0.12);">
-                <strong style="color: #2e7d32; display: block; margin-bottom: 0.4rem;">Actividades incluidas:</strong>
-                <ul style="margin: 0; padding-left: 1.2rem; line-height: 1.5;">
-                  <li><b>¿Cómo estoy hoy?:</b> Pintá y dibujá tu carita según cómo te sentís.</li>
-                  <li><b>Respirar cuando me enojo:</b> "Olé una flor y soplá una vela".</li>
-                  <li><b>Semana de estrellas:</b> Tablero para sumar estrellas con tus hábitos.</li>
-                  <li><b>Diploma de honor:</b> Al gran compañero/a firmado por tu entrenador/a.</li>
-                </ul>
-              </div>
-
-              <div class="btn-group" style="margin-top: 0;">
-                <a href="../assets/docs/Mi-Equipo-Cuadernito-Jugadores-UGI.pdf" download="Mi-Equipo-Cuadernito-Jugadores-UGI.pdf" class="btn-main" style="background: #2e7d32; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none; border-radius: 999px; padding: 1.1rem 1.8rem; font-weight: bold; transition: 0.3s;">
-                  <span>DESCARGAR CUADERNITO EN PDF</span>
-                  <small style="opacity: 0.9; font-size: 0.75rem;">(Listo para imprimir)</small>
-                </a>
-              </div>
-            </div>
-
-            <div class="app-visual" style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);">
-              <div style="text-align: center; padding: 1rem;">
-                <span style="display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: #1b5e20; background: rgba(46,125,50,0.15); padding: 0.4rem 0.9rem; border-radius: 999px; margin-bottom: 0.8rem;">Etapa Formativa</span>
-                <div style="font-family: var(--display); font-size: 1.7rem; color: #1b5e20; line-height: 1.1;">Para Pintar y Jugar</div>
-                <p style="color: #2e7d32; font-size: 0.85rem; font-weight: 700; margin: 0.5rem 0 1rem;">Para llevar siempre en tu bolso</p>
-                <div style="display: inline-block; background: white; padding: 0.5rem 1.1rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; color: #2e7d32; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
-                  INCLUYE DIPLOMA FINAL
-                </div>
-              </div>
-            </div>
-          </article>
-
-        </section>
-
-        <!-- ========================================================
-             GENERADOR DE DIPLOMA DIGITAL AL GRAN COMPAÑERO/A
-             ======================================================== -->
-        <section class="diploma-editor-section" id="diploma">
-          <span class="dip-eyebrow">Reconocimiento al Valor Deportivo &middot; UGI CCBA</span>
-          <h2>Generador de Diploma Oficial</h2>
-          <p class="bajada">
-            Personalizá tu diploma al gran compañero o gran compañera de equipo. Escribí tus datos, mirá la vista previa en vivo e imprimilo o guardalo en PDF.
-          </p>
-
-          <div class="diploma-form">
-            <div class="diploma-input-group">
-              <label for="dip-nombre">Nombre y Apellido del deportista:</label>
-              <input type="text" id="dip-nombre" class="diploma-input" placeholder="Tu nombre y apellido" value="Santiago Pérez" />
-            </div>
-
-            <div class="diploma-input-group">
-              <label for="dip-deporte">Deporte / Categoría:</label>
-              <input type="text" id="dip-deporte" class="diploma-input" placeholder="Ej: Hockey Sub-12 o Rugby M12" value="Hockey Sub-12" />
-            </div>
-
-            <div class="diploma-input-group">
-              <label for="dip-firma">Nombre de quien firma:</label>
-              <input type="text" id="dip-firma" class="diploma-input" placeholder="Ej: Tu Entrenador/a o Staff UGI" value="Staff UGI &middot; C.C.B.A." />
-            </div>
-          </div>
-
-          <!-- VISTA PREVIA DEL DIPLOMA OFICIAL (COMPACTA Y PRESTIGIOSA) -->
-          <div class="diploma-frame diploma-print-area">
-            <div class="diploma-logos">
-              <img src="../assets/images/guia/escudo-ccba.png" alt="Club Ciudad de Buenos Aires" />
-              <img src="../assets/images/guia/logo-ugi.png" alt="Unidad de Gestión Integral" />
-            </div>
-
-            <h3 class="diploma-title">DIPLOMA DE HONOR</h3>
-            <div class="diploma-sub">Al Gran Compañero / A la Gran Compañera de Equipo</div>
-
-            <div class="diploma-awarded">
-              Otorgado con orgullo a:
-            </div>
-
-            <div class="diploma-name-display" id="dip-display-name">
-              Santiago Pérez
-            </div>
-
-            <div class="diploma-body">
-              Por entrenar con ganas y alegría en <strong><span id="dip-display-deporte">Hockey Sub-12</span></strong>,
-              apoyar siempre a sus compañeros y compañeras adentro y afuera de la cancha,
-              y recordar que <em>el entrenamiento que no se ve también se entrena</em>.
-            </div>
-
-            <div class="diploma-footer">
-              <div class="diploma-club-info">
-                <strong>Club Ciudad de Buenos Aires</strong><br>
-                Unidad de Gestión Integral (UGI)<br>
-                <span id="dip-display-fecha">Fecha: 13/10/2026</span>
-              </div>
-
-              <div class="diploma-sign">
-                <div class="diploma-sign-line"></div>
-                <div class="diploma-sign-title" id="dip-display-firma">
-                  Staff UGI &middot; C.C.B.A.
-                </div>
-                <div class="diploma-sign-sub">Firma del entrenador / formador</div>
-              </div>
-            </div>
-          </div>
-
-          <div style="margin-top: 2.5rem;">
-            <button type="button" onclick="window.print()" class="btn-print-diploma">
-              IMPRIMIR / GUARDAR DIPLOMA EN PDF
-            </button>
+        
+        <!-- MÁS PARA ENTRENAR -->
+        <section class="hub-section" aria-labelledby="hub-titulo">
+          <h2 id="hub-titulo" class="hub-title">Más para tu entrenamiento</h2>
+          <div class="hub-grid">
+            <a class="hub-card" href="jugadores-juegos.html">
+              <span class="hub-kicker">Juegos</span>
+              <strong>Juegos y posiciones</strong>
+              <span>Reacción con cámara, Test de Stroop y Visión periférica, con la tabla de las mejores marcas.</span>
+            </a>
+            <a class="hub-card" href="../ansiedad/index.html">
+              <span class="hub-kicker">Calma</span>
+              <strong>Zona de Calma y Enfoque</strong>
+              <span>Respiración, anclaje y recursos para bajar los nervios antes y durante el partido.</span>
+            </a>
+            <a class="hub-card" href="jugadores-material.html#guias-descarga">
+              <span class="hub-kicker">Para leer</span>
+              <strong>Guías y cuadernillos</strong>
+              <span>«Tu Equipo» y «Mi Equipo», para descargar e imprimir.</span>
+            </a>
+            <a class="hub-card" href="jugadores-material.html#diploma">
+              <span class="hub-kicker">Reconocimiento</span>
+              <strong>Diploma al gran compañero</strong>
+              <span>Personalizalo, mirá la vista previa e imprimilo o guardalo en PDF.</span>
+            </a>
           </div>
         </section>
-
-        <!-- TABLA DE POSICIONES -->
-        <section class="ranking" id="ranking">
-            <h2>Tabla de posiciones</h2>
-            <p class="bajada">Las diez mejores marcas de cada módulo. Cada jugador aparece una sola vez, con su mejor resultado.</p>
-
-            <div class="rank-tabs">
-                <button class="rank-tab activo" type="button" data-juego="STROOP">Test de Stroop</button>
-                <button class="rank-tab" type="button" data-juego="REACCION">Reacción con cámara</button>
-                <button class="rank-tab" type="button" data-juego="VISION">Visión periférica</button>
-            </div>
-
-            <div class="rank-caja" id="rank-cuerpo"></div>
-        </section>
-
-        <!-- PRÓXIMAMENTE -->
-        <div style="text-align: center; margin-top: 6rem; opacity: 0.4;">
-            <h3 style="font-family: var(--display); font-size: 2rem;">Próximos lanzamientos</h3>
-            <p>Memoria Táctica • Toma de Decisiones • Liderazgo de Capitanes</p>
-        </div>
 
     </div>
   </main>
@@ -808,8 +183,6 @@
     <p class="copyright">&copy; <span data-year>2026</span> C.C.B.A.</p>
   </footer>
 
-  <script src="../apps/training/ugi-envio.js"></script>
-  <script src="../assets/scripts/ranking.js"></script>
   <script>
     // ==========================================
     // SEMÁFORO DIARIO Y RESPIRACIÓN GUIADA
@@ -882,39 +255,6 @@
         setPhase(Math.floor(elapsed / 4) % 2 === 0);
         breathTimer.textContent = remaining + " segundos restantes";
       }, 1000);
-    }
-
-    // ==========================================
-    // GENERADOR DE DIPLOMA EN VIVO
-    // ==========================================
-    const inputNombre = document.getElementById("dip-nombre");
-    const inputDeporte = document.getElementById("dip-deporte");
-    const inputFirma = document.getElementById("dip-firma");
-
-    const displayName = document.getElementById("dip-display-name");
-    const displayDeporte = document.getElementById("dip-display-deporte");
-    const displayFirma = document.getElementById("dip-display-firma");
-    const displayFecha = document.getElementById("dip-display-fecha");
-
-    if (displayFecha) {
-      const hoy = new Date();
-      displayFecha.textContent = "Fecha: " + hoy.toLocaleDateString("es-AR");
-    }
-
-    if (inputNombre) {
-      inputNombre.addEventListener("input", (e) => {
-        displayName.textContent = e.target.value.trim() || "Nombre del Deportista";
-      });
-    }
-    if (inputDeporte) {
-      inputDeporte.addEventListener("input", (e) => {
-        displayDeporte.textContent = e.target.value.trim() || "Tu Deporte";
-      });
-    }
-    if (inputFirma) {
-      inputFirma.addEventListener("input", (e) => {
-        displayFirma.textContent = e.target.value.trim() || "Staff UGI · C.C.B.A.";
-      });
     }
 
   </script>
