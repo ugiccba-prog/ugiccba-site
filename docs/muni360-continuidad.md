@@ -14,6 +14,16 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 - El 28/11/2026 se retiraron las ramas ya integradas `ccr-0edf6895-mvm9o6`, `claude/adoring-shannon-dgtsdg` y `docs/muni360-validacion-permisos-20261128`. Antes se habían retirado 14 ramas remotas integradas. Se conservaron `feature/estadisticas-competencia`, vista previa con trabajo propio, y `style-fix-and-linting-666540683759662844`, propuesta cerrada sin integrar con cambios propios. La base para tareas nuevas es `main`.
 - Se comprobó HTTP 200 en la portada, Deportes, Colonia, COYFD, administración, Competencia, Cuestionarios y Comunidad. La antigua ruta `/ensayo360muni/` devuelve HTTP 404. La copia en Firebase Hosting y las vistas previas de Portada Comunidad y Estadísticas de Competencia devuelven HTTP 404 sin redirección. Las rutas reservadas de Firebase Authentication siguen disponibles.
 
+## Rediseño del sitio público · paso 1: navegación única (28/11/2026)
+
+**Qué:** el sitio institucional (`index.html` y `pages/`) pasa a tener una sola cabecera, un solo menú y un solo pie, definidos en `assets/styles/ugi-shell.css` y `assets/scripts/ugi-shell.js`. Menú: **Programas · Jugadores · Familias · Avisos · Contacto** y un botón **Ingresar a Muni360** (`/muni360/`). El pie suma el mapa del sitio. Antes había 4 o 5 cabeceras y 3 pies distintos, y las páginas de programas (Semáforo, El deporte de mis hijos, Entrenamiento mental, Ciudad Integrado) sólo tenían «Volver al inicio».
+
+**Home sin duplicados:** se quitó el «Ingreso rápido por comunidad» del hero y se fundieron las tarjetas «Profesores y Entrenadores» y «Muni360» en una sola. La sección de accesos tiene 4 tarjetas: Jugadores, Familias, Muni360 y Avisos y horarios (`/comunidad/`, que antes no tenía ningún link desde la home).
+
+**Cómo se verificó:** `lint:css`, `lint:js`, `test:mental`, `test:muni360` (220) y `check:muni360-public` sin errores; 0 links internos rotos; recorrido con Chromium a 1366 y 390 px en 5 páginas (menú del celular abre y cierra, 0 errores de JavaScript).
+
+**Pendiente (paso 2):** `ansiedad/`, `comunidad/` y `apps/training/` siguen con su propia cabecera; dividir `pages/jugadores.html` (juegos, guías, diploma y ranking); quitar los estilos en línea; acercar el hero y los componentes a la portada de Muni360 (radio 20px, crema `#f4efe6`, bordes `#e4ddd0`).
+
 ## Unificación de Deportes, Colonia y COYFD (28/11/2026) · Edge Function v26 desplegada
 
 **Qué:** los portales de Deportes, Colonia y COYFD (y el acceso unificado `/muni360/`) salen de **una sola fuente**, `apps/muni360/source/portal/index.html`. Se borraron `apps/muni360/source/deportes/` y `apps/muni360/source/colonia/`. La base fue Deportes (la versión más nueva) y se le sumó lo propio de Colonia/COYFD, activado según el área.
