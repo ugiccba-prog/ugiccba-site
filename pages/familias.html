@@ -33,6 +33,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/png" href="../assets/images/favicon.png" />
   
+  <link rel="stylesheet" href="../assets/styles/ugi-shell.css">
   <style>
     /* VARIABLES Y BASE (Idéntico al sistema de diseño UGI) */
     :root {
@@ -50,96 +51,10 @@
     a { text-decoration: none; }
     .btn-download-pdf, .nav-cta, .btn-main, .btn-workshop-submit, .btn-calc-quiz { text-decoration: none !important; border-bottom: none !important; }
 
-    /* HEADER Y NAVEGACIÓN */
-    .site-header {
-      position: fixed; inset: 0 0 auto; z-index: 50; display: flex;
-      align-items: center; justify-content: space-between; min-height: 5.5rem;
-      padding: 0.8rem clamp(1.2rem, 4vw, 4.5rem); color: var(--navy);
-      transition: background 250ms ease, box-shadow 250ms ease, min-height 250ms ease;
-    }
-    .site-header.scrolled {
-      min-height: 4.5rem; background: rgba(255, 253, 248, 0.95);
-      box-shadow: 0 1px 0 var(--line); backdrop-filter: blur(14px);
-    }
-    .brand { display: inline-flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; }
-    .brand img { max-height: 55px; width: auto; }
-    .brand-copy { display: grid; line-height: 1.05; }
-    .brand-copy strong { font-size: 1.05rem; letter-spacing: 0.18em; }
-    .brand-copy small { margin-top: 0.28rem; font-size: 0.62rem; letter-spacing: 0.04em; }
     
-    .main-nav { display: flex; align-items: center; gap: clamp(1rem, 2.2vw, 2rem); }
-    .main-nav a { position: relative; font-size: 0.78rem; font-weight: 600; text-decoration: none; color: inherit; }
-    .nav-cta {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      padding: 0.65rem 1.35rem;
-      border: 1px solid currentColor;
-      border-radius: 999px;
-      font-family: var(--sans);
-      font-size: 0.84rem;
-      font-weight: 700;
-      text-decoration: none !important;
-      letter-spacing: 0.01em;
-      transition: all 0.2s ease;
-      box-shadow: 0 2px 6px rgba(8, 43, 73, 0.08);
-    }
-    .nav-cta:hover {
-      color: white;
-      background: var(--navy);
-      text-decoration: none !important;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(8, 43, 73, 0.16);
-    }
     h1, h2, h3, h4 { font-family: var(--display); letter-spacing: -0.025em; font-weight: 800; }
 
-    .menu-toggle { display: none; }
-    @media (max-width: 1150px) {
-      /* MENÚ MOBILE ------------------------------------------------------- */
-      /* El botón (hamburguesa / X) queda siempre por encima del menú abierto */
-      .menu-toggle {
-        position: relative; z-index: 10000;
-        display: grid; gap: 0.4rem; width: 3rem; height: 3rem; place-content: center;
-        padding: 0; color: var(--navy); background: transparent; border: 1px solid currentColor; border-radius: 50%;
-        cursor: pointer;
-      }
-      .menu-toggle span:not(.sr-only) { display: block; width: 1.2rem; height: 1px; background: currentColor; transition: transform 180ms ease; }
-      .menu-toggle[aria-expanded="true"] span:nth-last-child(2) { transform: translateY(0.22rem) rotate(45deg); }
-      .menu-toggle[aria-expanded="true"] span:last-child { transform: translateY(-0.22rem) rotate(-45deg); }
-      .menu-toggle[aria-expanded="true"] { color: var(--paper); }
-      
-      /* Con el header "scrolled", el backdrop-filter convertía al header en el
-         contenedor del menú fixed: el menú quedaba del alto del header y los
-         links se encimaban. Mientras el menú está abierto lo desactivamos. */
-      .site-header.menu-open { background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
-      
-      .main-nav {
-        position: fixed; inset: 0; width: 100%;
-        height: 100vh; height: 100dvh; /* dvh evita saltos con la barra del navegador */
-        z-index: 9999;
-        display: flex; flex-direction: column; align-items: center;
-        justify-content: flex-start; /* el centrado lo hacen los margin:auto de abajo */
-        gap: 1.25rem; /* separación fija: los links nunca se superponen */
-        padding: 6rem 1.5rem 2rem; /* arriba deja lugar para el logo y la X */
-        overflow-y: auto; overscroll-behavior: contain; /* en celus chicos scrollea en vez de encimar */
-        color: var(--paper); background-color: var(--navy); /* sólido, sin transparencias */
-        opacity: 0; visibility: hidden;
-        transform: translateY(-1rem); transition: opacity 220ms ease, transform 220ms ease, visibility 220ms;
-      }
-      /* Centrado vertical que no corta el primer link si no entra todo en pantalla */
-      .main-nav > :first-child { margin-top: auto; }
-      .main-nav > :last-child { margin-bottom: auto; }
-      .main-nav.open { opacity: 1; visibility: visible; transform: translateY(0); }
-      .main-nav a {
-        font-family: var(--display); font-size: clamp(1.35rem, 6vw, 1.75rem); font-weight: 700;
-        letter-spacing: -0.02em; line-height: 1.2; text-align: center;
-        color: var(--paper) !important; /* pisa colores inline (ej. navy) que quedaban invisibles */
-        padding: 0.5rem 1rem; /* área de toque más amplia */
-      }
-      .main-nav a:not(.nav-cta)::after { display: none; }
-      .main-nav .nav-cta { margin-top: 0.75rem; font-family: var(--sans); font-size: 0.9rem; padding: 0.8rem 1.8rem; box-shadow: none; }
-    }
+    
 
     /* HERO PORTAL */
     .hero-portal { background: var(--sky); padding: 10rem 7vw 5rem; text-align: center; }
@@ -300,13 +215,6 @@
     .contact-banner p { max-width: 600px; margin: 0 auto 2rem; opacity: 0.9; font-size: 1.05rem; }
     .btn-white { background: white; color: var(--navy); border: none; }
     .btn-white:hover { background: var(--sky-light); transform: translateY(-2px); }
-
-    /* FOOTER */
-    .site-footer {
-      background: var(--navy); color: var(--paper); padding: 4rem 7vw; text-align: center;
-    }
-    .site-footer img { max-height: 50px; margin-bottom: 1.5rem; }
-    .site-footer p { font-size: 0.8rem; opacity: 0.6; margin: 0; }
 
     @media (max-width: 900px) {
       .guide-grid { grid-template-columns: 1fr; }
@@ -503,30 +411,32 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
 </head>
 <body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
   <!-- HEADER -->
   <header class="site-header" data-header>
-    <a class="brand" href="../index.html#inicio">
-      <img src="../assets/images/logo-header.png" alt="Logo UGI">
+    <a class="brand" href="../index.html" aria-label="UGI, ir al inicio">
+      <img src="../assets/images/logo-header.png" alt="Logo CCBA y UGI">
       <span class="brand-copy">
         <strong>UGI</strong>
         <small>Club Ciudad de Buenos Aires</small>
       </span>
     </a>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menú">
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+      <span class="sr-only">Abrir menú</span>
       <span></span><span></span>
     </button>
-    <nav class="main-nav" id="main-nav">
-      <a href="../index.html#inicio">Inicio</a>
-      <a href="../index.html#proposito">Qué hacemos</a>
+    <nav class="main-nav" id="main-nav" aria-label="Navegación principal">
       <a href="../index.html#programas">Programas</a>
-      <a href="jugadores.html">Jugadores</a>
-      <a href="familias.html" style="color: var(--navy); font-weight: 800;">Familias</a>
-      <a class="nav-cta" href="mailto:ugiccba@gmail.com">Contacto</a>
+      <a href="../pages/jugadores.html">Jugadores</a>
+      <a href="../pages/familias.html" aria-current="page">Familias</a>
+      <a href="../comunidad/">Avisos</a>
+      <a href="mailto:ugiccba@gmail.com">Contacto</a>
+      <a class="nav-cta nav-muni" href="../muni360/">Ingresar a Muni360</a>
     </nav>
   </header>
 
-  <main>
+  <main id="contenido">
     <!-- HERO -->
     <section class="hero-portal">
       <p class="eyebrow">Comunidad &middot; Club Ciudad de Buenos Aires</p>
@@ -1137,35 +1047,27 @@
 
   <!-- FOOTER -->
   <footer class="site-footer">
-    <img src="../assets/images/logo-header.png" alt="UGI Club Ciudad de Buenos Aires">
-    <p style="opacity: 1; margin: 0 0 0.8rem;"><a href="https://www.instagram.com/ugiccba/" target="_blank" rel="noopener noreferrer" style="color: var(--sky-light); font-weight: 600;">Seguinos en Instagram @ugiccba</a></p>
-    <p>&copy; <span data-year>2026</span> Unidad de Gestión Integral - Club Ciudad de Buenos Aires</p>
+    <div class="footer-mark">
+      <img src="../assets/images/logo-header.png" alt="Logo UGI">
+      <span class="brand-copy"><strong>UGI</strong></span>
+    </div>
+    <div>
+      <p>Unidad de Gestión Integral · Club Ciudad de Buenos Aires</p>
+      <nav aria-label="Mapa del sitio">
+        <a href="../index.html#programas">Programas</a>
+        <a href="../pages/jugadores.html">Jugadores</a>
+        <a href="../pages/familias.html">Familias</a>
+        <a href="../comunidad/">Avisos</a>
+        <a href="../muni360/">Muni360</a>
+        <a href="mailto:ugiccba@gmail.com">Contacto</a>
+      </nav>
+    </div>
+    <a href="https://www.instagram.com/ugiccba/" target="_blank" rel="noopener noreferrer">Instagram @ugiccba</a>
+    <p class="copyright">&copy; <span data-year>2026</span> C.C.B.A.</p>
   </footer>
 
   <!-- SCRIPTS -->
   <script>
-    // Header scrolled effect
-    const header = document.querySelector("[data-header]");
-    window.addEventListener("scroll", () => {
-      header.classList.toggle("scrolled", window.scrollY > 24);
-    });
-
-    // Mobile menu toggle
-    const menuButton = document.querySelector(".menu-toggle");
-    const navigation = document.querySelector(".main-nav");
-    const setMenu = (open) => {
-      menuButton.setAttribute("aria-expanded", String(open));
-      menuButton.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-      navigation.classList.toggle("open", open);
-      header.classList.toggle("menu-open", open);
-      document.body.style.overflow = open ? "hidden" : "";
-    };
-    menuButton.addEventListener("click", () => {
-      setMenu(menuButton.getAttribute("aria-expanded") !== "true");
-    });
-    navigation.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenu(false)));
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
-
     // ==========================================
     // LÓGICA DE AUTODIAGNÓSTICO FAMILIAR
     // ==========================================
@@ -1254,9 +1156,7 @@
       window.location.href = "mailto:ugiccba@gmail.com?subject=" + subject + "&body=" + body;
     }
 
-    document.querySelectorAll("[data-year]").forEach((el) => {
-      el.textContent = String(new Date().getFullYear());
-    });
   </script>
+  <script src="../assets/scripts/ugi-shell.js"></script>
 </body>
 </html>

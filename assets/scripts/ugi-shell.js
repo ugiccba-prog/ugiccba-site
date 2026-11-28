@@ -1,0 +1,40 @@
+/* UGI · comportamiento de la cabecera y el pie compartidos: sombra al hacer scroll,
+   menú del celular y año del copyright. */
+(function () {
+  "use strict";
+  var header = document.querySelector("[data-header]");
+  var button = document.querySelector(".menu-toggle");
+  var nav = document.querySelector(".main-nav");
+  var label = button ? button.querySelector(".sr-only") : null;
+
+  function updateHeader() {
+    if (header) header.classList.toggle("scrolled", window.scrollY > 24);
+  }
+
+  function setMenu(open) {
+    button.setAttribute("aria-expanded", String(open));
+    if (label) label.textContent = open ? "Cerrar menú" : "Abrir menú";
+    nav.classList.toggle("open", open);
+    header.classList.toggle("menu-open", open);
+    document.body.style.overflow = open ? "hidden" : "";
+  }
+
+  if (button && nav && header) {
+    button.addEventListener("click", function () {
+      setMenu(button.getAttribute("aria-expanded") !== "true");
+    });
+    nav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () { setMenu(false); });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") setMenu(false);
+    });
+  }
+
+  window.addEventListener("scroll", updateHeader, { passive: true });
+  updateHeader();
+
+  document.querySelectorAll("[data-year]").forEach(function (el) {
+    el.textContent = String(new Date().getFullYear());
+  });
+})();
