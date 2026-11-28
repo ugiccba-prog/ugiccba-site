@@ -16,7 +16,7 @@ test('Excel separa tiras A/B y conserva categoría y DNI',()=>{
  const people=MuniImport.parse(XLSX.utils.sheet_to_json(r.Sheets.Padron,{header:1,defval:''}));
  assert.deepEqual(people.map(p=>p.equipo),['A','A','B','B']);assert.equal(people[0].categoria,'6y7');assert.equal(people[0].dni,'58999666');
 });
-for(const [file,activity] of [['apps/muni360/source/deportes/index.html','Hockey sobre Patines Caballeros'],['apps/muni360/source/colonia/index.html','Colonia'],['apps/muni360/source/colonia/index.html','COYFD']]){
+for(const [file,activity] of [['portal:deportes','Hockey sobre Patines Caballeros'],['portal:colonia','Colonia'],['portal:coyfd','COYFD']]){
  test(activity+': vista previa conserva A/B y envía un único lote',async()=>{
   const p=make(file,activity);p.els.get('padron-cat').value='Mini';p.els.get('padron-eq').value='A';
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'Padron');const buf=XLSX.write(wb,{type:'array',bookType:'xlsx'});

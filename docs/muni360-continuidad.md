@@ -1,4 +1,4 @@
-# Muni360 · Continuidad vigente al 27/11/2026
+# Muni360 · Continuidad vigente al 28/11/2026
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
@@ -13,6 +13,42 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 - El [PR #3](https://github.com/ugiccba-prog/ugiccba-site/pull/3) fue integrado en `ec9c2772` y el [PR #4](https://github.com/ugiccba-prog/ugiccba-site/pull/4) (revisión integral) en `a058bf5`.
 - Se retiraron 14 ramas remotas ya integradas. Se conservaron `feature/estadisticas-competencia`, vista previa con trabajo propio, y `style-fix-and-linting-666540683759662844`, propuesta cerrada sin integrar con cambios propios. La base para tareas nuevas es `main`.
 - Se comprobó HTTP 200 en la portada, Deportes, Colonia, COYFD, administración, Competencia, Cuestionarios y Comunidad. La antigua ruta `/ensayo360muni/` devuelve HTTP 404. La copia en Firebase Hosting y las vistas previas de Portada Comunidad y Estadísticas de Competencia devuelven HTTP 404 sin redirección. Las rutas reservadas de Firebase Authentication siguen disponibles.
+
+## Unificación de Deportes, Colonia y COYFD (28/11/2026) · rama `claude/adoring-shannon-dgtsdg`, sin publicar
+
+**Qué:** los portales de Deportes, Colonia y COYFD (y el acceso unificado `/muni360/`) salen de **una sola fuente**, `apps/muni360/source/portal/index.html`. Se borraron `apps/muni360/source/deportes/` y `apps/muni360/source/colonia/`. La base fue Deportes (la versión más nueva) y se le sumó lo propio de Colonia/COYFD, activado según el área.
+
+**Por qué:** cada arreglo o mejora se hace una sola vez. Antes había unas 1.000 líneas distintas entre los dos archivos y Colonia/COYFD se habían quedado sin funciones nuevas de Deportes.
+
+**Cómo se arma cada portal:** `scripts/build-muni360-public.cjs` fija `window.MUNI_BASE_AREA` ('Colonia' o 'COYFD') y el título y la portada en `/colonia/` y `/coyfd/`, quita `muni360-presence.js` de `/deportes/` y marca `/muni360/` como unificado. En la fuente, las diferencias salen de `AREA_FIJA`, `CLAVES_PORTAL` (claves de sesión separadas, iguales a las anteriores), `PORTAL_MUNI`, `etiquetasArea()` y `CATALOGO_MUNI360` (`esBase`, `tieneComida`).
+
+**Decisiones tomadas (28/11/2026):**
+
+| Tema | Deportes | Colonia | COYFD |
+|---|---|---|---|
+| Estado inicial de la lista | `N` (sin observar) | `N` (antes `P`) | `N` (antes `P`) |
+| Comedor y vianda | no | sí | no |
+| Presentes diarios | no | sí | sí |
+| Borrador y observación en Evaluar | sí | sí (nuevo) | sí (nuevo) |
+| Matriz individual en Análisis | sí, también para Profe | sí | sí |
+| Comparar | no | se retiró | se retiró |
+| Nombre de la unidad | Equipos · Equipo / Tira | Grupos · Subgrupo | Grupos · Subgrupo |
+
+- **Regla del profe que también es jugador, eliminada** en el navegador y en el servidor (`domain.mjs`, `core.mjs`, `policy.mjs`: ya no se usa `playerLinks` ni `excluirEvaluacion`, y se quitó la ruta `/api/team-access/player`). La asignación de equipos/grupos no cambia: Coordinación elige profesores y cada Profe trabaja sólo con lo asignado (lo hace cumplir el servidor).
+- **Cambios de comportamiento en Colonia y COYFD** (porque adoptan el flujo de Deportes): el Profe entra a **Mis grupos** con 4 accesos (Grupos, Lista, Evaluar, Herramientas); se elige el grupo antes de la lista; el autoguardado espera a que la lista esté completa (asistencia y semáforo de todos), y antes de eso se puede guardar a mano; tocar de nuevo un estado vuelve a `N`; el estado de acceso del ingreso muestra **Comprobando**, **Revisar acceso** y **Usar otra cuenta**; Inicio y Seguimiento usan la vista compacta; los textos de Herramientas y Análisis son los de Deportes.
+
+**Verificación (en este entorno, sin publicar):**
+- `npm run test:muni360`: **220 pruebas** (208 anteriores + 12 nuevas en `tests/muni360-portal-unificado.test.cjs`), 0 fallos. `lint:js`, `lint:css` y `check:muni360-public` sin errores.
+- `npm run test:server`: 103 pruebas, 0 fallos (se actualizó la prueba de asignación de equipos: el Profe evalúa a todo su equipo).
+- `browser-flow.cjs`: los tres portales con Postgres en memoria y Google simulado, con el flujo de Deportes también en Colonia y COYFD.
+- `check-muni360-visual.cjs`: 128 estados (antes 152, porque Colonia/COYFD ya no tienen Comparar y el Profe tiene menos pestañas). Deportes y `/muni360/` sólo cambian en Análisis del Profe (aparece la matriz individual); Colonia y COYFD cambian según la tabla de arriba. Se revisaron las capturas de Lista, Mis grupos y Evaluar.
+- Recorrido con Chromium en modo demo de los tres portales: observación y borrador visibles al evaluar, estado inicial `N`, comedor sólo en Colonia, sin Comparar, 0 errores de JavaScript.
+
+**Pendiente para publicar:**
+1. Integrar la rama en `main` (PR) y comprobar los cuatro portales publicados.
+2. **Desplegar la Edge Function `muni360` (versión 26)** con los cambios de `domain.mjs`, `core.mjs` y `policy.mjs`. Hasta entonces el servidor sigue excluyendo al profe vinculado a una ficha (sólo afecta a quien tenga ese vínculo guardado).
+3. Probar en producción con una cuenta Profe de Colonia: elegir grupo, marcar la lista completa, evaluar con observación.
+4. Opcional: una migración que quite la acción `player` de `mc_team_access` y el campo `playerLinks` guardado en `mc_private.users` (hoy quedan sin uso).
 
 ## Revisión integral del 27/11/2026 · integrada en `main` ([PR #4](https://github.com/ugiccba-prog/ugiccba-site/pull/4), `a058bf5`)
 
@@ -53,7 +89,7 @@ Detalle pendiente en el archivo: en la pantalla 3 las barras de 90% y 72% se ven
 
 - **Aviso de Comunidad con notificación push:** no se probó para no notificar a familias reales; se verifica con el primer aviso real (si falla, revisar `function_logs` en Supabase y la consola del navegador).
 - **Función `muni360-verificacion` en Supabase:** stub sin uso (responde 410 y exige JWT). Borrarla desde el panel: Edge Functions → `muni360-verificacion` → Delete.
-- **Mejoras opcionales:** workflow que despliegue la Edge Function al integrar en `main` (requiere un token de Supabase como secreto de GitHub); seguir unificando Deportes y Colonia (unas 2.300 líneas propias por portal, con diferencias de comportamiento a decidir); sacar los scripts en línea de Muni360 para quitar `'unsafe-inline'` de la CSP.
+- **Mejoras opcionales:** workflow que despliegue la Edge Function al integrar en `main` (requiere un token de Supabase como secreto de GitHub); sacar los scripts en línea de Muni360 para quitar `'unsafe-inline'` de la CSP. (La unificación de Deportes y Colonia se hizo el 28/11/2026; ver arriba.)
 
 ## Repositorio y computadoras
 
@@ -93,7 +129,7 @@ En cada cambio de Muni360, actualizar el [Registro de cambios de Muni360 de UGI 
 ## Código y operación actuales
 
 - Página oficial: https://ugiccba.com.ar/muni360/ · Deportes: `/muni360/deportes/` · Colonia: `/muni360/colonia/` · COYFD: `/muni360/coyfd/` · administración: `/muni360/admin/` · cuestionarios: `/muni360/encuesta/` · competencia privada: `/muni360/competencia/` · avisos: `/comunidad/`.
-- Fuentes canónicas: `apps/muni360/source/` (`deportes/`, `colonia/`, `admin/`, `encuesta/`, `competencia/`), `assets/scripts/muni360-*.js` y estilos `assets/styles/muni360-app.css` (comunes a todos los portales) / `muni360-cancha.css` / `muni360-portal.css` / `muni360-theme.css`. La lógica común de Deportes y Colonia/COYFD está en `assets/scripts/muni360-portal-comun.js`.
+- Fuentes canónicas: `apps/muni360/source/` (`portal/` —única para Deportes, Colonia, COYFD y `/muni360/`—, `admin/`, `encuesta/`, `competencia/`), `assets/scripts/muni360-*.js` y estilos `assets/styles/muni360-app.css` (comunes a todos los portales) / `muni360-cancha.css` / `muni360-portal.css` / `muni360-theme.css`. La lógica común de Deportes y Colonia/COYFD está en `assets/scripts/muni360-portal-comun.js`.
 - `muni360/` es generado (**39 archivos públicos**, 38 en `muni360/manifest.json`, incluyendo `/muni360/competencia/`): construir con `npm run build:muni360-public`; no editar sus archivos como fuente.
 - Los portales usan el acceso vigente de Google/Firebase y el backend Supabase (`kaalffshnrkxviqaymhv`). El mantenimiento institucional de Sheets y respaldos sigue separado en `Projects/Muni360-Privado/apps-script-institucional`.
 - Mantener los estados **P = Presente, A = Ausente, T = Tarde**; no sustituir Tarde por Justificado.

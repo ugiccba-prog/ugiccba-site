@@ -397,8 +397,8 @@ test('Dashboard, Inteligencia y Cuestionarios funcionan en modoDemo sin llamar a
 });
 
 test('los portales y encuesta.html enlazan el runtime de demo y soportan enlaces ?demo=1', () => {
-  const deportes = readPortal(path.join(root, 'apps/muni360/source/deportes/index.html'));
-  const colonia = readPortal(path.join(root, 'apps/muni360/source/colonia/index.html'));
+  const deportes = readPortal(path.join(root, 'portal:deportes'));
+  const colonia = readPortal(path.join(root, 'portal:colonia'));
   const encuesta = fs.readFileSync(path.join(root, 'apps/muni360/source/encuesta/index.html'), 'utf8');
 
   for (const html of [deportes, colonia]) {

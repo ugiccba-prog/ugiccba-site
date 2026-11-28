@@ -10,25 +10,30 @@ for(const dir of ['assets/scripts','assets/styles','assets/vendor'])for(const na
 files.set('assets/scripts/muni360-catalogo.js',Buffer.from('(function(){\n'+read('comunidad/catalogo.js').toString().replace(/export const /g,'const ')+'\nwindow.MuniCommunityCatalog={horarios:HORARIOS_ENTRENAMIENTO};\n})();\n'));
 files.set('escudo-ccba.png',read('escudo-ccba.png'));
 function versionAssets(html){return html.replace(/((?:\.\.\/|\.\/)assets\/[^"'?]+\.(?:js|css))(?=["'])/g,(ref)=>{const b=files.get(ref.replace(/^\.\.?\//,''));if(!b)throw Error('Recurso no incluido: '+ref);return ref+'?v='+hash(b).slice(0,12);});}
+// Colonia y COYFD salen de la misma fuente que Deportes: sólo cambian el área fija, el título y la portada.
 function basePortal(html,area){
- const start=html.indexOf('      <!-- TARJETAS RÁPIDAS COLONIA Y COYFD -->'),end=html.indexOf('      <input type="hidden" id="login-profe">',start);
- if(start<0||end<0)throw Error('No se encontró el acceso de Base Formativa.');
- html=html.slice(0,start)+'      <p class="hint">'+(area==='Colonia'?'Grupos, asistencia y comedor.':'Grupos, iniciación y orientación deportiva.')+'</p>\n      <p><a href="../">Volver a los accesos de Muni360</a></p>\n\n'+html.slice(end);
- html=html.replaceAll('Colonia y COYFD',area).replaceAll('Base Formativa · Colonia de Vacaciones y COYFD',area==='Colonia'?'Colonia de Vacaciones':'COYFD · Iniciación y orientación deportiva');
- html=html.replace('Carga grupos de Colonia (con comedor 🍴) y COYFD (6 a 10 años), asistencias, evaluaciones y legajos UGI de muestra. No altera las planillas reales.','Explorá '+area+' con datos de muestra. No altera las planillas reales.');
+ const title='<title>MUNI 360 · Unidad de Gestión Integral | C.C.B.A.</title>',hero='<p>Deportes, Colonia y COYFD en un solo acceso.</p>';
+ if(!html.includes(title)||!html.includes(hero))throw Error('No se encontró la portada del portal.');
+ html=html.replace(title,'<title>MUNI 360 · '+area+' | C.C.B.A.</title>').replace(hero,'<p>'+(area==='Colonia'?'Colonia de Vacaciones: grupos, asistencia y comedor.':'COYFD: grupos, iniciación y orientación deportiva.')+'</p>');
  html=html.replace('<script src="../assets/scripts/muni360-config.js">','<script>window.MUNI_BASE_AREA='+JSON.stringify(area)+';</script>\n  <script src="../assets/scripts/muni360-config.js">');
  if(!html.includes('window.MUNI_BASE_AREA='))throw Error('Falta la actividad del portal.');
  return html;
 }
+// Presentes diarios es sólo de Colonia y COYFD: el portal de Deportes no carga ese módulo.
+function sportsPortal(html){
+ const tag='\n  <script src="../assets/scripts/muni360-presence.js"></script>';
+ if(!html.includes(tag))throw Error('No se encontró el módulo de presentes diarios.');
+ return html.replace(tag,'');
+}
 function unifiedPortal(html){
  html=html.replace('<script src="../assets/scripts/muni360-config.js">','<script>window.MUNI_UNIFIED_PORTAL=true;</script>\n  <script src="../assets/scripts/muni360-config.js">');
- html=html.replace('<script src="../assets/scripts/muni360-ui.js"></script>','<script src="../assets/scripts/muni360-ui.js"></script>\n  <script src="../assets/scripts/muni360-presence.js"></script>');
  html=html.replace('<a href="../index.html" class="muni-return-menu" aria-label="Volver a la portada general de Muni360">← Muni360</a>','');
  return html.replaceAll('../assets/','./assets/').replaceAll('../../escudo-ccba.png','./escudo-ccba.png').replaceAll('../escudo-ccba.png','./escudo-ccba.png').replaceAll('src="escudo-ccba.png"','src="./escudo-ccba.png"').replaceAll('../admin/','./admin/').replaceAll('../comunidad/','./comunidad/');
 }
-for(const [src,target]of [['apps/muni360/source/deportes/index.html','deportes/index.html'],['apps/muni360/source/colonia/index.html','colonia/index.html'],['apps/muni360/source/colonia/index.html','coyfd/index.html'],['apps/muni360/source/admin/index.html','admin/index.html'],['apps/muni360/source/encuesta/index.html','encuesta/index.html']]){let html=remap(read(src).toString());if(['colonia/index.html','coyfd/index.html'].includes(target))html=basePortal(html,target.startsWith('coyfd')?'COYFD':'Colonia');html=html.replaceAll('src="escudo-ccba.png"','src="../escudo-ccba.png"');files.set(target,Buffer.from(versionAssets(html)));}
+const PORTAL='apps/muni360/source/portal/index.html';
+for(const [src,target]of [[PORTAL,'deportes/index.html'],[PORTAL,'colonia/index.html'],[PORTAL,'coyfd/index.html'],['apps/muni360/source/admin/index.html','admin/index.html'],['apps/muni360/source/encuesta/index.html','encuesta/index.html']]){let html=remap(read(src).toString());if(['colonia/index.html','coyfd/index.html'].includes(target))html=basePortal(html,target.startsWith('coyfd')?'COYFD':'Colonia');if(target==='deportes/index.html')html=sportsPortal(html);html=html.replaceAll('src="escudo-ccba.png"','src="../escudo-ccba.png"');files.set(target,Buffer.from(versionAssets(html)));}
 for(const name of ['index.html','competencia-config.mjs'])files.set('competencia/'+name,read('apps/muni360/source/competencia/'+name));
-files.set('index.html',Buffer.from(versionAssets(unifiedPortal(remap(read('apps/muni360/source/deportes/index.html').toString())))));
+files.set('index.html',Buffer.from(versionAssets(unifiedPortal(remap(read(PORTAL).toString())))));
 for(const name of ['index.html','comunidad.js','catalogo.js','sw.js']){const file=read('comunidad/'+name);files.set('comunidad/'+name,name==='index.html'?Buffer.from(versionAssets(file.toString())):file);}
 for(const name of ['favicon.png','logo-header.png'])files.set('assets/images/'+name,read('assets/images/'+name));
 files.set('manifest.json',Buffer.from(JSON.stringify({format:'MUNI360_PUBLIC_BUNDLE_V1',base:'/muni360/',files:Object.fromEntries([...files].map(([p,b])=>[p,hash(b)]))},null,2)+'\n'));

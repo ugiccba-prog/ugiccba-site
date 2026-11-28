@@ -32,7 +32,7 @@ function portal(path,activity){
  els.get('sel-categoria').value='Mini';els.get('sel-equipo').value='A';els.get('input-fecha').value='2026-11-22';
  return {history,entries,els,run:s=>vm.runInContext(s,c),get tab(){return vm.runInContext('tabActual',c)},setConfirm:value=>{confirmResult=value},get confirms(){return confirms}};
 }
-for(const [path,activity] of [['apps/muni360/source/deportes/index.html','Tenis'],['apps/muni360/source/colonia/index.html','Colonia'],['apps/muni360/source/colonia/index.html','COYFD']]){
+for(const [path,activity] of [['portal:deportes','Tenis'],['portal:colonia','Colonia'],['portal:coyfd','COYFD']]){
  test(activity+': Chrome Atrás y Adelante recorren Mis grupos, Padrón e Inteligencia sin login',async()=>{
   const p=portal(path,activity);
   p.run("cambiarTab('inicio','replace');cambiarTab('equipos');cambiarTab('padron');cambiarTab('inteligencia')");
