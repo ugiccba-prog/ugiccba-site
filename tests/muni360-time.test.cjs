@@ -48,7 +48,7 @@ test('Argentina: el editor de permisos muestra hora argentina y envia el vencimi
 
 test('Argentina: el historial de ambos portales renderiza el horario argentino y escapa el autor',async()=>{
  for(const file of ['portal:deportes','portal:colonia']){
-  const html=readPortal(file),start=html.indexOf('async function renderAuditoria(){'),end=html.indexOf('\n}\n',start)+2; // fin de la función en muni360-portal-comun.js
+  const html=readPortal(file),start=html.indexOf('async function renderAuditoria(){'),close=/\r?\n\}(?=\r?\n)/.exec(html.slice(start)),end=close?start+close.index+close[0].length:-1; // fin de la función en muni360-portal-comun.js (acepta LF o CRLF)
   assert.ok(start>0&&end>start);
   const output={innerHTML:''},esc=value=>String(value??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   const c={puedeVerCambios:()=>true,Muni360Time:time,esc,$:()=>output,areaActiva:'Tenis',syncClient:{request:async()=>({events:[{tipo:'ASISTENCIA',fecha:'2026-11-12T01:15:00Z',autor:'<Profe>',categoria:'Ensayo',equipo:'A',estado:'CONFIRMADO',id:'prueba'}]})}};
