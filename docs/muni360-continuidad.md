@@ -28,7 +28,24 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 - **Verificación.** Después de guardar la restricción, se inició sesión con Google desde `https://ugiccba.com.ar/muni360/` con la cuenta institucional y se llegó al panel **Dirección UGI**.
 - **Alerta de GitHub.** La alerta #1 de Secret scanning («Google API Key · Public leak») correspondía a la misma clave pública de Firebase. GitHub la señaló en el archivo fuente, en la copia generada y en la copia histórica de `ensayo360muni/`. Se cerró como **Won't fix** después de verificar el ingreso. El comentario de cierre documenta el uso público previsto y la restricción aplicada. [Alerta #1](https://github.com/ugiccba-prog/ugiccba-site/security/secret-scanning/1).
 
+## Rediseño del sitio público · paso 6: portada institucional más suave (29/11/2026, `41e44c1`)
+
+Hecho directamente en `main`. Reemplaza la parte visual del paso 5 en la home; la cabecera del paso 5 sigue igual. Los estilos están en un bloque `/* Portada institucional */` al final del `<style>` de `index.html`, que pisa las reglas anteriores.
+
+- **Portada:** fondo crema con un brillo celeste a la derecha y dos formas orgánicas (`.hero::before` y `.hero::after`, con `border-radius` irregular y degradé). Títulos en peso 700 (antes 800).
+- **Entrá a tu espacio:** deja de ser tarjeta. Es una lista abierta, sin la etiqueta «Accesos» ni la bajada, con una línea fina debajo de cada acceso; íconos en círculo.
+- **Etiquetas y pilares:** las etiquetas de sección (`.pill`) pasan a texto azul sin fondo; Técnica · Mente · Valores van separados por puntos. «Qué hacemos» es un enlace subrayado.
+- **Propósito y Programas:** Principios y Programas son filas sin fondo con una línea fina arriba. Propósito tiene un brillo crema a la izquierda; Programas, un degradé hacia celeste muy claro.
+- **Cierre:** «El resultado importa» deja el navy y pasa a celeste claro con texto oscuro y botón navy; sin borde redondeado. El pie queda en `#123650`.
+- **Cabecera:** fondo crema casi opaco y botón «Ingresar a Muni360» celeste claro con texto navy.
+
+**Prueba de Muni360 (`34c6404`):** `tests/muni360-time.test.cjs` ubica el final de `renderAuditoria` aceptando finales de línea LF o CRLF; antes fallaba con archivos CRLF.
+
+**Verificación (sobre `41e44c1`):** capturas a 1440 y 390 px sin desborde horizontal ni errores de JavaScript; `test:muni360` (220), `test:mental` (15), `lint:css` y `lint:js` sin errores.
+
 ## Rediseño del sitio público · paso 5: menos cuadros, secciones por color (29/11/2026, [PR #19](https://github.com/ugiccba-prog/ugiccba-site/pull/19))
+
+> La parte visual de la home quedó reemplazada por el paso 6. Sigue vigente lo de la cabecera.
 
 - **Cabecera (todas las páginas con el menú del sitio):** se quitó el texto «UGI» al lado de los logos; queda sólo «Club Ciudad de Buenos Aires». En celular ya no se oculta: va en dos renglones (`text-wrap: balance`). El estilo está en `assets/styles/ugi-shell.css` (`.site-header .brand-copy small`); el pie conserva «UGI».
 - **Home (`index.html`):** sin bordes ni sombras en las tarjetas. Las secciones se distinguen por un cambio de color suave y continuo: la portada mantiene el degradé de Muni360 (`#f4efe6 → #fbf9f5 → #dceaf7`) y se funde con Propósito, que vira a un celeste muy claro; Programas vuelve al crema; el cierre navy tiene el borde superior redondeado. Los accesos de **Entrá a tu espacio** se separan por un tinte celeste en vez de líneas, con íconos en círculo; Principios, Programas, pilares y el botón «Qué hacemos» van sin borde, con radios algo irregulares.
