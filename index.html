@@ -186,6 +186,85 @@
       .reveal { opacity: 1; transform: none; transition: none; }
       .button, .program, .acceso { transition: none; }
     }
+    /* Portada institucional */
+    html {scroll-padding-top:6rem}
+    body {background:#fffdf9}
+    :focus-visible {outline:2px solid #166ea0;outline-offset:5px}
+    .site-header {background:#fdfaf4f2}
+    .site-header.menu-open {background:transparent}
+    .site-header .nav-cta.nav-muni {background:#dff1fb;color:var(--navy);border-color:transparent}
+    .hero {
+      position:relative;isolation:isolate;overflow:hidden;
+      padding:clamp(8rem,13vw,11rem) 0 clamp(4rem,8vw,7rem);
+      background:radial-gradient(ellipse 60% 85% at 90% 26%,#dceefa,transparent 83%),
+                 linear-gradient(151deg,#f4efe6,#fffdf9 80%);
+    }
+    .hero::before,.hero::after {content:"";position:absolute;z-index:-1;pointer-events:none}
+    .hero::before {
+      top:-38%;right:-24%;width:84%;height:147%;
+      border-radius:42% 58% 64% 36% / 63% 31% 69% 37%;
+      background:linear-gradient(146deg,transparent 34%,#cce5f2b3 72%,#e4f1f2a6);
+      transform:rotate(-22deg);
+    }
+    .hero::after {
+      bottom:-20%;right:-14%;width:77%;height:58%;
+      border-radius:65% 35% 32% 68% / 51% 68% 32% 49%;
+      background:linear-gradient(167deg,#fffdf900 12%,#fffdf9 76%);
+    }
+    .hero .wrap {gap:clamp(2.25rem,6vw,6rem)}
+    .hero h1,.section-head h2,.approach h2 {font-weight:700}
+    .hero h1 {font-size:clamp(2.6rem,5vw,4.15rem);max-width:15ch}
+    .pill {background:none;padding:0;font-size:.82rem}
+    .hero-actions .button-ghost,.hero-actions .button-ghost:hover {
+      background:none;color:var(--sky-dark);text-decoration:underline;text-underline-offset:.25em;
+    }
+    .pilares li {padding:0;background:none}
+    .pilares li + li::before {content:"·";margin:0 .55rem 0 .2rem;color:var(--sky-dark)}
+    .accesos {padding:0;background:none;border-radius:0}
+    .accesos h2 {margin:0 0 .8rem;font-size:1.7rem;font-weight:700}
+    .acceso {
+      margin:0;padding:.9rem .15rem;min-height:65px;border-radius:0;
+      border-bottom:1px solid rgb(8 43 73 / 16%);background:none;
+    }
+    .acceso:hover,.acceso:focus-visible,.program:hover,.program:focus-visible {background:#ffffff6e}
+    .acceso-icon {background:#fffdf9cb}
+    .acceso strong {font-size:1.12rem}
+    .purpose {background:radial-gradient(ellipse 67% 100% at 4% 78%,#f2ece1b5,transparent 90%),#fffdf9}
+    .principles {gap:clamp(1rem,4vw,3rem);margin-top:0}
+    .principle {padding:.9rem 0 0;border-radius:0;background:none;border-top:1px solid #cbdde5}
+    .programs {background:linear-gradient(177deg,#fffdf9 8%,#edf5f8 90%)}
+    .program-grid {column-gap:clamp(2rem,6vw,5.5rem);row-gap:0}
+    .program {
+      grid-template-columns:4.8rem minmax(0,1fr);padding:1.3rem 0 1.45rem;
+      border-top:1px solid rgb(8 43 73 / 17%);border-radius:0;background:none;
+    }
+    .program:hover,.program:focus-visible {transform:none}
+    .program:hover .program-more {text-decoration:underline;text-underline-offset:.2em}
+    .program-kicker {letter-spacing:.04em;text-transform:none}
+    .art-family {background:#f1e8d9}
+    .art-mind {background:#ddebf7}
+    .art-include {background:#dcebe8}
+    .approach {
+      border-radius:0;
+      background:radial-gradient(ellipse 75% 100% at 97% 100%,#d6eaf6,transparent 90%),#edf5f8;
+      color:var(--ink);
+    }
+    .approach h2,.approach p {color:var(--ink)}
+    .approach h2 em {color:var(--sky-dark)}
+    .approach .button {color:#fff;background:var(--navy)}
+    .approach .button:hover {color:#fff;background:var(--sky-dark)}
+    .site-footer {background:#123650}
+    @media(max-width:900px) {
+      .hero::before {top:-10%;right:-48%;width:135%;height:101%;opacity:.76}
+      .hero::after {right:-40%;width:135%}
+      .accesos {max-width:35rem}
+      .purpose .section-head {margin-bottom:0}
+    }
+    @media(max-width:560px) {
+      .hero h1 {font-size:clamp(2.45rem,10vw,3.35rem)}
+      .hero-actions .button {flex:none}
+      .program {grid-template-columns:3.6rem minmax(0,1fr);gap:.9rem;padding:1.1rem 0}
+    }
   </style>
   <!-- TIPOGRAFÍAS MODERNAS Y HUMANAS (OUTFIT + PLUS JAKARTA SANS) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -236,9 +315,7 @@
         </div>
 
         <aside class="accesos reveal" aria-labelledby="accesos-titulo">
-          <span class="pill">Accesos</span>
           <h2 id="accesos-titulo">Entrá a tu espacio</h2>
-          <p>Cada protagonista del club tiene su lugar.</p>
           <a class="acceso" href="pages/jugadores.html">
             <span class="acceso-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.6-4.4 3.2-7 7-7s6.4 2.6 7 7"/></svg></span>
             <span><strong>Jugadores y jugadoras</strong><small>Gimnasio Mental, check-in del día y guías</small></span>
