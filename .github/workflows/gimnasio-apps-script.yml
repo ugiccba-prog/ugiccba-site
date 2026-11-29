@@ -32,12 +32,16 @@ jobs:
         run: |
           test -n "$CLASPRC_JSON" || { echo "Falta el secreto CLASPRC_JSON. Ver docs/gimnasio-apps-script.md"; exit 1; }
           printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
-      - name: Preparar carpeta con solo Codigo.gs
-        # Sin appsscript.json: el manifiesto remoto (servicios y permisos) no se toca.
+      - name: Traer el proyecto remoto y reemplazar solo Codigo.gs
+        # clasp exige appsscript.json. Se baja el proyecto tal como está en Google (manifiesto y
+        # cualquier otro archivo) y se cambia únicamente Codigo.gs por el del repositorio.
         run: |
           mkdir -p "$RUNNER_TEMP/gm"
-          cp apps-script/Codigo.gs "$RUNNER_TEMP/gm/"
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > "$RUNNER_TEMP/gm/.clasp.json"
+          cd "$RUNNER_TEMP/gm"
+          clasp pull
+          ls -la
+          cp "$GITHUB_WORKSPACE/apps-script/Codigo.gs" ./Codigo.gs
       - name: Subir y publicar nueva versión
         working-directory: ${{ runner.temp }}/gm
         run: |
