@@ -1,0 +1,54 @@
+name: Gimnasio Apps Script
+# Publica apps-script/Codigo.gs en el proyecto "Gimnasio Mental UGI - Resultados y ranking"
+# y actualiza la MISMA implementación (la URL no cambia). Se dispara al cambiar Codigo.gs en main
+# o a mano desde la pestaña Actions (workflow_dispatch).
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/Codigo.gs', '.github/workflows/gimnasio-apps-script.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gimnasio-apps-script
+  cancel-in-progress: false
+env:
+  SCRIPT_ID: 1VU72clBCYLKTm3dsC7KipS5iPhXkgMFPrU_lRw8utybsRAr5t69i_-h0
+  DEPLOYMENT_ID: AKfycbzzz9bgYenOAydgE78qgL6ChB7L7cpQq8_REOPXZrpGcN3t74XKPnCXy5tTUKQWiXky
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: gimnasio-apps-script
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Instalar clasp
+        run: npm i -g @google/clasp@3.4.1
+      - name: Credenciales de clasp (secreto CLASPRC_JSON)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          test -n "$CLASPRC_JSON" || { echo "Falta el secreto CLASPRC_JSON. Ver docs/gimnasio-apps-script.md"; exit 1; }
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+      - name: Preparar carpeta con solo Codigo.gs
+        # Sin appsscript.json: el manifiesto remoto (servicios y permisos) no se toca.
+        run: |
+          mkdir -p "$RUNNER_TEMP/gm"
+          cp apps-script/Codigo.gs "$RUNNER_TEMP/gm/"
+          printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > "$RUNNER_TEMP/gm/.clasp.json"
+      - name: Subir y publicar nueva versión
+        working-directory: ${{ runner.temp }}/gm
+        run: |
+          clasp push --force
+          clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "Gimnasio Mental · commit ${GITHUB_SHA::7}"
+      - name: Comprobar la URL pública
+        run: |
+          url="https://script.google.com/macros/s/${DEPLOYMENT_ID}/exec?juego=GM_REACCION_CALENTAMIENTO&callback=cb"
+          for i in 1 2 3 4 5; do
+            r=$(curl -s "$url" || true)
+            if printf '%s' "$r" | grep -q '"ok":true'; then echo "OK: $r"; exit 0; fi
+            sleep 10
+          done
+          echo "La URL no respondió ok. Respuesta: $r"; exit 1
