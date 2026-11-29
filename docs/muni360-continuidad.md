@@ -14,6 +14,12 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 - El 28/11/2026 se retiraron las ramas ya integradas `ccr-0edf6895-mvm9o6`, `claude/adoring-shannon-dgtsdg` y `docs/muni360-validacion-permisos-20261128`. Antes se habían retirado 14 ramas remotas integradas. Se conservaron `feature/estadisticas-competencia`, vista previa con trabajo propio, y `style-fix-and-linting-666540683759662844`, propuesta cerrada sin integrar con cambios propios. La base para tareas nuevas es `main`.
 - Se comprobó HTTP 200 en la portada, Deportes, Colonia, COYFD, administración, Competencia, Cuestionarios y Comunidad. La antigua ruta `/ensayo360muni/` devuelve HTTP 404. La copia en Firebase Hosting y las vistas previas de Portada Comunidad y Estadísticas de Competencia devuelven HTTP 404 sin redirección. Las rutas reservadas de Firebase Authentication siguen disponibles.
 
+## Rediseño del sitio público · paso 3: home con el estilo de Muni360 (29/11/2026, propuesta sin integrar)
+
+**Qué:** `index.html` adopta los tokens de Muni360 (crema `#f4efe6`, superficie blanca, bordes `#e4ddd0`, radio 20px, acento `#166ea0`, sombra suave) y su portada de ingreso: fondo crema con degradé, título con una palabra en acento y una tarjeta blanca a la derecha. Esa tarjeta, **Entrá a tu espacio**, reúne los 4 accesos (Jugadores, Familias, Avisos, Muni360), así que se quita la sección aparte de accesos. Los programas pasan de bloques navy a pantalla completa a una grilla 2×2 de tarjetas; los pilares Técnica/Mente/Valores quedan como etiquetas; el cierre «El resultado importa» es una franja navy más baja sin la lista de roles, que repetía los accesos. Mismos textos y links (el PR #11 se integró en `35f1c11`).
+
+**Verificación:** `lint:css` sin errores, 0 links rotos, capturas a 1280 y 390 px, menú del celular y 0 errores de JavaScript.
+
 ## Rediseño del sitio público · paso 1: navegación única (28/11/2026)
 
 **Qué:** el sitio institucional (`index.html` y `pages/`) pasa a tener una sola cabecera, un solo menú y un solo pie, definidos en `assets/styles/ugi-shell.css` y `assets/scripts/ugi-shell.js`. Menú: **Programas · Jugadores · Familias · Avisos · Contacto** y un botón **Ingresar a Muni360** (`/muni360/`). El pie suma el mapa del sitio. Antes había 4 o 5 cabeceras y 3 pies distintos, y las páginas de programas (Semáforo, El deporte de mis hijos, Entrenamiento mental, Ciudad Integrado) sólo tenían «Volver al inicio».

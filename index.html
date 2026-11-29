@@ -15,7 +15,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Unidad de Gestión Integral del Club Ciudad de Buenos Aires: formación deportiva, convivencia, inclusión y entrenamiento mental." />
-  <meta name="theme-color" content="#59bde9" />
+  <meta name="theme-color" content="#f4efe6" />
   
   <title>Unidad de Gestión Integral | Club Ciudad de Buenos Aires</title>
   <link rel="canonical" href="https://ugiccba.com.ar/" />
@@ -35,347 +35,148 @@
   
   <link rel="stylesheet" href="assets/styles/ugi-shell.css">
   <style>
-    /* VARIABLES Y BASE */
+    /* Tokens alineados con Muni360 (assets/styles/muni360-theme.css) */
     :root {
       --sky: #59bde9;
       --sky-light: #a9def1;
-      --sky-dark: #2a8fc1;
+      --sky-dark: #166ea0;
       --navy: #082b49;
       --navy-soft: #143d5b;
-      --cream: #f5f1e8;
-      --paper: #fffdf8;
-      --ink: #102b3c;
-      --muted: #60727d;
-      --line: rgba(8, 43, 73, 0.18);
-      --radius: 1.5rem;
-      --display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --cream: #f4efe6;
+      --paper: #fffdf9;
+      --surface: #fff;
+      --tint: #dff1fb;
+      --ink: #13253a;
+      --muted: #4f6476;
+      --line: #e4ddd0;
+      --radius: 20px;
+      --shadow: 0 18px 44px rgb(19 37 58 / 10%);
+      --display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --sans: 'Plus Jakarta Sans', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     }
-    
+
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    h1, h2, h3, h4 { font-family: var(--display); letter-spacing: -0.025em; }
-    body {
-      margin: 0;
-      color: var(--ink);
-      background: var(--paper);
-      font-family: var(--sans);
-      line-height: 1.6;
-      overflow-x: hidden;
-    }
-    a {
-      text-decoration: none;
-    }
-    .button, .nav-cta, .btn-main, .tarjeta a {
-      text-decoration: none !important;
-      border-bottom: none !important;
-    }
+    body { margin: 0; color: var(--ink); background: var(--cream); font-family: var(--sans); line-height: 1.6; overflow-x: hidden; }
+    h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; line-height: 1.08; color: var(--ink); }
+    a { text-decoration: none; }
+    .wrap { width: min(1120px, 100% - 2 * clamp(1rem, 4vw, 2.5rem)); margin: 0 auto; }
+    .section { padding: clamp(3.5rem, 8vw, 6rem) 0; }
 
-    
-    
+    .pill {
+      display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.35rem 0.8rem; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700; color: var(--sky-dark); background: var(--tint);
+    }
+    .section-head { display: grid; gap: 0.9rem; max-width: 40rem; margin-bottom: 2.2rem; }
+    .section-head h2 { font-size: clamp(2rem, 4.2vw, 2.9rem); }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+    .section-head .pill { justify-self: start; }
 
-    /* SECCIÓN HERO (INICIO) */
-    .hero {
-      position: relative; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(26rem, 0.98fr);
-      align-items: center; min-height: 100vh; padding: 8.5rem clamp(1.2rem, 7vw, 8rem) 5rem;
-      background: var(--sky); isolation: isolate; overflow: hidden;
-    }
-    .hero-grid {
-      position: absolute; inset: 0; z-index: -3; opacity: 0.28;
-      background-image: linear-gradient(rgba(8, 43, 73, 0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(8, 43, 73, 0.14) 1px, transparent 1px);
-      background-size: 5.2rem 5.2rem; mask-image: linear-gradient(to right, black, transparent 75%);
-    }
-    .hero-orbit {
-      position: absolute; z-index: -2; border: 1px solid rgba(8, 43, 73, 0.2); border-radius: 50%; pointer-events: none;
-    }
-    .orbit-one { width: 44vw; aspect-ratio: 1; right: -12vw; top: -13vw; }
-    .orbit-two { width: 25vw; aspect-ratio: 1; left: 42%; bottom: -15vw; }
-    
-    .hero-copy { position: relative; z-index: 2; max-width: 48rem; padding-right: 4rem; }
-    .eyebrow {
-      display: flex; align-items: center; gap: 0.75rem; margin: 0 0 1.5rem;
-      color: var(--navy); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.19em; text-transform: uppercase;
-    }
-    .eyebrow::before { content: ""; width: 2.4rem; height: 1px; background: currentColor; }
-    
-    .hero h1, .section h2, .approach h2 { margin: 0; font-family: var(--display); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; }
-    .hero h1 { font-size: clamp(4.1rem, 7.8vw, 8.7rem); max-width: 13ch; }
-    .hero h1 em, .approach h2 em { font-weight: 800; font-style: normal; color: var(--paper); }
-    .hero-lead { max-width: 36rem; margin: 2.2rem 0 2.5rem; font-size: clamp(1rem, 1.3vw, 1.2rem); }
-    
-    .hero-actions { display: flex; align-items: center; gap: 2rem; }
     .button {
-      display: inline-flex; align-items: center; justify-content: center; min-height: 3.4rem;
-      padding: 0.8rem 1.5rem; border: 1px solid transparent; border-radius: 999px;
-      font-size: 0.78rem; font-weight: 700; text-decoration: none; transition: transform 180ms ease, background 180ms ease, color 180ms ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem;
+      padding: 0.7rem 1.4rem; border-radius: 999px; font-size: 0.9rem; font-weight: 700;
+      transition: background 180ms ease, color 180ms ease, transform 180ms ease;
     }
-    .button:hover { transform: translateY(-3px); }
-    .button-dark { color: white; background: var(--navy); box-shadow: 0 0.8rem 2rem rgba(8, 43, 73, 0.18); }
-    .button-dark:hover { color: var(--navy); background: var(--paper); }
-    .text-link { font-size: 0.8rem; font-weight: 700; text-underline-offset: 0.35rem; color: inherit; }
-    .text-link span { display: inline-block; margin-left: 0.4rem; transition: transform 180ms ease; }
-    .text-link:hover span { transform: translate(0.2rem, 0.2rem); }
+    .button:hover { transform: translateY(-2px); }
+    .button-dark { color: #fff; background: var(--navy); }
+    .button-dark:hover { background: var(--sky-dark); }
+    .button-ghost { color: var(--navy); border: 1px solid var(--line); background: var(--surface); }
+    .button-ghost:hover { border-color: var(--sky-dark); color: var(--sky-dark); }
 
-    .hero-visual { position: relative; display: grid; place-items: center; height: min(68vh, 46rem); }
-    .court-card {
-      position: relative; width: min(100%, 31rem); height: 100%; padding: 2rem;
-      color: var(--cream); background: var(--navy); border-radius: 14rem 14rem 1.4rem 1.4rem;
-      box-shadow: 1.5rem 1.5rem 0 rgba(255, 253, 248, 0.34); transform: rotate(2deg);
+    /* PORTADA */
+    .hero {
+      padding: clamp(7.5rem, 14vw, 9.5rem) 0 clamp(3.5rem, 7vw, 5rem);
+      background: linear-gradient(135deg, #f4efe6 0%, #fbf9f5 52%, #dceaf7 100%);
     }
-    .court-label {
-      position: absolute; z-index: 2; top: 2.2rem; left: 50%; font-size: 0.62rem;
-      letter-spacing: 0.18em; text-transform: uppercase; transform: translateX(-50%); white-space: nowrap;
+    .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+    .hero h1 { margin-top: 1.1rem; font-size: clamp(2.6rem, 6vw, 4.6rem); max-width: 14ch; }
+    .hero h1 em { font-style: normal; color: var(--sky-dark); }
+    .hero-lead { max-width: 34rem; margin: 1.4rem 0 1.8rem; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.15rem); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .pilares { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 2rem 0 0; padding: 0; list-style: none; }
+    .pilares li {
+      padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: rgb(255 255 255 / 70%);
+      font-size: 0.82rem; font-weight: 700; color: var(--navy);
     }
-    .court-lines { width: 100%; height: 100%; fill: none; stroke: rgba(245, 241, 232, 0.45); stroke-width: 2; }
-    .court-lines .court-dot { fill: var(--sky); stroke: none; }
-    
-    .pillar {
-      position: absolute; display: grid; min-width: 8rem; padding: 0.75rem 1rem;
-      color: var(--navy); background: var(--paper); box-shadow: 0 0.8rem 1.8rem rgba(3, 25, 42, 0.22); transform: rotate(-2deg);
-    }
-    .pillar span { font-size: 0.55rem; letter-spacing: 0.12em; }
-    .pillar strong { font-family: var(--display); font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
-    .pillar-one { left: -3.3rem; top: 22%; }
-    .pillar-two { right: -3rem; top: 47%; }
-    .pillar-three { left: 2rem; bottom: 6%; }
-    .hand-note {
-      position: absolute; right: -3rem; bottom: 1rem; margin: 0; color: var(--navy);
-      font-family: "Segoe Print", "Bradley Hand", cursive; font-size: 0.95rem; line-height: 1.35; transform: rotate(-6deg);
-    }
-    
-    .scroll-cue {
-      position: absolute; left: clamp(1.2rem, 4vw, 4.5rem); bottom: 2.5rem; display: flex; align-items: center; gap: 0.9rem;
-      font-size: 0.6rem; font-weight: 700; letter-spacing: 0.18em; text-decoration: none; text-transform: uppercase;
-      transform: rotate(-90deg) translateY(100%); transform-origin: left bottom; color: inherit;
-    }
-    .scroll-cue i { width: 3rem; height: 1px; background: currentColor; }
 
-    /* SECCIONES GENERALES */
-    .section { position: relative; padding: clamp(6rem, 10vw, 10rem) clamp(1.2rem, 7vw, 8rem); }
-    .purpose { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); column-gap: clamp(3rem, 9vw, 10rem); background: var(--paper); }
-    .section-number { position: absolute; right: 5vw; top: 2rem; color: rgba(8, 43, 73, 0.05); font-family: var(--display); font-size: clamp(8rem, 20vw, 18rem); line-height: 1; }
-    .eyebrow-blue { color: var(--sky-dark); }
-    .purpose h2, .section-heading h2 { font-size: clamp(3.2rem, 6.4vw, 6.7rem); }
-    .purpose-body { padding-top: 4rem; }
-    .purpose-statement { margin: 0 0 2rem; font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; font-size: clamp(1.7rem, 2.6vw, 2.65rem); line-height: 1.25; }
-    .purpose-body > p:last-child { max-width: 40rem; color: var(--muted); }
-    
-    .principles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 7rem; border-top: 1px solid var(--line); }
-    .principle { padding: 2rem 2rem 0 0; border-right: 1px solid var(--line); }
-    .principle + .principle { padding-left: 2rem; }
-    .principle:last-child { border: 0; }
-    .principle span { font-family: var(--display); font-size: 2.1rem; }
-    .principle p { max-width: 16rem; margin-bottom: 0; color: var(--muted); font-size: 0.88rem; }
+    .accesos {
+      padding: 1.6rem; border-top: 3px solid var(--sky-dark); border-radius: var(--radius);
+      background: var(--surface); box-shadow: var(--shadow);
+    }
+    .accesos h2 { margin: 0.8rem 0 0.3rem; font-size: 1.45rem; }
+    .accesos > p { margin: 0 0 1rem; color: var(--muted); font-size: 0.92rem; }
+    .acceso {
+      display: grid; grid-template-columns: 2.6rem 1fr auto; gap: 0.9rem; align-items: center;
+      padding: 0.85rem 0.6rem; border-top: 1px solid var(--line); color: var(--ink); border-radius: 12px;
+      transition: background 160ms ease;
+    }
+    .acceso:hover, .acceso:focus-visible { background: var(--cream); }
+    .acceso-icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--tint); color: var(--sky-dark); }
+    .acceso-icon svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .acceso strong { display: block; font-family: var(--display); font-size: 1.05rem; }
+    .acceso small { display: block; color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+    .acceso-arrow { color: var(--sky-dark); font-weight: 800; }
+    .acceso-muni .acceso-icon { background: var(--navy); color: #fff; }
+
+    /* PROPÓSITO */
+    .purpose { background: var(--paper); border-block: 1px solid var(--line); }
+    .purpose .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(2rem, 5vw, 4rem); }
+    .purpose-statement { margin: 0 0 1rem; font-family: var(--display); font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 600; line-height: 1.35; color: var(--ink); }
+    .purpose-statement strong { color: var(--sky-dark); }
+    .purpose-copy > p:not(.purpose-statement) { margin: 0; color: var(--muted); }
+    .principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2rem; grid-column: 1 / -1; }
+    .principle { padding: 1.3rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .principle strong { display: block; font-family: var(--display); font-size: 1.2rem; color: var(--navy); }
+    .principle p { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.92rem; }
 
     /* PROGRAMAS */
-    .programs { color: var(--paper); background: var(--navy); }
-    .programs .eyebrow, .programs .card-kicker { color: var(--sky); }
-    .section-heading { display: grid; grid-template-columns: 1.25fr 0.75fr; align-items: end; gap: 4rem; margin-bottom: 5rem; }
-    .section-heading > p { max-width: 31rem; margin: 0 0 0.8rem; color: rgba(255, 253, 248, 0.68); }
-    .program-list { display: grid; gap: 1.1rem; }
-    
-    /* TARJETAS DE PROGRAMAS AJUSTADAS PARA NOTEBOOKS */
-    .program-card {
-      position: relative; display: grid; grid-template-columns: 5rem minmax(12rem, 1fr) minmax(15rem, 1.2fr);
-      align-items: stretch; min-height: 20rem; border: 1px solid rgba(255, 253, 248, 0.22);
-      border-radius: var(--radius); overflow: hidden; transition: transform 220ms ease, border-color 220ms ease;
+    .program-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
+    .program {
+      display: grid; grid-template-columns: 5.5rem 1fr; gap: 1.2rem; align-items: start; padding: 1.5rem;
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink);
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
     }
-    .program-card:hover { border-color: var(--sky); transform: translateX(0.4rem); }
-    .program-index { display: grid; place-items: center; border-right: 1px solid rgba(255, 253, 248, 0.22); color: var(--sky); font-size: 0.7rem; letter-spacing: 0.15em; writing-mode: vertical-rl; }
-    .program-art { position: relative; display: grid; place-items: center; min-height: 20rem; overflow: hidden; }
-    .art-caption { position: absolute; left: 1.3rem; bottom: 1rem; color: var(--navy); font-size: 0.56rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-    .traffic-art { background: var(--sky); } .family-art { background: #e2d5bc; } .mind-art { background: #dce9e7; }
-    
-    .traffic-light { display: grid; gap: 0.65rem; padding: 1.2rem; background: var(--navy); border-radius: 999px; box-shadow: 1rem 1rem 0 rgba(255, 253, 248, 0.45); transform: rotate(-8deg); }
-    .traffic-light i { width: 3.7rem; aspect-ratio: 1; border: 2px solid var(--paper); border-radius: 50%; }
-    .traffic-light i:nth-child(1) { background: #e17c6b; } .traffic-light i:nth-child(2) { background: #e8c46e; } .traffic-light i:nth-child(3) { background: #78aa85; }
-    .family-art svg { width: min(75%, 18rem); fill: none; stroke: var(--navy); stroke-linecap: round; stroke-linejoin: round; stroke-width: 5; }
-    
-    .brain { position: relative; width: 11rem; height: 9rem; border: 3px solid var(--navy); border-radius: 48% 52% 45% 55%; }
-    .brain::before { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: 100%; background: var(--navy); }
-    .brain span { position: absolute; width: 3.4rem; height: 2.3rem; border: 2px solid var(--navy); border-radius: 50%; }
-    .brain span:nth-child(1) { left: 1rem; top: 1rem; } .brain span:nth-child(2) { right: 0.8rem; top: 1.5rem; }
-    .brain span:nth-child(3) { left: 1.5rem; bottom: 1rem; } .brain span:nth-child(4) { right: 1rem; bottom: 0.8rem; } .brain span:nth-child(5) { left: 3.8rem; top: 3.4rem; }
-    .pulse-line { position: absolute; width: 130%; height: 2px; background: var(--sky-dark); transform: rotate(-12deg); }
-    .pulse-line::after { content: ""; position: absolute; left: 51%; top: -1.7rem; width: 3rem; height: 3rem; border-left: 2px solid var(--sky-dark); border-bottom: 2px solid var(--sky-dark); transform: rotate(-45deg); }
-    
-    .program-copy { display: flex; flex-direction: column; justify-content: center; padding: clamp(2rem, 5vw, 5rem); }
-    .card-kicker { margin: 0 0 1rem; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.17em; text-transform: uppercase; }
-    .program-copy h3 { margin: 0; font-family: var(--display); font-size: clamp(2.4rem, 4vw, 4.7rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.05; }
-    .program-copy > p:not(.card-kicker) { max-width: 36rem; margin: 1.5rem 0 0; color: rgba(255, 253, 248, 0.78); }
-    .program-link { display: inline-block; margin-top: 1.25rem; color: var(--sky); font-weight: 700; text-decoration: none; }
-    .program-link:hover { text-decoration: underline; text-underline-offset: 0.3rem; }
+    .program:hover, .program:focus-visible { transform: translateY(-3px); border-color: var(--sky-dark); box-shadow: var(--shadow); }
+    .program-art { display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; }
+    .program-art svg { width: 70%; height: 70%; }
+    .art-traffic { background: var(--tint); }
+    .art-family { background: #f3e6cf; }
+    .art-mind { background: #e2ecef; }
+    .art-include { background: #dcebd9; }
+    .program-kicker { margin: 0 0 0.2rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sky-dark); }
+    .program h3 { font-size: 1.35rem; }
+    .program p:not(.program-kicker) { margin: 0.45rem 0 0.7rem; color: var(--muted); font-size: 0.94rem; }
+    .program-more { font-size: 0.85rem; font-weight: 700; color: var(--sky-dark); }
 
-    /* NUEVAS SECCIONES UGI */
-    .tarjetas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 2rem; margin-top: 3rem; }
-    .tarjeta {
-      background: var(--paper); padding: 2.5rem; border-radius: var(--radius);
-      border: 1px solid var(--line); box-shadow: 0 4px 12px rgba(8, 43, 73, 0.05); color: var(--ink);
-      box-sizing: border-box; max-width: 100%; display: flex; flex-direction: column; justify-content: space-between;
-      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
-    }
-    .tarjeta:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 12px 28px rgba(8, 43, 73, 0.09);
-      border-color: var(--sky-dark);
-    }
-    .tarjeta a, .tarjeta a:hover, .tarjeta a:focus, .tarjeta a:visited {
-      text-decoration: none !important;
-      text-decoration-line: none !important;
-      border-bottom: none !important;
-    }
-    .tarjeta p { color: var(--muted); line-height: 1.55; margin: 0 0 1.5rem; }
-    .tarjeta h3 { color: var(--navy); font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; font-size: 1.8rem; margin: 0 0 1rem; overflow-wrap: break-word; word-break: break-word; }
-    
-    .proximamente-badge {
-      display: inline-block; margin-top: 1.5rem; padding: 0.4rem 1rem;
-      font-size: 0.7rem; font-weight: 800; color: var(--sky-dark);
-      background: rgba(89, 189, 233, 0.1); border: 1px solid var(--sky-dark);
-      border-radius: 999px; text-transform: uppercase; letter-spacing: 0.12em;
+    /* CIERRE */
+    .approach { padding: clamp(3rem, 7vw, 5rem) 0; background: var(--navy); color: #eaf3fa; }
+    .approach .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; }
+    .approach h2 { color: #fff; font-size: clamp(2rem, 4.5vw, 3.2rem); }
+    .approach h2 em { font-style: normal; color: var(--sky-light); }
+    .approach p { max-width: 36rem; margin: 0.9rem 0 0; color: #c9d8e6; }
+    .approach .button { color: var(--navy); background: var(--sky-light); }
+    .approach .button:hover { background: #fff; }
+
+    /* APARICIÓN */
+    .reveal { opacity: 0; transform: translateY(1.2rem); transition: opacity 600ms ease, transform 600ms cubic-bezier(0.2, 0.75, 0.25, 1); }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    @media (max-width: 900px) {
+      .hero .wrap, .purpose .wrap { grid-template-columns: 1fr; }
+      .program-grid { grid-template-columns: 1fr; }
     }
 
-    /* ENFOQUE */
-    .approach { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(22rem, 0.9fr); gap: clamp(4rem, 10vw, 10rem); padding: clamp(6rem, 12vw, 12rem) clamp(1.2rem, 7vw, 8rem); color: var(--navy); background: var(--sky); }
-    .approach h2 { max-width: 11ch; font-size: clamp(3.6rem, 7vw, 7.6rem); }
-    .approach-copy > p:not(.eyebrow) { max-width: 37rem; margin: 2rem 0; }
-    .button-light { color: var(--navy); background: var(--paper); }
-    .button-light:hover { color: white; background: var(--navy); }
-    .roles { display: grid; align-content: center; }
-    .role { display: grid; grid-template-columns: 4rem 1fr; align-items: center; padding: 1.3rem 0; border-bottom: 1px solid rgba(8, 43, 73, 0.25); }
-    .role span { font-size: 0.62rem; letter-spacing: 0.16em; }
-    .role strong { font-family: var(--display); font-size: clamp(2rem, 3.5vw, 3.8rem); font-weight: 800; letter-spacing: -0.02em; }
-
-    /* ANIMACIONES REVEAL */
-    .reveal { opacity: 0; transform: translateY(2rem); transition: opacity 700ms ease, transform 700ms cubic-bezier(0.2, 0.75, 0.25, 1); }
-    .reveal.visible { opacity: 1; transform: translateY(0); }
-
-    /* RESPONSIVE AJUSTADO PARA NOTEBOOKS (1150px) */
-    @media (max-width: 1150px) {
-      
-      
-      .hero { grid-template-columns: 1fr; gap: 5rem; padding-top: 9rem; }
-      .hero-copy { padding-right: 0; }
-      .hero-visual { height: 38rem; }
-      .scroll-cue { display: none; }
-      .purpose, .section-heading, .approach { grid-template-columns: 1fr; }
-      .purpose-body { padding-top: 1rem; }
-      .program-card { grid-template-columns: 3.5rem minmax(15rem, 0.8fr) 1.2fr; }
-    }
-    
-    /* ACÁ ESTÁ EL CAMBIO PARA CELULARES */
-    @media (max-width: 720px) {
-
-      /* En el celular el alto de la ventana cambia cuando aparece y desaparece la
-         barra del navegador: con min-height:100vh la portada quedaba más alta que
-         la pantalla y el contenido de abajo se cortaba. */
-      .hero { min-height: auto; padding-top: 7.5rem; padding-bottom: 4rem; }
-
-      /* Los títulos tenían un mínimo pensado para escritorio (51px): en 390px de
-         ancho entraban tres palabras por renglón y costaba leer. */
-      .purpose h2, .section-heading h2, .approach h2 { font-size: clamp(2rem, 9vw, 2.9rem); line-height: 1.08; }
-      .section, .approach { padding-left: 1.2rem; padding-right: 1.2rem; }
-      .section { padding-top: 3.5rem; padding-bottom: 3.5rem; }
-      .approach { padding-top: 4rem; padding-bottom: 4rem; }
-      .purpose-body p, .section-heading > p { font-size: 1rem; }
-
-      /* Decoración que en pantalla chica solo aparecía cortada contra el borde */
-      .section-number, .hero-orbit, .pulse-line { display: none; }
-      .hero h1 { font-size: clamp(2.5rem, 11vw, 3.5rem); line-height: 1.1; overflow-wrap: break-word; hyphens: auto; }
-      .hero-actions { align-items: flex-start; flex-direction: column; gap: 1.2rem; }
-      .hero-visual { height: auto; min-height: 26rem; margin-top: 2rem; }
-      .court-card { width: 65%; max-width: 250px; box-shadow: 0.5rem 0.5rem 0 rgba(255, 253, 248, 0.34); margin: 0 auto; }
-      .pillar { min-width: 5.5rem; padding: 0.4rem 0.6rem; }
-      .pillar strong { font-size: 1rem; }
-      .pillar-one { left: -1.5rem; top: 15%; }
-      .pillar-two { right: -1.5rem; top: 45%; }
-      .pillar-three { left: 1rem; bottom: 5%; }
-      .hand-note { display: none; }
-      .principles { grid-template-columns: 1fr; margin-top: 4rem; }
-      .principle, .principle + .principle { padding: 1.4rem 0; border-right: 0; border-bottom: 1px solid var(--line); }
-      .section-heading { gap: 1.5rem; margin-bottom: 3rem; }
-      .program-card { grid-template-columns: 2.2rem 1fr; max-width: 100%; overflow: hidden; }
-      .program-index { grid-row: 1 / 3; font-size: 0.65rem; }
-      .program-art { min-height: 14rem; }
-      /* En pantalla chica el dibujo tapaba la bajada: la ponemos sobre una pastilla */
-      .art-caption { left: .9rem; bottom: .9rem; padding: .3rem .7rem; border-radius: 99px;
-                     background: rgba(255, 253, 248, .92); }
-      .program-copy { padding: 1.5rem 1.2rem 2rem; }
-      .program-copy h3 { font-size: 2rem; overflow-wrap: break-word; line-height: 1.1; }
-      .approach { grid-template-columns: 1fr; }
-      .roles { margin-top: 1rem; }
-      .tarjetas-grid { grid-template-columns: 1fr; gap: 1.2rem; margin-top: 2rem; }
-      .tarjeta { padding: 1.6rem 1.2rem; border-radius: 1.1rem; }
-      .tarjeta h3 { font-size: 1.45rem; line-height: 1.15; overflow-wrap: break-word; word-break: break-word; }
-      .tarjeta p { font-size: 0.92rem; overflow-wrap: break-word; word-break: break-word; }
-      .tarjeta .nav-cta { width: 100%; box-sizing: border-box; text-align: center; }
-    }
-    
-    @media (max-width: 720px) {
-      .reveal { transition-duration: 420ms; }
+    @media (max-width: 560px) {
+      .principles { grid-template-columns: 1fr; }
+      .program { grid-template-columns: 4rem 1fr; padding: 1.2rem; gap: 1rem; }
+      .accesos { padding: 1.2rem; }
+      .hero-actions .button { flex: 1 1 100%; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-      .reveal { opacity: 1; transform: none; }
-    }
-
-    /* Accesos integrados al contenido */
-    #comunidad .tarjetas-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: clamp(2rem, 4vw, 4.5rem);
-      margin-top: 3.5rem;
-    }
-    #comunidad .tarjeta,
-    #comunidad .tarjeta:hover {
-      background: transparent;
-      border: 0;
-      border-radius: 0;
-      box-shadow: none;
-      padding: 0;
-      transform: none;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      gap: 1.4rem;
-    }
-    #comunidad .tarjeta h3 {
-      font-size: clamp(1.65rem, 2.3vw, 2rem);
-      line-height: 1.2;
-      font-weight: 700;
-      margin: .9rem 0 1.1rem;
-    }
-    #comunidad .tarjeta .portal-audience {
-      display: block;
-      color: var(--sky-dark);
-      font-size: .75rem;
-      font-weight: 600;
-    }
-    #comunidad .tarjeta .portal-link {
-      display: inline-flex;
-      align-items: center;
-      align-self: flex-start;
-      gap: .75rem;
-      margin-top: auto;
-      min-height: 44px;
-      padding: .25rem 0;
-      color: var(--navy);
-      font-size: .88rem;
-      font-weight: 700;
-      text-decoration: underline !important;
-      text-decoration-thickness: 1px !important;
-      text-underline-offset: 7px;
-    }
-    #comunidad .tarjeta .portal-link:hover { color: var(--sky-dark); }
-    #comunidad .tarjeta a:focus-visible {
-      outline: 2px solid var(--sky-dark);
-      outline-offset: 6px;
-      border-radius: 3px;
-    }
-    @media (max-width: 760px) {
-      #comunidad .tarjetas-grid { grid-template-columns: 1fr; gap: 2.8rem; margin-top: 2.5rem; }
-      #comunidad .tarjeta { gap: .6rem; max-width: 38rem; }
-      #comunidad .tarjeta h3 { margin-top: .6rem; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .button, .program, .acceso { transition: none; }
     }
   </style>
   <!-- TIPOGRAFÍAS MODERNAS Y HUMANAS (OUTFIT + PLUS JAKARTA SANS) -->
@@ -409,185 +210,136 @@
   </header>
   
   <main id="contenido">
-    <!-- SECCIÓN INICIO -->
+    <!-- PORTADA -->
     <section class="hero" id="inicio">
-      <div class="hero-grid" aria-hidden="true"></div>
-      <div class="hero-orbit orbit-one" aria-hidden="true"></div>
-      <div class="hero-orbit orbit-two" aria-hidden="true"></div>
-      <div class="hero-copy reveal">
-        <p class="eyebrow">Unidad de Gestión Integral C.C.B.A.</p>
-        <h1>El entrenamiento que <em>no se ve</em> también se entrena.</h1>
-        <p class="hero-lead">Acompañamos a deportistas, familias y entrenadores para que cada práctica y cada partido sea un espacio de crecimiento y disfrute.</p>
-        <div class="hero-actions">
-          <a class="button button-dark" href="#programas">Conocé los programas</a>
-          <a class="text-link" href="#proposito">Nuestra misión <span aria-hidden="true">&rarr;</span></a>
+      <div class="wrap">
+        <div class="hero-copy reveal">
+          <span class="pill">Unidad de Gestión Integral · C.C.B.A.</span>
+          <h1>El entrenamiento que <em>no se ve</em> también se entrena.</h1>
+          <p class="hero-lead">Acompañamos a deportistas, familias y entrenadores para que cada práctica y cada partido sea un espacio de crecimiento y disfrute.</p>
+          <div class="hero-actions">
+            <a class="button button-dark" href="#programas">Conocé los programas</a>
+            <a class="button button-ghost" href="#proposito">Qué hacemos</a>
+          </div>
+          <ul class="pilares" aria-label="Pilares de la formación">
+            <li>Técnica</li>
+            <li>Mente</li>
+            <li>Valores</li>
+          </ul>
         </div>
+
+        <aside class="accesos reveal" aria-labelledby="accesos-titulo">
+          <span class="pill">Accesos</span>
+          <h2 id="accesos-titulo">Entrá a tu espacio</h2>
+          <p>Cada protagonista del club tiene su lugar.</p>
+          <a class="acceso" href="pages/jugadores.html">
+            <span class="acceso-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.6-4.4 3.2-7 7-7s6.4 2.6 7 7"/></svg></span>
+            <span><strong>Jugadores y jugadoras</strong><small>Gimnasio Mental, check-in del día y guías</small></span>
+            <span class="acceso-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="acceso" href="pages/familias.html">
+            <span class="acceso-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c.5-3.8 2.5-6 5.5-6s5 2.2 5.5 6M13.5 20c.4-2.8 1.6-4.5 3.5-4.5s3.1 1.7 3.5 4.5"/></svg></span>
+            <span><strong>Familias</strong><small>Guía «El Otro Equipo», autodiagnóstico y talleres</small></span>
+            <span class="acceso-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="acceso" href="comunidad/">
+            <span class="acceso-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9"/><path d="M10 19a2 2 0 0 0 4 0"/></svg></span>
+            <span><strong>Avisos y horarios</strong><small>Novedades del club con aviso en el celular</small></span>
+            <span class="acceso-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+          <a class="acceso acceso-muni" href="muni360/">
+            <span class="acceso-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+            <span><strong>Muni360</strong><small>Profes, coordinación y dirección · con tu cuenta de Google</small></span>
+            <span class="acceso-arrow" aria-hidden="true">&rarr;</span>
+          </a>
+        </aside>
       </div>
-      <div class="hero-visual reveal" aria-label="Técnica, mente y valores como pilares de la formación">
-        <div class="court-card">
-          <span class="court-label">Formación integral</span>
-          <svg class="court-lines" viewBox="0 0 520 600" aria-hidden="true">
-            <rect x="24" y="24" width="472" height="552" rx="28" />
-            <path d="M24 300h472M260 24v552" />
-            <circle cx="260" cy="300" r="86" />
-            <path d="M166 24v116h188V24M166 576V460h188v116" />
-            <circle cx="260" cy="300" r="7" class="court-dot" />
-          </svg>
-          <div class="pillar pillar-one"><span>01</span><strong>Técnica</strong></div>
-          <div class="pillar pillar-two"><span>02</span><strong>Mente</strong></div>
-          <div class="pillar pillar-three"><span>03</span><strong>Valores</strong></div>
-        </div>
-      </div>
-      <a class="scroll-cue" href="#proposito" aria-label="Continuar hacia nuestra misión"><span>Deslizá</span><i aria-hidden="true"></i></a>
     </section>
 
     <!-- PROPÓSITO -->
     <section class="purpose section" id="proposito">
-      <div class="section-number" aria-hidden="true">01</div>
-      <div class="purpose-intro reveal">
-        <p class="eyebrow eyebrow-blue">Nuestro propósito</p>
-        <h2>Formar deportistas integrales.</h2>
-      </div>
-      <div class="purpose-body reveal">
-        <p class="purpose-statement">La UGI es un órgano técnico transversal que une <strong>educación, conducta y deporte inclusivo</strong> en la base formativa del Club Ciudad.</p>
-        <p>Acompañamos a deportistas, familias y entrenadores con criterios claros de convivencia, respeto mutuo y disfrute en cada entrenamiento y competencia.</p>
-      </div>
-      <div class="principles" aria-label="Principios de la UGI">
-        <article class="principle reveal"><span>Escuchar</span><p>Entender el contexto antes de actuar.</p></article>
-        <article class="principle reveal"><span>Acompañar</span><p>Dar herramientas para crecer con autonomía.</p></article>
-        <article class="principle reveal"><span>Integrar</span><p>Construir un club en el que todos tengan lugar.</p></article>
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="pill">Nuestro propósito</span>
+          <h2>Formar deportistas integrales.</h2>
+        </div>
+        <div class="purpose-copy reveal">
+          <p class="purpose-statement">La UGI es un órgano técnico transversal que une <strong>educación, conducta y deporte inclusivo</strong> en la base formativa del Club Ciudad.</p>
+          <p>Acompañamos a deportistas, familias y entrenadores con criterios claros de convivencia, respeto mutuo y disfrute en cada entrenamiento y competencia.</p>
+        </div>
+        <div class="principles" aria-label="Principios de la UGI">
+          <article class="principle reveal"><strong>Escuchar</strong><p>Entender el contexto antes de actuar.</p></article>
+          <article class="principle reveal"><strong>Acompañar</strong><p>Dar herramientas para crecer con autonomía.</p></article>
+          <article class="principle reveal"><strong>Integrar</strong><p>Construir un club en el que todos tengan lugar.</p></article>
+        </div>
       </div>
     </section>
 
     <!-- PROGRAMAS -->
-    <section class="programs section" id="programas">
-      <div class="section-heading reveal">
-        <div><p class="eyebrow">Herramientas en cancha</p><h2>Nuestros programas</h2></div>
-        <p>Recursos simples, visuales y concretos para transformar hábitos dentro y fuera del juego.</p>
-      </div>
-      <div class="program-list">
-        <article class="program-card program-traffic reveal">
-          <div class="program-index">01</div>
-          <div class="program-art traffic-art" aria-hidden="true">
-            <div class="traffic-light"><i></i><i></i><i></i></div><span class="art-caption">Observar Regular Actuar</span>
-          </div>
-          <div class="program-copy">
-            <p class="card-kicker">Convivencia</p><h3>Semáforo de la UGI</h3>
-            <p>Una guía visual de convivencia y autorregulación para sostener el estándar Ciudad en cada entrenamiento y partido.</p>
-            
-            <a href="pages/semaforo-ugi.html" class="program-link">Ver más info &rarr;</a>
-            
-          </div>
-        </article>
-        
-        <article class="program-card program-family reveal">
-          <div class="program-index">02</div>
-          <div class="program-art family-art" aria-hidden="true">
-            <svg viewBox="0 0 300 220"><circle cx="76" cy="74" r="28" /><circle cx="205" cy="58" r="35" /><path d="M28 184c3-54 20-80 49-80s47 26 49 80M138 184c4-65 26-96 68-96s64 31 68 96" /><path d="m111 98 30 25 31-34" /></svg>
-            <span class="art-caption">Alentar sin dirigir</span>
-          </div>
-          <div class="program-copy">
-            <p class="card-kicker">Familias</p><h3>El deporte de mis hijos</h3>
-            <p>Claves para ofrecer sostén emocional, disfrutar el proceso y respetar el espacio del entrenador durante la competencia.</p>
-            
-            <a href="pages/deportehijos.html" class="program-link">Ver más info &rarr;</a>
-            
-          </div>
-        </article>
-        
-       <article class="program-card program-mind reveal">
-          <div class="program-index">03</div>
-          <div class="program-art mind-art" aria-hidden="true">
-            <div class="brain"><span></span><span></span><span></span><span></span><span></span></div><div class="pulse-line"></div>
-            <span class="art-caption">Cuerpo + mente</span>
-          </div>
-          <div class="program-copy">
-            <p class="card-kicker">Rendimiento</p><h3>Entrenamiento mental</h3>
-            <p>Ejercicios prácticos para entrenar la concentración, la toma de decisiones, la calma y el manejo de la presión en el juego.</p>
-            
-            <a href="pages/entrenamiento-mental.html" class="program-link">Ver más info &rarr;</a>
-            
-          </div>
-        </article> 
-
-        <article class="program-card program-family reveal">
-          <div class="program-index">04</div>
-          <div class="program-art family-art" aria-hidden="true" style="background: #d4e8d2;">
-            <svg viewBox="0 0 300 220">
-              <circle cx="150" cy="110" r="45" fill="none" stroke="var(--navy)" stroke-width="5"/>
-              <circle cx="95" cy="110" r="30" fill="none" stroke="var(--navy)" stroke-width="5"/>
-              <circle cx="205" cy="110" r="30" fill="none" stroke="var(--navy)" stroke-width="5"/>
-            </svg>
-            <span class="art-caption">Pertenencia</span>
-          </div>
-          <div class="program-copy">
-            <p class="card-kicker">Inclusión</p><h3>Ciudad Integrado</h3>
-            <p>Espacio para chicos y chicas con discapacidad, fomentando el sentido de pertenencia y el desarrollo a través del deporte.</p>
-            
-            <a href="pages/ciudad-integrado.html" class="program-link">Ver más info &rarr;</a>
-            
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- ACCESOS POR PERFIL -->
-    <section class="section" id="comunidad" style="background: var(--paper); border-top: 1px solid var(--line);">
-      <div class="section-heading reveal">
-        <div>
-          <p class="eyebrow eyebrow-blue">Comunidad UGI</p>
-          <h2>Un lugar para cada protagonista</h2>
+    <section class="section" id="programas">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <span class="pill">Herramientas en cancha</span>
+          <h2>Nuestros programas</h2>
+          <p>Recursos simples, visuales y concretos para transformar hábitos dentro y fuera del juego.</p>
         </div>
-        <p>Elegí tu espacio: cada uno tiene lo que necesita para acompañar y potenciar al club.</p>
-      </div>
-      <div class="tarjetas-grid">
-        <article class="tarjeta reveal">
-          <div>
-            <span class="portal-audience">Deportistas</span>
-            <h3>Jugadores y Jugadoras</h3>
-            <p>Concentración, toma de decisiones en cancha, check-in emocional con el Semáforo UGI y guías de desarrollo integral.</p>
-          </div>
-          <a href="pages/jugadores.html" class="portal-link">Ir al portal &rarr;</a>
-        </article>
-        <article class="tarjeta reveal">
-          <div>
-            <span class="portal-audience">Familias y socios</span>
-            <h3>Familias</h3>
-            <p>Pautas para acompañar el crecimiento de los chicos, convivencia en los partidos, talleres y la guía práctica "El Otro Equipo".</p>
-          </div>
-          <a href="pages/familias.html" class="portal-link">Ir al portal &rarr;</a>
-        </article>
-        <article class="tarjeta reveal">
-          <div>
-            <span class="portal-audience">Cuerpo técnico y club</span>
-            <h3>Muni360</h3>
-            <p>Asistencia en cancha, seguimiento y evaluaciones de Deportes, Colonia y COYFD. Ingresás con tu cuenta de Google y cada persona ve sólo lo suyo.</p>
-          </div>
-          <a href="muni360/" class="portal-link">Ingresar a Muni360 &rarr;</a>
-        </article>
-        <article class="tarjeta reveal">
-          <div>
-            <span class="portal-audience">Para todo el club</span>
-            <h3>Avisos y horarios</h3>
-            <p>La cartelera de la comunidad: novedades, cambios de horario y comunicados, con notificaciones en el celular.</p>
-          </div>
-          <a href="comunidad/" class="portal-link">Ver avisos &rarr;</a>
-        </article>
+        <div class="program-grid">
+          <a class="program reveal" href="pages/semaforo-ugi.html">
+            <span class="program-art art-traffic" aria-hidden="true">
+              <svg viewBox="0 0 40 60"><rect x="8" y="2" width="24" height="56" rx="12" fill="#082b49"/><circle cx="20" cy="15" r="6" fill="#e17c6b"/><circle cx="20" cy="30" r="6" fill="#e8c46e"/><circle cx="20" cy="45" r="6" fill="#78aa85"/></svg>
+            </span>
+            <span>
+              <p class="program-kicker">Convivencia</p>
+              <h3>Semáforo de la UGI</h3>
+              <p>Una guía visual de convivencia y autorregulación para sostener el estándar Ciudad en cada entrenamiento y partido.</p>
+              <span class="program-more">Ver más &rarr;</span>
+            </span>
+          </a>
+          <a class="program reveal" href="pages/deportehijos.html">
+            <span class="program-art art-family" aria-hidden="true">
+              <svg viewBox="0 0 300 220" fill="none" stroke="#082b49" stroke-width="12" stroke-linecap="round"><circle cx="76" cy="74" r="28"/><circle cx="205" cy="58" r="35"/><path d="M28 184c3-54 20-80 49-80s47 26 49 80M138 184c4-65 26-96 68-96s64 31 68 96"/></svg>
+            </span>
+            <span>
+              <p class="program-kicker">Familias</p>
+              <h3>El deporte de mis hijos</h3>
+              <p>Claves para ofrecer sostén emocional, disfrutar el proceso y respetar el espacio del entrenador durante la competencia.</p>
+              <span class="program-more">Ver más &rarr;</span>
+            </span>
+          </a>
+          <a class="program reveal" href="pages/entrenamiento-mental.html">
+            <span class="program-art art-mind" aria-hidden="true">
+              <svg viewBox="0 0 60 60" fill="none" stroke="#082b49" stroke-width="3.5" stroke-linecap="round"><path d="M30 10c-9 0-16 6-16 15 0 4 2 7 4 9v10h14v-6h5c3 0 5-2 5-5v-4l4-1-4-7c0-6-5-11-12-11"/><path d="M8 50h44" stroke="#166ea0"/><path d="M8 50l8-8 6 4 8-10 6 6 8-8" stroke="#166ea0"/></svg>
+            </span>
+            <span>
+              <p class="program-kicker">Rendimiento</p>
+              <h3>Entrenamiento mental</h3>
+              <p>Ejercicios prácticos para entrenar la concentración, la toma de decisiones, la calma y el manejo de la presión en el juego.</p>
+              <span class="program-more">Ver más &rarr;</span>
+            </span>
+          </a>
+          <a class="program reveal" href="pages/ciudad-integrado.html">
+            <span class="program-art art-include" aria-hidden="true">
+              <svg viewBox="0 0 300 220" fill="none" stroke="#082b49" stroke-width="12"><circle cx="150" cy="110" r="45"/><circle cx="92" cy="110" r="30"/><circle cx="208" cy="110" r="30"/></svg>
+            </span>
+            <span>
+              <p class="program-kicker">Inclusión</p>
+              <h3>Ciudad Integrado</h3>
+              <p>Espacio para chicos y chicas con discapacidad, fomentando el sentido de pertenencia y el desarrollo a través del deporte.</p>
+              <span class="program-more">Ver más &rarr;</span>
+            </span>
+          </a>
+        </div>
       </div>
     </section>
 
-<section class="approach" id="enfoque">
-      <div class="approach-copy reveal">
-        <p class="eyebrow">Una cultura compartida</p>
-        <h2>El resultado importa.<br /><em>La forma también.</em></h2>
-        <p>Trabajamos con todos los actores del club para que cada gesto, decisión y conversación sea parte de una misma formación.</p>
-        <a class="button button-light" href="mailto:ugiccba@gmail.com">Conversemos</a>
-      </div>
-      <div class="roles" aria-label="Personas que integran la comunidad UGI">
-        <div class="role reveal"><span>01</span><strong>Deportistas</strong></div>
-        <div class="role reveal"><span>02</span><strong>Familias</strong></div>
-        <div class="role reveal"><span>03</span><strong>Formadores</strong></div>
-        <div class="role reveal"><span>04</span><strong>Club</strong></div>
+    <!-- CIERRE -->
+    <section class="approach" id="enfoque">
+      <div class="wrap reveal">
+        <div>
+          <h2>El resultado importa. <em>La forma también.</em></h2>
+          <p>Trabajamos con deportistas, familias, formadores y todo el club para que cada gesto, decisión y conversación sea parte de una misma formación.</p>
+        </div>
+        <a class="button" href="mailto:ugiccba@gmail.com">Conversemos</a>
       </div>
     </section>
   </main>
