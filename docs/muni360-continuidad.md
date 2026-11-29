@@ -28,6 +28,13 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 - **Verificación.** Después de guardar la restricción, se inició sesión con Google desde `https://ugiccba.com.ar/muni360/` con la cuenta institucional y se llegó al panel **Dirección UGI**.
 - **Alerta de GitHub.** La alerta #1 de Secret scanning («Google API Key · Public leak») correspondía a la misma clave pública de Firebase. GitHub la señaló en el archivo fuente, en la copia generada y en la copia histórica de `ensayo360muni/`. Se cerró como **Won't fix** después de verificar el ingreso. El comentario de cierre documenta el uso público previsto y la restricción aplicada. [Alerta #1](https://github.com/ugiccba-prog/ugiccba-site/security/secret-scanning/1).
 
+## Rediseño del sitio público · paso 5: menos cuadros, secciones por color (29/11/2026, [PR #19](https://github.com/ugiccba-prog/ugiccba-site/pull/19))
+
+- **Cabecera (todas las páginas con el menú del sitio):** se quitó el texto «UGI» al lado de los logos; queda sólo «Club Ciudad de Buenos Aires». En celular ya no se oculta: va en dos renglones (`text-wrap: balance`). El estilo está en `assets/styles/ugi-shell.css` (`.site-header .brand-copy small`); el pie conserva «UGI».
+- **Home (`index.html`):** sin bordes ni sombras en las tarjetas. Las secciones se distinguen por un cambio de color suave y continuo: la portada mantiene el degradé de Muni360 (`#f4efe6 → #fbf9f5 → #dceaf7`) y se funde con Propósito, que vira a un celeste muy claro; Programas vuelve al crema; el cierre navy tiene el borde superior redondeado. Los accesos de **Entrá a tu espacio** se separan por un tinte celeste en vez de líneas, con íconos en círculo; Principios, Programas, pilares y el botón «Qué hacemos» van sin borde, con radios algo irregulares.
+
+**Verificación:** capturas a 1440 y 390 px de la home y de Jugadores; `lint:css` sin errores y `test:mental` (15) en verde.
+
 ## Rediseño del sitio público · paso 4: limpieza sin cambio visual (29/11/2026)
 
 - **Sin estilos en línea:** los 138 atributos `style=""` de `familias.html` y de las tres páginas de Jugadores pasaron a clases con nombre (`rutina-card`, `guia-tag`, `quiz-badge`, etc.). Las de Jugadores están al final de `assets/styles/ugi-jugadores.css`; las de Familias, al final de su `<style>`. Las reglas usan la clase existente del elemento o su `id` para no perder especificidad (ej. `.semaforo-btn .sem-btn-sub`). Los `display: none` de `#quiz-alert`, `#quiz-result` y `#ws-confirm` siguen funcionando porque el JavaScript fija `display` explícitamente.
