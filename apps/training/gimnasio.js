@@ -805,9 +805,9 @@
     }
     sesion.ultima = marca;
     $('ranking-bloque').classList.remove('oculta');
-    $('ranking-estado').textContent = '';
-    $('ranking-lista').innerHTML = '';
+    $('btn-anotarme').disabled = false;
     mostrar('pantalla-resultado');
+    verTabla(marca);
   }
 
   function mostrarFinRutina() {
@@ -815,8 +815,12 @@
     $('rutina-marcas').innerHTML = sesion.marcas.map(tarjetaMarca).join('');
     $('encuesta').classList.remove('oculta');
     $('encuesta-gracias').textContent = '';
+    $('rt-aviso').textContent = '';
+    $('btn-rt-anotar').disabled = false;
     sesion.ultima = sesion.marcas[0];
     mostrar('pantalla-rutina');
+    modoTablaRutina = RUTINA[0].modo;
+    pintarTablaRutina();
   }
 
   function empezarSuelto(modo, nivel, desafio) {
@@ -884,36 +888,69 @@
     });
   }
 
-  function verTabla(marca) {
-    const estado = $('ranking-estado'), lista = $('ranking-lista'), def = MODOS[marca.modo];
+  /* Pinta el top 10 de un modo y nivel en una lista (resultado, fin de rutina o inicio). */
+  function pintarTop(modo, nivel, estado, lista) {
+    const def = MODOS[modo];
     estado.textContent = 'Cargando la tabla…'; lista.innerHTML = '';
-    pedirTop(codigoJuego(marca.modo, marca.nivel)).then(datos => {
+    return pedirTop(codigoJuego(modo, nivel)).then(datos => {
       const top = (datos && Array.isArray(datos.top)) ? datos.top : [];
-      if (!top.length) { estado.textContent = 'Todavía no hay marcas en esta tabla. ¡Podés ser el primero!'; return; }
-      estado.textContent = def.titulo + ' · ' + NIVELES[marca.nivel].nombre;
-      lista.innerHTML = top.map(f => '<li><b>' + esc(f.puesto) + '.</b> ' + esc(f.jugador) + ' <small>' + esc(f.deporte || '') + '</small> <span>' + esc(textoValor(marca.modo, Number(f.puntos))) + '</span></li>').join('');
+      if (!top.length) { estado.textContent = def.titulo + ' · ' + NIVELES[nivel].nombre + ': todavía no hay marcas. ¡Podés ser el primero!'; return; }
+      estado.textContent = def.titulo + ' · ' + NIVELES[nivel].nombre;
+      lista.innerHTML = top.map(f => '<li><b>' + esc(f.puesto) + '.</b> ' + esc(f.jugador) + ' <small>' + esc(f.deporte || '') + '</small> <span>' + esc(textoValor(modo, Number(f.puntos))) + '</span></li>').join('');
     }).catch(() => { estado.textContent = 'No se pudo cargar la tabla ahora. Probá más tarde.'; });
   }
 
-  function anotarseEnTabla(marca) {
-    const nombre = root.UGI ? UGI.normalizarNombre($('ranking-nombre').value) : '';
-    const deporte = $('ranking-deporte').value.trim().slice(0, 60);
-    const aviso = $('ranking-estado');
-    if (nombre.length < 3 || !deporte) { aviso.textContent = 'Poné tu nombre y tu deporte para entrar a la tabla.'; return; }
-    if (!$('ranking-acepto').checked) { aviso.textContent = 'Marcá que aceptás que tu nombre aparezca abreviado (por ejemplo «Juan M.»).'; return; }
-    if (!root.UGI || !Number.isFinite(marca.valor)) { aviso.textContent = 'Esta marca no se puede enviar.'; return; }
+  function verTabla(marca) { return pintarTop(marca.modo, marca.nivel, $('ranking-estado'), $('ranking-lista')); }
+
+  /* Anota una o varias marcas con el mismo nombre. Devuelve true si se enviaron. */
+  function anotarMarcas(marcas, campos, aviso) {
+    const nombre = root.UGI ? UGI.normalizarNombre($(campos.nombre).value) : '';
+    const deporte = $(campos.deporte).value.trim().slice(0, 60);
+    if (nombre.length < 3 || !deporte) { aviso.textContent = 'Poné tu nombre y tu deporte para entrar a la tabla.'; return null; }
+    if (!$(campos.acepto).checked) { aviso.textContent = 'Marcá que aceptás que tu nombre aparezca abreviado (por ejemplo «Juan M.»).'; return null; }
+    const validas = marcas.filter(m => Number.isFinite(m.valor));
+    if (!root.UGI || !validas.length) { aviso.textContent = 'Estas marcas no se pueden enviar.'; return null; }
     UGI.setPerfil(nombre, deporte);
-    const r = marca.r;
-    UGI.enviarResultado({
-      jugador: nombre, deporte, juego: codigoJuego(marca.modo, marca.nivel), version: 'gimnasio-2',
-      puntos: Math.round(marca.valor),
-      aciertos: Number.isFinite(r.aciertos) ? r.aciertos : (r.centroOk || 0),
-      total: r.respondidos || r.rondas || r.blancos || 0
-    }).then(res => {
-      aviso.textContent = res.ok ? 'Listo: tu marca quedó anotada.' : res.guardado ? 'Sin conexión: tu marca quedó guardada y se envía sola cuando vuelvas a tener internet.' : 'No se pudo guardar la marca.';
-      $('btn-anotarme').disabled = true;
-      if (res.ok) verTabla(marca);
+    aviso.textContent = 'Anotando…';
+    return Promise.all(validas.map(m => {
+      const r = m.r;
+      return UGI.enviarResultado({
+        jugador: nombre, deporte, juego: codigoJuego(m.modo, m.nivel), version: 'gimnasio-2',
+        puntos: Math.round(m.valor),
+        aciertos: Number.isFinite(r.aciertos) ? r.aciertos : (r.centroOk || 0),
+        total: r.respondidos || r.rondas || r.blancos || 0
+      });
+    })).then(res => {
+      const ok = res.every(x => x.ok), guardado = res.every(x => x.ok || x.guardado);
+      aviso.textContent = ok ? (validas.length > 1 ? 'Listo: tus ' + validas.length + ' marcas quedaron anotadas.' : 'Listo: tu marca quedó anotada.')
+        : guardado ? 'Sin conexión: quedó guardado en el celular y se envía solo cuando vuelvas a tener internet.' : 'No se pudo guardar.';
+      return ok;
     });
+  }
+
+  function anotarseEnTabla(marca) {
+    const envio = anotarMarcas([marca], { nombre: 'ranking-nombre', deporte: 'ranking-deporte', acepto: 'ranking-acepto' }, $('ranking-estado'));
+    if (!envio) return;
+    $('btn-anotarme').disabled = true;
+    envio.then(ok => { if (ok) setTimeout(() => verTabla(marca), 1500); });
+  }
+
+  /* Tabla al final de la rutina: una pestaña por bloque, siempre en Calentamiento. */
+  let modoTablaRutina = RUTINA[0].modo;
+  function pintarTablaRutina() {
+    doc.querySelectorAll('[data-rt-modo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rtModo === modoTablaRutina)));
+    return pintarTop(modoTablaRutina, 'calentamiento', $('rt-estado'), $('rt-lista'));
+  }
+  function anotarRutina() {
+    const envio = anotarMarcas(sesion.marcas, { nombre: 'rt-nombre', deporte: 'rt-deporte', acepto: 'rt-acepto' }, $('rt-aviso'));
+    if (!envio) return;
+    $('btn-rt-anotar').disabled = true;
+    envio.then(ok => { if (ok) setTimeout(pintarTablaRutina, 1500); });
+  }
+
+  /* Tablas desde el inicio: elegís juego y nivel. */
+  function pintarTablaInicio() {
+    return pintarTop($('tabla-modo').value, $('tabla-nivel').value, $('tabla-estado'), $('tabla-lista'));
   }
 
   /* ---------------- Pregunta anónima del final de la rutina ---------------- */
@@ -991,9 +1028,16 @@
     $('btn-encuesta-si').addEventListener('click', () => responderEncuesta(true));
     $('btn-encuesta-no').addEventListener('click', () => responderEncuesta(false));
     $('btn-ver-tabla').addEventListener('click', () => verTabla(sesion.ultima));
+    $('btn-rt-anotar').addEventListener('click', anotarRutina);
+    doc.querySelectorAll('[data-rt-modo]').forEach(b => b.addEventListener('click', () => { modoTablaRutina = b.dataset.rtModo; pintarTablaRutina(); }));
+    $('tabla-modo').innerHTML = Object.keys(MODOS).map(m => '<option value="' + m + '">' + esc(MODOS[m].titulo) + '</option>').join('');
+    $('tabla-nivel').innerHTML = Object.keys(NIVELES).map(n => '<option value="' + n + '">' + NIVELES[n].nombre + '</option>').join('');
+    $('tabla-modo').addEventListener('change', pintarTablaInicio);
+    $('tabla-nivel').addEventListener('change', pintarTablaInicio);
+    $('tablas-inicio').addEventListener('toggle', () => { if ($('tablas-inicio').open) pintarTablaInicio(); });
     $('btn-anotarme').addEventListener('click', () => anotarseEnTabla(sesion.ultima));
     ['sonido', 'vibracion', 'simbolos'].forEach(k => $('aj-' + k).addEventListener('change', e => { almacen.ajustes[k] = e.target.checked; guardarAlmacen(); }));
-    if (root.UGI) { const pf = UGI.getPerfil(); $('ranking-nombre').value = pf.nombre || ''; $('ranking-deporte').value = pf.deporte || ''; }
+    if (root.UGI) { const pf = UGI.getPerfil(); ['ranking', 'rt'].forEach(p => { $(p + '-nombre').value = pf.nombre || ''; $(p + '-deporte').value = pf.deporte || ''; }); }
 
     const desafio = leerDesafio(root.location.search);
     if (desafio) {

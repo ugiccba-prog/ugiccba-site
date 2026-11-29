@@ -151,6 +151,9 @@
   .ranking-lista li{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid #1d3b5c}
   .ranking-lista span{margin-left:auto;font-weight:800;color:var(--celeste)}
   .ranking-lista small{color:var(--gris)}
+  .btn-tabla{min-height:44px;border-radius:12px;border:1px solid #2c4a6b;background:var(--noche-3);color:var(--blanco);font-weight:700;font-size:.85rem;cursor:pointer}
+  .btn-tabla[aria-pressed="true"]{background:var(--celeste);color:var(--noche);border-color:var(--celeste)}
+  .selector{min-height:48px;border-radius:12px;border:1px solid #2c4a6b;background:var(--noche-3);color:var(--blanco);padding:10px 12px;font:inherit}
   details summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
   .nota{font-size:.8rem;color:var(--gris);line-height:1.4}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
@@ -189,6 +192,15 @@
   <h2 style="margin-top:26px">Jugá por separado</h2>
   <p class="bajada" style="margin-bottom:0">Elegí el nivel: Calentamiento, Partido o Presión. Cada nivel guarda su propio récord.</p>
   <div id="lista-juegos"></div>
+
+  <details class="tarjeta" id="tablas-inicio">
+    <summary>Tablas de posiciones</summary>
+    <div class="campo"><label for="tabla-modo">Juego</label><select id="tabla-modo" class="selector"></select></div>
+    <div class="campo"><label for="tabla-nivel">Nivel</label><select id="tabla-nivel" class="selector"></select></div>
+    <p class="nota" id="tabla-estado" aria-live="polite"></p>
+    <ol class="ranking-lista" id="tabla-lista"></ol>
+    <p class="nota">Las tablas de Reacción con cámara, Stroop y Visión clásicos siguen en el <a href="../../pages/jugadores-juegos.html#ranking">Portal de Jugadores</a>.</p>
+  </details>
 
   <details class="tarjeta">
     <summary>Ajustes</summary>
@@ -250,9 +262,11 @@
     <button type="button" class="btn btn-secundario btn-chico" id="btn-resultado-inicio">Volver al inicio</button>
   </div>
 
-  <details class="tarjeta" id="ranking-bloque">
-    <summary>Tabla de posiciones (opcional)</summary>
-    <p class="nota">Si querés aparecer, poné tu nombre y deporte. En la tabla pública se ve abreviado, por ejemplo «Juan M.». Si no lo completás, tu marca queda sólo en este celular.</p>
+  <details class="tarjeta" id="ranking-bloque" open>
+    <summary>Tabla de posiciones</summary>
+    <p class="nota" id="ranking-estado" aria-live="polite"></p>
+    <ol class="ranking-lista" id="ranking-lista"></ol>
+    <p class="nota" style="margin-top:14px"><b>¿Querés aparecer?</b> Es opcional: poné tu nombre y deporte. En la tabla se ve abreviado, por ejemplo «Juan M.». Si no lo completás, tu marca queda sólo en este celular.</p>
     <div class="campo"><label for="ranking-nombre">Nombre y apellido</label><input type="text" id="ranking-nombre" autocomplete="name" maxlength="60"></div>
     <div class="campo"><label for="ranking-deporte">Deporte</label><input type="text" id="ranking-deporte" autocomplete="off" maxlength="60" placeholder="Hockey, Básquet…"></div>
     <label class="acepto"><input type="checkbox" id="ranking-acepto"> Acepto que mi nombre abreviado y mi marca aparezcan en la tabla del club.</label>
@@ -260,8 +274,6 @@
       <button type="button" class="btn btn-chico" id="btn-anotarme">Anotar mi marca</button>
       <button type="button" class="btn btn-secundario btn-chico" id="btn-ver-tabla">Ver la tabla</button>
     </div>
-    <p class="nota" id="ranking-estado" aria-live="polite"></p>
-    <ol class="ranking-lista" id="ranking-lista"></ol>
   </details>
 </main>
 
@@ -279,6 +291,25 @@
     <p class="nota">Es anónima: sólo se guarda la respuesta, sin tu nombre.</p>
   </section>
   <p class="nota" id="encuesta-gracias" aria-live="polite"></p>
+  <section class="tarjeta" aria-labelledby="rt-titulo">
+    <h2 id="rt-titulo" style="font-size:1.1rem">Tabla de posiciones · Calentamiento</h2>
+    <div class="niveles" role="group" aria-label="Elegí la tabla" style="margin:10px 0">
+      <button type="button" class="btn-tabla" data-rt-modo="reaccion" aria-pressed="true">Reacción</button>
+      <button type="button" class="btn-tabla" data-rt-modo="stroop-sprint" aria-pressed="false">Stroop</button>
+      <button type="button" class="btn-tabla" data-rt-modo="vision-periferica" aria-pressed="false">Visión</button>
+    </div>
+    <p class="nota" id="rt-estado" aria-live="polite"></p>
+    <ol class="ranking-lista" id="rt-lista"></ol>
+    <details style="margin-top:12px">
+      <summary>Anotar mis 3 marcas (opcional)</summary>
+      <p class="nota">En la tabla se ve abreviado, por ejemplo «Juan M.». Si no lo completás, tus marcas quedan sólo en este celular.</p>
+      <div class="campo"><label for="rt-nombre">Nombre y apellido</label><input type="text" id="rt-nombre" autocomplete="name" maxlength="60"></div>
+      <div class="campo"><label for="rt-deporte">Deporte</label><input type="text" id="rt-deporte" autocomplete="off" maxlength="60" placeholder="Hockey, Básquet…"></div>
+      <label class="acepto"><input type="checkbox" id="rt-acepto"> Acepto que mi nombre abreviado y mis marcas aparezcan en las tablas del club.</label>
+      <button type="button" class="btn btn-chico" id="btn-rt-anotar">Anotar mis marcas</button>
+      <p class="nota" id="rt-aviso" aria-live="polite"></p>
+    </details>
+  </section>
   <div class="fila-btns">
     <button type="button" class="btn" id="btn-rutina-otra" data-foco>Otra vuelta</button>
     <button type="button" class="btn btn-secundario" id="btn-rutina-compartir">Compartir desafío</button>
