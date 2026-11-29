@@ -404,6 +404,39 @@
       .btn-main { width: 100%; box-sizing: border-box; text-align: center; }
       .contact-banner { padding: 2.5rem 1.2rem; margin-top: 3.5rem; border-radius: 1.1rem; }
     }
+
+    /* Antes en atributos style="" */
+    .guia-size { opacity: 0.8; font-size: 0.75rem; }
+    .fam-chapters-link { color: var(--navy); font-weight: 700; font-size: 0.85rem; text-decoration: none; padding: 0.5rem 0.8rem; }
+    .fam-guia-note { font-size: 0.8rem; color: var(--muted); margin-top: 1rem; }
+    .fam-download-row { text-align: center; margin-top: 2.5rem; }
+    .fam-quiz-actions { text-align: center; margin-top: 2.8rem; }
+    #quiz-alert { color: #c62828; font-size: 0.92rem; margin-top: 1rem; display: none; font-weight: 700; font-family: var(--sans); }
+    #quiz-icon { display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; background: rgba(255,255,255,0.18); color: white; padding: 0.4rem 1rem; border-radius: 999px; margin-bottom: 1rem; }
+    #quiz-title { font-family: var(--display); font-size: clamp(2rem, 3.8vw, 2.6rem); margin: 0 0 0.8rem; }
+    #quiz-desc { max-width: 680px; margin: 0 auto 1.5rem; font-size: 1.05rem; line-height: 1.6; opacity: 0.95; }
+    #quiz-capitulos { background: rgba(255,255,255,0.12); border-radius: 12px; padding: 1.1rem 1.6rem; max-width: 620px; margin: 0 auto 2rem; font-size: 0.95rem; }
+    .quiz-result-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+    .btn-main.quiz-btn-pdf { background: white; color: var(--navy); border: none; }
+    #btn-reiniciar-quiz { background: transparent; border: 1.5px solid white; color: white; cursor: pointer; }
+    .otros-section { margin-top: 5rem; }
+    .otros-title { font-family: var(--display); font-size: clamp(2rem, 3.5vw, 2.8rem); color: var(--navy); text-align: center; margin-bottom: 0.5rem; }
+    .otros-lead { text-align: center; color: var(--muted); max-width: 600px; margin: 0 auto 3rem; }
+    .app-visual.visual-deportehijos { background: linear-gradient(135deg, #e9f4fa 0%, #d4eaf5 100%); }
+    .visual-center { text-align: center; }
+    .deportehijos-art { width: 200px; max-width: 100%; stroke: var(--navy); fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3.5; }
+    .deportehijos-caption { margin: 0.8rem 0 0; font-size: 0.8rem; font-weight: 700; color: var(--navy); text-transform: uppercase; }
+    .app-visual.visual-semaforo { background: #082b49; }
+    .semaforo-stack { display: flex; flex-direction: column; gap: 14px; align-items: center; background: rgba(255,255,255,0.06); padding: 20px 24px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15); }
+    .semaforo-dot-rojo { width: 42px; height: 42px; border-radius: 50%; background: #e17c6b; box-shadow: 0 0 16px rgba(225,124,107,0.6); }
+    .semaforo-dot-amarillo { width: 42px; height: 42px; border-radius: 50%; background: #e8c46e; box-shadow: 0 0 16px rgba(232,196,110,0.6); }
+    .semaforo-dot-verde { width: 42px; height: 42px; border-radius: 50%; background: #78aa85; box-shadow: 0 0 16px rgba(120,170,133,0.6); }
+    .app-visual.visual-integrado { background: linear-gradient(135deg, #082b49 0%, #143d5b 100%); }
+    .integrado-cover { text-align: center; color: white; padding: 1.5rem; }
+    .integrado-tag { display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sky); background: rgba(89,189,233,0.18); padding: 0.4rem 0.9rem; border-radius: 999px; margin-bottom: 0.8rem; }
+    .integrado-title { font-family: var(--display); font-size: 1.6rem; }
+    .ws-actions { margin-top: 2.2rem; }
+    #ws-confirm { display: none; background: #e8f5e9; border: 1px solid #78aa85; color: #1b5e20; border-radius: 12px; padding: 1.2rem; margin-top: 1.5rem; font-weight: 600; }
   </style>
   <!-- TIPOGRAFÍAS MODERNAS Y HUMANAS (OUTFIT + PLUS JAKARTA SANS) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -484,9 +517,9 @@
             <div class="guide-actions">
               <a href="../assets/docs/El-Otro-Equipo-Guia-Familias-UGI.pdf" download="El-Otro-Equipo-Guia-Familias-UGI.pdf" class="btn-download-pdf">
                 <span>Descargar Guía Oficial en PDF</span>
-                <small style="opacity: 0.8; font-size: 0.75rem;">(4.5 MB)</small>
+                <small class="guia-size">(4.5 MB)</small>
               </a>
-              <a href="#capitulos-detalle" style="color: var(--navy); font-weight: 700; font-size: 0.85rem; text-decoration: none; padding: 0.5rem 0.8rem;">
+              <a href="#capitulos-detalle" class="fam-chapters-link">
                 Ver los 10 capítulos &darr;
               </a>
             </div>
@@ -497,7 +530,7 @@
             <div class="guide-preview-quote">
               "El deporte de tu hijo o hija no se juega solo en la cancha. Se juega también en cómo lo recibís cuando pierde, en lo que decís en el auto de vuelta y en lo que ve que hacés vos cuando las cosas no salen como esperabas."
             </div>
-            <div style="font-size: 0.8rem; color: var(--muted); margin-top: 1rem;">
+            <div class="fam-guia-note">
               Incluye autodiagnóstico inicial y paquete de plantillas para imprimir.
             </div>
           </div>
@@ -597,7 +630,7 @@
 
         </div>
 
-        <div style="text-align: center; margin-top: 2.5rem;">
+        <div class="fam-download-row">
           <a href="../assets/docs/El-Otro-Equipo-Guia-Familias-UGI.pdf" download class="btn-download-pdf">
             Descargar la Guía Completa en PDF
           </a>
@@ -736,32 +769,32 @@
             </div>
           </div>
 
-          <div style="text-align: center; margin-top: 2.8rem;">
+          <div class="fam-quiz-actions">
             <button type="button" id="btn-calcular-quiz" class="btn-calc-quiz">
               CALCULAR MI DEVOLUCIÓN FORMATIVA
             </button>
-            <p id="quiz-alert" style="color: #c62828; font-size: 0.92rem; margin-top: 1rem; display: none; font-weight: 700; font-family: var(--sans);">
+            <p id="quiz-alert">
               Por favor respondé las 5 preguntas antes de calcular tu diagnóstico.
             </p>
           </div>
 
           <!-- RESULTADO DEL TEST -->
           <div class="quiz-result-box" id="quiz-result">
-            <span id="quiz-icon" style="display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; background: rgba(255,255,255,0.18); color: white; padding: 0.4rem 1rem; border-radius: 999px; margin-bottom: 1rem;">DEVOLUCIÓN FORMATIVA</span>
-            <h3 style="font-family: var(--display); font-size: clamp(2rem, 3.8vw, 2.6rem); margin: 0 0 0.8rem;" id="quiz-title">
+            <span id="quiz-icon">DEVOLUCIÓN FORMATIVA</span>
+            <h3 id="quiz-title">
               Perfil: Acompañante Base Segura
             </h3>
-            <p style="max-width: 680px; margin: 0 auto 1.5rem; font-size: 1.05rem; line-height: 1.6; opacity: 0.95;" id="quiz-desc">
+            <p id="quiz-desc">
               Descripción personalizada...
             </p>
-            <div style="background: rgba(255,255,255,0.12); border-radius: 12px; padding: 1.1rem 1.6rem; max-width: 620px; margin: 0 auto 2rem; font-size: 0.95rem;" id="quiz-capitulos">
+            <div id="quiz-capitulos">
               <strong>Capítulo clave:</strong> Capítulo 4 &middot; La química del auto de vuelta.
             </div>
-            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
-              <a href="../assets/docs/El-Otro-Equipo-Guia-Familias-UGI.pdf" download class="btn-main" style="background: white; color: var(--navy); border: none;">
+            <div class="quiz-result-actions">
+              <a href="../assets/docs/El-Otro-Equipo-Guia-Familias-UGI.pdf" download class="btn-main quiz-btn-pdf">
                 Descargar Guía en PDF
               </a>
-              <button type="button" id="btn-reiniciar-quiz" class="btn-main" style="background: transparent; border: 1.5px solid white; color: white; cursor: pointer;">
+              <button type="button" id="btn-reiniciar-quiz" class="btn-main">
                 Volver a responder
               </button>
             </div>
@@ -895,9 +928,9 @@
       <!-- ========================================================
            MÓDULOS DE PROGRAMAS COMPLEMENTARIOS
            ======================================================== -->
-      <div style="margin-top: 5rem;">
-        <h2 style="font-family: var(--display); font-size: clamp(2rem, 3.5vw, 2.8rem); color: var(--navy); text-align: center; margin-bottom: 0.5rem;">Otros Espacios y Recursos</h2>
-        <p style="text-align: center; color: var(--muted); max-width: 600px; margin: 0 auto 3rem;">Programas y herramientas transversales de la UGI para deportistas y familias.</p>
+      <div class="otros-section">
+        <h2 class="otros-title">Otros Espacios y Recursos</h2>
+        <p class="otros-lead">Programas y herramientas transversales de la UGI para deportistas y familias.</p>
 
         <!-- MÓDULO: EL DEPORTE DE MIS HIJOS (SUBPÁGINA) -->
         <article class="app-card">
@@ -911,15 +944,15 @@
               <a href="deportehijos.html" class="btn-main btn-navy">LEER GUÍA ONLINE</a>
             </div>
           </div>
-          <div class="app-visual" style="background: linear-gradient(135deg, #e9f4fa 0%, #d4eaf5 100%);">
-            <div style="text-align: center;">
-              <svg viewBox="0 0 300 220" style="width: 200px; max-width: 100%; stroke: var(--navy); fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3.5;">
+          <div class="app-visual visual-deportehijos">
+            <div class="visual-center">
+              <svg viewBox="0 0 300 220" class="deportehijos-art">
                 <circle cx="76" cy="74" r="28" fill="var(--sky-light)" />
                 <circle cx="205" cy="58" r="35" fill="var(--sky)" />
                 <path d="M28 184c3-54 20-80 49-80s47 26 49 80M138 184c4-65 26-96 68-96s64 31 68 96" />
                 <path d="m111 98 30 25 31-34" stroke="var(--sky-dark)" stroke-width="4" />
               </svg>
-              <p style="margin: 0.8rem 0 0; font-size: 0.8rem; font-weight: 700; color: var(--navy); text-transform: uppercase;">Alentar sin dirigir</p>
+              <p class="deportehijos-caption">Alentar sin dirigir</p>
             </div>
           </div>
         </article>
@@ -936,11 +969,11 @@
               <a href="semaforo-ugi.html" class="btn-main btn-navy">CONOCER EL SEMÁFORO</a>
             </div>
           </div>
-          <div class="app-visual" style="background: #082b49;">
-            <div style="display: flex; flex-direction: column; gap: 14px; align-items: center; background: rgba(255,255,255,0.06); padding: 20px 24px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15);">
-              <div style="width: 42px; height: 42px; border-radius: 50%; background: #e17c6b; box-shadow: 0 0 16px rgba(225,124,107,0.6);"></div>
-              <div style="width: 42px; height: 42px; border-radius: 50%; background: #e8c46e; box-shadow: 0 0 16px rgba(232,196,110,0.6);"></div>
-              <div style="width: 42px; height: 42px; border-radius: 50%; background: #78aa85; box-shadow: 0 0 16px rgba(120,170,133,0.6);"></div>
+          <div class="app-visual visual-semaforo">
+            <div class="semaforo-stack">
+              <div class="semaforo-dot-rojo"></div>
+              <div class="semaforo-dot-amarillo"></div>
+              <div class="semaforo-dot-verde"></div>
             </div>
           </div>
         </article>
@@ -957,10 +990,10 @@
               <a href="ciudad-integrado.html" class="btn-main btn-navy">VER DETALLES</a>
             </div>
           </div>
-          <div class="app-visual" style="background: linear-gradient(135deg, #082b49 0%, #143d5b 100%);">
-            <div style="text-align: center; color: white; padding: 1.5rem;">
-              <span style="display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sky); background: rgba(89,189,233,0.18); padding: 0.4rem 0.9rem; border-radius: 999px; margin-bottom: 0.8rem;">Espacio Inclusivo</span>
-              <div style="font-family: var(--display); font-size: 1.6rem;">Inclusión &amp; Pertenencia</div>
+          <div class="app-visual visual-integrado">
+            <div class="integrado-cover">
+              <span class="integrado-tag">Espacio Inclusivo</span>
+              <div class="integrado-title">Inclusión &amp; Pertenencia</div>
             </div>
           </div>
         </article>
@@ -1021,13 +1054,13 @@
             </div>
           </div>
 
-          <div style="margin-top: 2.2rem;">
+          <div class="ws-actions">
             <button type="submit" class="btn-workshop-submit">
               ENVIAR PREINSCRIPCIÓN / CONSULTA
             </button>
           </div>
 
-          <div id="ws-confirm" style="display: none; background: #e8f5e9; border: 1px solid #78aa85; color: #1b5e20; border-radius: 12px; padding: 1.2rem; margin-top: 1.5rem; font-weight: 600;">
+          <div id="ws-confirm">
             ¡Muchas gracias! Abrimos tu gestor de correo con el mensaje listo para enviar al equipo UGI.
           </div>
         </form>

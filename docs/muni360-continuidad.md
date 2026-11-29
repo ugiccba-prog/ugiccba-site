@@ -14,7 +14,15 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 - El 28/11/2026 se retiraron las ramas ya integradas `ccr-0edf6895-mvm9o6`, `claude/adoring-shannon-dgtsdg` y `docs/muni360-validacion-permisos-20261128`. Antes se habían retirado 14 ramas remotas integradas. Se conservaron `feature/estadisticas-competencia`, vista previa con trabajo propio, y `style-fix-and-linting-666540683759662844`, propuesta cerrada sin integrar con cambios propios. La base para tareas nuevas es `main`.
 - Se comprobó HTTP 200 en la portada, Deportes, Colonia, COYFD, administración, Competencia, Cuestionarios y Comunidad. La antigua ruta `/ensayo360muni/` devuelve HTTP 404. La copia en Firebase Hosting y las vistas previas de Portada Comunidad y Estadísticas de Competencia devuelven HTTP 404 sin redirección. Las rutas reservadas de Firebase Authentication siguen disponibles.
 
-## Rediseño del sitio público · paso 3: home con el estilo de Muni360 (29/11/2026, propuesta sin integrar)
+## Rediseño del sitio público · paso 4: limpieza sin cambio visual (29/11/2026)
+
+- **Sin estilos en línea:** los 138 atributos `style=""` de `familias.html` y de las tres páginas de Jugadores pasaron a clases con nombre (`rutina-card`, `guia-tag`, `quiz-badge`, etc.). Las de Jugadores están al final de `assets/styles/ugi-jugadores.css`; las de Familias, al final de su `<style>`. Las reglas usan la clase existente del elemento o su `id` para no perder especificidad (ej. `.semaforo-btn .sem-btn-sub`). Los `display: none` de `#quiz-alert`, `#quiz-result` y `#ws-confirm` siguen funcionando porque el JavaScript fija `display` explícitamente.
+- **Juegos y Zona de Calma:** se mantienen como pantallas de enfoque sin el menú del sitio (meterlo molestaría al jugar). Se unificó la salida a «← Portal de Jugadores» en `ansiedad/` y `apps/training/` y se corrigió el pie de la Zona de Calma, que decía «Programa Ciudad Integrado».
+- **Comunidad:** no se tocó. Es una app de Muni360 que el build copia a `muni360/comunidad/`; su logo ya vuelve a la portada.
+
+**Verificación:** capturas completas antes/después de 6 páginas a 1280 y 390 px: 0 píxeles distintos en 9 de 12 y entre 1 y 33 píxeles de suavizado de fuentes en las otras 3 (revisadas a ojo). `lint:css`, `lint:js`, `test:mental` (15), `test:muni360` (220), `check:muni360-public` y `check:mental:ui` sin errores; 0 links rotos.
+
+## Rediseño del sitio público · paso 3: home con el estilo de Muni360 (29/11/2026, integrado en `dedf81f`, PR #12)
 
 **Qué:** `index.html` adopta los tokens de Muni360 (crema `#f4efe6`, superficie blanca, bordes `#e4ddd0`, radio 20px, acento `#166ea0`, sombra suave) y su portada de ingreso: fondo crema con degradé, título con una palabra en acento y una tarjeta blanca a la derecha. Esa tarjeta, **Entrá a tu espacio**, reúne los 4 accesos (Jugadores, Familias, Avisos, Muni360), así que se quita la sección aparte de accesos. Los programas pasan de bloques navy a pantalla completa a una grilla 2×2 de tarjetas; los pilares Técnica/Mente/Valores quedan como etiquetas; el cierre «El resultado importa» es una franja navy más baja sin la lista de roles, que repetía los accesos. Mismos textos y links (el PR #11 se integró en `35f1c11`).
 
