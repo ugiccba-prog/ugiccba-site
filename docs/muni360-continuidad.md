@@ -1,4 +1,4 @@
-# Muni360 · Continuidad vigente al 28/11/2026
+# Muni360 · Continuidad vigente al 29/11/2026
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
@@ -13,6 +13,13 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 - El [PR #3](https://github.com/ugiccba-prog/ugiccba-site/pull/3) fue integrado en `ec9c2772` y el [PR #4](https://github.com/ugiccba-prog/ugiccba-site/pull/4) (revisión integral) en `a058bf5`. El 28/11/2026 se integraron el [PR #7](https://github.com/ugiccba-prog/ugiccba-site/pull/7) (validación de asignaciones en producción, `be238ac`) y el [PR #8](https://github.com/ugiccba-prog/ugiccba-site/pull/8) (unificación de portales, `7b72aee`).
 - El 28/11/2026 se retiraron las ramas ya integradas `ccr-0edf6895-mvm9o6`, `claude/adoring-shannon-dgtsdg` y `docs/muni360-validacion-permisos-20261128`. Antes se habían retirado 14 ramas remotas integradas. Se conservaron `feature/estadisticas-competencia`, vista previa con trabajo propio, y `style-fix-and-linting-666540683759662844`, propuesta cerrada sin integrar con cambios propios. La base para tareas nuevas es `main`.
 - Se comprobó HTTP 200 en la portada, Deportes, Colonia, COYFD, administración, Competencia, Cuestionarios y Comunidad. La antigua ruta `/ensayo360muni/` devuelve HTTP 404. La copia en Firebase Hosting y las vistas previas de Portada Comunidad y Estadísticas de Competencia devuelven HTTP 404 sin redirección. Las rutas reservadas de Firebase Authentication siguen disponibles.
+
+## Seguridad del acceso con Google (29/11/2026)
+
+- **Credencial.** La `apiKey` de `assets/scripts/muni360-config.js` y su copia generada `muni360/assets/scripts/muni360-config.js` corresponde a **Browser key (auto created by Firebase)** del proyecto `muni360-ugi-ensayo`. Ese proyecto gestiona el ingreso a producción. La clave identifica el proyecto para Firebase Authentication. El acceso a datos depende del token autenticado y de los permisos aplicados en Supabase.
+- **Cambio aplicado.** En Google Cloud se cambió la restricción de aplicación de **Ninguno** a **Sitios web**, limitada a `https://ugiccba.com.ar/*` y `https://muni360-ugi-ensayo.firebaseapp.com/*`. El segundo dominio aloja el flujo de autenticación de Firebase. Se conservó la clave existente y la lista de 25 APIs permitidas, que incluye Identity Toolkit API y Token Service API y excluye Generative Language API (Gemini). [Configuración de la credencial](https://console.cloud.google.com/apis/credentials/key/3170af85-f603-4798-ad08-7fe475fb8057?authuser=1&project=muni360-ugi-ensayo).
+- **Verificación.** Después de guardar la restricción, se inició sesión con Google desde `https://ugiccba.com.ar/muni360/` con la cuenta institucional y se llegó al panel **Dirección UGI**.
+- **Alerta de GitHub.** La alerta #1 de Secret scanning («Google API Key · Public leak») correspondía a la misma clave pública de Firebase. GitHub la señaló en el archivo fuente, en la copia generada y en la copia histórica de `ensayo360muni/`. Se cerró como **Won't fix** después de verificar el ingreso. El comentario de cierre documenta el uso público previsto y la restricción aplicada. [Alerta #1](https://github.com/ugiccba-prog/ugiccba-site/security/secret-scanning/1).
 
 ## Rediseño del sitio público · paso 4: limpieza sin cambio visual (29/11/2026)
 
@@ -81,7 +88,7 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 
 **Publicación:** integrada en `main` el 28/11/2026 (`7b72aee`); GitHub Pages terminó el despliegue a las 20:56 UTC y los workflows de `main` quedaron en verde.
 
-**Aviso de seguridad de GitHub (Secret scanning):** marca como «Google API Key, Public leak» la `apiKey` de Firebase en un archivo viejo de `ensayo360muni/` (ya no existe en `main`, sigue en el historial). Es la misma clave pública de `assets/scripts/muni360-config.js`: en Firebase la `apiKey` web es pública por diseño y no da acceso a datos (los datos dependen del token de Google y de RLS en Supabase). Conviene restringirla en Google Cloud (referentes HTTP `ugiccba.com.ar` y las APIs de Firebase Auth/FCM) y cerrar el aviso como «Won't fix» con esa explicación.
+**Aviso de seguridad de GitHub (Secret scanning).** GitHub detectó la clave web de Firebase en la antigua copia de ensayo y en los archivos de configuración del sitio. El 29/11/2026 se restringió la clave y se cerró la alerta #1 después de verificar el ingreso. Ver [Seguridad del acceso con Google](#seguridad-del-acceso-con-google-29112026).
 
 **Pendiente:**
 1. Probar en producción con una cuenta Profe de Colonia: elegir grupo, marcar la lista completa, evaluar con observación. Revisar `function_logs` en el primer uso.
