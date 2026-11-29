@@ -51,7 +51,7 @@ jobs:
         run: |
           url="https://script.google.com/macros/s/${DEPLOYMENT_ID}/exec?juego=GM_REACCION_CALENTAMIENTO&callback=cb"
           for i in 1 2 3 4 5; do
-            r=$(curl -s "$url" || true)
+            r=$(curl -sL "$url" || true)
             if printf '%s' "$r" | grep -q '"ok":true'; then echo "OK: $r"; exit 0; fi
             sleep 10
           done
