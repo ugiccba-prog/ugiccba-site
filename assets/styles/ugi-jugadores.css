@@ -334,3 +334,85 @@
 .hub-card strong { font-family: var(--display); font-size: 1.3rem; line-height: 1.2; color: var(--navy); }
 .hub-card span:last-child { font-size: 0.92rem; color: var(--muted); line-height: 1.5; }
 .hub-kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sky-dark); }
+
+/* Antes en atributos style="" de las tres páginas de Jugadores */
+.portal-eyebrow { text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.75rem; font-weight: bold; color: var(--navy); margin-bottom: 0.75rem; }
+.portal-lead { max-width: 650px; margin: 1rem auto 0; font-size: 1.15rem; color: var(--navy-soft); line-height: 1.5; }
+.rutina-card { background:#06182b;color:#f4f8fc;border-radius:1.5rem;padding:1.6rem 1.4rem;margin:0 0 2.5rem;text-align:center; }
+.rutina-kicker { margin:0 0 .4rem;color:#59bde9;font-weight:800;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase; }
+.rutina-title { margin:0;font-family:var(--display);font-size:clamp(1.6rem,5vw,2.2rem);color:#f4f8fc; }
+.rutina-lead { margin:.7rem auto 1.2rem;max-width:520px;line-height:1.5;color:#c9d8e6; }
+.btn-main.rutina-btn { background:#59bde9;color:#06182b;display:inline-block;min-width:240px; }
+.rutina-more { margin:1rem 0 0;font-size:.9rem; }
+.rutina-more-link { color:#a9def1; }
+.semaforo-btn .sem-btn-sub { color: var(--muted); font-size: 0.78rem; }
+#sem-fb-title { font-family: var(--display); font-size: 1.6rem; margin: 0 0 0.5rem; color: var(--navy); }
+#sem-fb-text { margin: 0; font-size: 1rem; color: var(--ink); line-height: 1.5; }
+.breath-title { margin: 0 0 0.4rem; font-size: 1.15rem; color: var(--sky-light); }
+.breath-lead { margin: 0; font-size: 0.9rem; opacity: 0.9; }
+#breath-instruction { font-weight: 700; font-size: 1.1rem; color: var(--sky); }
+#breath-timer { font-size: 0.85rem; opacity: 0.7; margin-top: 0.5rem; }
+.back-row { margin:0 0 2rem; }
+.back-link.back-row-link { margin:0; }
+#entrenamiento { margin-top: 4rem; }
+.app-card.module-spaced { margin-top: 4rem; }
+.module-kicker { color: var(--sky-dark); font-weight: 800; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.module-note { margin-top:1.5rem; background:#f6f9fb; border-radius:1rem; padding:1rem 1.2rem; font-size:0.85rem; }
+.module-note-list { margin:0.5rem 0 0; padding-left:1.2rem; }
+.module-hint { font-size:0.8rem; opacity:0.65; margin-top:1rem; }
+.app-visual.visual-reaccion { background:#0a0a0a; }
+.reaccion-dots { display:flex; gap:18px; align-items:center; }
+.reaccion-dot-rojo { width:54px; height:54px; border-radius:50%; background:#ff3e3e; border:4px solid #fff; }
+.reaccion-dot-verde { width:54px; height:54px; border-radius:50%; background:#0f8; border:4px solid rgb(255 255 255 / 35%); opacity:.5; }
+.app-visual.visual-stroop { background:#07111a; }
+.stroop-word { font-family:'Arial Black',sans-serif; font-size:2.2rem; color:#00C853; }
+#zona-calma { margin-top: 4rem; border: 2px solid rgb(0 168 232 / 35%); }
+.app-visual.visual-calma { background: radial-gradient(circle at 50% 25%, #0d2546 0%, #060d1a 85%); color: #f8f9fa; }
+.calma-center { text-align: center; padding: 1rem; }
+.calma-scale { display: inline-flex; gap: 8px; margin-bottom: 1rem; background: rgb(255 255 255 / 6%); padding: 6px 14px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 12%); }
+.calma-fuego { color: #ff7675; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; }
+.calma-sep { color: rgb(255 255 255 / 40%); }
+.calma-vapor { color: #55efc4; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; }
+.calma-agua { color: #74b9ff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; }
+.calma-estado { font-family: var(--display); font-weight: 800; font-size: 1.55rem; color: #00c48c; letter-spacing: -0.02em; line-height: 1.15; }
+.calma-desc { font-size: 0.8rem; color: #94a3b8; margin: 0.4rem 0 0; }
+.proximos { text-align: center; margin-top: 6rem; opacity: 0.4; }
+.proximos-title { font-family: var(--display); font-size: 2rem; }
+#guias-descarga { margin-top: 6rem; }
+.guias-head { text-align: center; margin-bottom: 3.5rem; }
+.guias-kicker { text-transform: uppercase; letter-spacing: 0.15em; font-size: 0.8rem; font-weight: 800; color: var(--sky-dark); margin-bottom: 0.5rem; }
+.guias-title { font-family: var(--display); font-size: clamp(2.2rem, 4.5vw, 3.2rem); margin: 0; color: var(--navy); line-height: 1.1; }
+.guias-lead { max-width: 650px; margin: 0.8rem auto 0; color: var(--muted); font-size: 1.05rem; }
+.app-card.guia-card-tu { margin-bottom: 3.5rem; border: 2px solid var(--sky-dark); }
+.guia-tags { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.6rem; flex-wrap: wrap; }
+.guia-tag { background: var(--navy); color: white; font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.75rem; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; }
+.guia-tag-alt { background: var(--cream); color: var(--navy); font-size: 0.72rem; font-weight: 700; padding: 0.3rem 0.75rem; border-radius: 999px; border: 1px solid var(--line); }
+.guia-name { font-family: var(--display); font-size: clamp(2rem, 3.5vw, 2.8rem); margin: 0.2rem 0 0.8rem; line-height: 1.1; color: var(--navy); }
+.guia-sub { font-weight: 600; color: var(--sky-dark); margin-bottom: 0.8rem; font-size: 1.05rem; }
+.guia-includes { background: #f6f9fb; border-radius: 1rem; padding: 1.1rem 1.3rem; font-size: 0.88rem; margin: 0.5rem 0 1.5rem; border: 1px solid rgb(8 43 73 / 6%); }
+.guia-includes-title { color: var(--navy); display: block; margin-bottom: 0.4rem; }
+.guia-includes-list { margin: 0; padding-left: 1.2rem; line-height: 1.5; }
+.btn-group.guia-actions { margin-top: 0; }
+.btn-main.btn-navy.guia-download { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.guia-size { opacity: 0.8; font-size: 0.75rem; }
+.app-visual.visual-guia { background: linear-gradient(135deg, #082b49 0%, #143d5b 100%); }
+.guia-cover { text-align: center; color: white; padding: 1rem; }
+.guia-cover-logos { display: flex; justify-content: center; gap: 1rem; margin-bottom: 1.2rem; }
+.guia-cover-logo { height: 54px; width: auto; object-fit: contain; }
+.guia-cover-tag { display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sky); background: rgb(89 189 233 / 15%); padding: 0.4rem 0.9rem; border-radius: 999px; margin-bottom: 0.8rem; }
+.guia-cover-title { font-family: var(--display); font-size: 1.6rem; line-height: 1.2; }
+.guia-cover-sub { font-size: 0.82rem; opacity: 0.75; margin-top: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.app-card.guia-card-mi { margin-bottom: 5rem; border: 2px solid #78aa85; }
+.mi-tag { background: #2e7d32; color: white; font-size: 0.72rem; font-weight: 800; padding: 0.3rem 0.75rem; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; }
+.mi-sub { font-weight: 600; color: #2e7d32; margin-bottom: 0.8rem; font-size: 1.05rem; }
+.mi-includes { background: #f6fbf7; border-radius: 1rem; padding: 1.1rem 1.3rem; font-size: 0.88rem; margin: 0.5rem 0 1.5rem; border: 1px solid rgb(46 125 50 / 12%); }
+.mi-includes-title { color: #2e7d32; display: block; margin-bottom: 0.4rem; }
+.btn-main.mi-download { background: #2e7d32; color: white; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none; border-radius: 999px; padding: 1.1rem 1.8rem; font-weight: bold; transition: 0.3s; }
+.mi-size { opacity: 0.9; font-size: 0.75rem; }
+.app-visual.visual-mi { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); }
+.mi-cover { text-align: center; padding: 1rem; }
+.mi-cover-tag { display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: #1b5e20; background: rgb(46 125 50 / 15%); padding: 0.4rem 0.9rem; border-radius: 999px; margin-bottom: 0.8rem; }
+.mi-cover-title { font-family: var(--display); font-size: 1.7rem; color: #1b5e20; line-height: 1.1; }
+.mi-cover-sub { color: #2e7d32; font-size: 0.85rem; font-weight: 700; margin: 0.5rem 0 1rem; }
+.mi-cover-badge { display: inline-block; background: white; padding: 0.5rem 1.1rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; color: #2e7d32; box-shadow: 0 4px 12px rgb(0 0 0 / 6%); }
+.diploma-actions { margin-top: 2.5rem; }

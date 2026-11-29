@@ -67,21 +67,21 @@
 
   <main id="contenido">
     <section class="hero-portal">
-        <p style="text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.75rem; font-weight: bold; color: var(--navy); margin-bottom: 0.75rem;">Portal de Jugadores &middot; Club Ciudad de Buenos Aires</p>
+        <p class="portal-eyebrow">Portal de Jugadores &middot; Club Ciudad de Buenos Aires</p>
         <h1>Gimnasio Mental</h1>
-        <p style="max-width: 650px; margin: 1rem auto 0; font-size: 1.15rem; color: var(--navy-soft); line-height: 1.5;">
+        <p class="portal-lead">
           Entrenar la cabeza y el corazón, además del cuerpo: concentración, toma de decisiones y herramientas de formación para deportistas.
         </p>
     </section>
 
     <div class="container">
         <!-- RUTINA DE 3 MINUTOS: acción principal del Gimnasio Mental (apps/training/gimnasio.html) -->
-        <section style="background:#06182b;color:#f4f8fc;border-radius:1.5rem;padding:1.6rem 1.4rem;margin:0 0 2.5rem;text-align:center;">
-          <p style="margin:0 0 .4rem;color:#59bde9;font-weight:800;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;">Nuevo · Para el celu</p>
-          <h2 style="margin:0;font-family:var(--display);font-size:clamp(1.6rem,5vw,2.2rem);color:#f4f8fc;">Entrená la cabeza en 3 minutos</h2>
-          <p style="margin:.7rem auto 1.2rem;max-width:520px;line-height:1.5;color:#c9d8e6;">Reacción, Stroop y Visión: un minuto de cada uno, sin registrarte. Al final ves cómo te fue y qué practicar la próxima.</p>
-          <a href="../apps/training/gimnasio.html?rutina=1" class="btn-main" style="background:#59bde9;color:#06182b;display:inline-block;min-width:240px;">JUGAR 3 MINUTOS</a>
-          <p style="margin:1rem 0 0;font-size:.9rem;"><a href="../apps/training/gimnasio.html" style="color:#a9def1;">Ver todos los juegos y niveles →</a></p>
+        <section class="rutina-card">
+          <p class="rutina-kicker">Nuevo · Para el celu</p>
+          <h2 class="rutina-title">Entrená la cabeza en 3 minutos</h2>
+          <p class="rutina-lead">Reacción, Stroop y Visión: un minuto de cada uno, sin registrarte. Al final ves cómo te fue y qué practicar la próxima.</p>
+          <a href="../apps/training/gimnasio.html?rutina=1" class="btn-main rutina-btn">JUGAR 3 MINUTOS</a>
+          <p class="rutina-more"><a href="../apps/training/gimnasio.html" class="rutina-more-link">Ver todos los juegos y niveles →</a></p>
         </section>
 
         <!-- ========================================================
@@ -98,36 +98,36 @@
             <button type="button" class="semaforo-btn sem-verde" data-estado="verde">
               <div class="semaforo-circle"><span class="sem-dot"></span></div>
               <strong>Tranquilo/a</strong>
-              <small style="color: var(--muted); font-size: 0.78rem;">Con ganas y enfocado</small>
+              <small class="sem-btn-sub">Con ganas y enfocado</small>
             </button>
 
             <button type="button" class="semaforo-btn sem-amarillo" data-estado="amarillo">
               <div class="semaforo-circle"><span class="sem-dot"></span></div>
               <strong>Nervioso/a</strong>
-              <small style="color: var(--muted); font-size: 0.78rem;">Cansancio o dudas</small>
+              <small class="sem-btn-sub">Cansancio o dudas</small>
             </button>
 
             <button type="button" class="semaforo-btn sem-rojo" data-estado="rojo">
               <div class="semaforo-circle"><span class="sem-dot"></span></div>
               <strong>Con bronca</strong>
-              <small style="color: var(--muted); font-size: 0.78rem;">Frustración o enojo</small>
+              <small class="sem-btn-sub">Frustración o enojo</small>
             </button>
           </div>
 
           <div class="semaforo-feedback-box" id="sem-feedback">
-            <h3 id="sem-fb-title" style="font-family: var(--display); font-size: 1.6rem; margin: 0 0 0.5rem; color: var(--navy);"></h3>
-            <p id="sem-fb-text" style="margin: 0; font-size: 1rem; color: var(--ink); line-height: 1.5;"></p>
+            <h3 id="sem-fb-title"></h3>
+            <p id="sem-fb-text"></p>
             
             <div class="breathing-box" id="breathing-exercise">
-              <h4 style="margin: 0 0 0.4rem; font-size: 1.15rem; color: var(--sky-light);">Respiración guiada de 30 segundos</h4>
-              <p style="margin: 0; font-size: 0.9rem; opacity: 0.9;">"Olé una flor y soplá una vela"</p>
+              <h4 class="breath-title">Respiración guiada de 30 segundos</h4>
+              <p class="breath-lead">"Olé una flor y soplá una vela"</p>
               
               <div class="breathing-circle-wrapper">
                 <div class="breathing-circle" id="breath-circle">Inhalá</div>
               </div>
 
-              <div id="breath-instruction" style="font-weight: 700; font-size: 1.1rem; color: var(--sky);">Preparate...</div>
-              <div id="breath-timer" style="font-size: 0.85rem; opacity: 0.7; margin-top: 0.5rem;">30 segundos restantes</div>
+              <div id="breath-instruction">Preparate...</div>
+              <div id="breath-timer">30 segundos restantes</div>
             </div>
           </div>
         </section>
