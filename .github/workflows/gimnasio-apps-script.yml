@@ -40,8 +40,11 @@ jobs:
           printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > "$RUNNER_TEMP/gm/.clasp.json"
           cd "$RUNNER_TEMP/gm"
           clasp pull
-          ls -la
+          # El proyecto solo tiene el código del Gimnasio y su manifiesto: se quitan los archivos de
+          # código bajados (con cualquier nombre) para que el único código sea Codigo.gs del repo.
+          rm -f ./*.js ./*.gs ./*.html
           cp "$GITHUB_WORKSPACE/apps-script/Codigo.gs" ./Codigo.gs
+          ls -la
       - name: Subir y publicar nueva versión
         working-directory: ${{ runner.temp }}/gm
         run: |
