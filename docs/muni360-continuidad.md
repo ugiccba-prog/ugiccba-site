@@ -14,6 +14,13 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 - El 28/11/2026 se retiraron las ramas ya integradas `ccr-0edf6895-mvm9o6`, `claude/adoring-shannon-dgtsdg` y `docs/muni360-validacion-permisos-20261128`. Antes se habían retirado 14 ramas remotas integradas. Se conservaron `feature/estadisticas-competencia`, vista previa con trabajo propio, y `style-fix-and-linting-666540683759662844`, propuesta cerrada sin integrar con cambios propios. La base para tareas nuevas es `main`.
 - Se comprobó HTTP 200 en la portada, Deportes, Colonia, COYFD, administración, Competencia, Cuestionarios y Comunidad. La antigua ruta `/ensayo360muni/` devuelve HTTP 404. La copia en Firebase Hosting y las vistas previas de Portada Comunidad y Estadísticas de Competencia devuelven HTTP 404 sin redirección. Las rutas reservadas de Firebase Authentication siguen disponibles.
 
+## Limpieza y seguridad del repositorio (29/11/2026)
+
+- Se retiraron dos ramas temporales con cambios ya integrados y la etiqueta histórica del ensayo del 11/11. Se verificaron los respaldos de Git. Las ramas de estadísticas de competencia y formato conservan trabajo propio y quedaron respaldadas para revisión.
+- Se retiraron de `main` los archivos estáticos de la plataforma deshabilitada de Selectividad de Menores para Hockey. Se guardaron en un ZIP fuera del checkout y siguen en el historial de Git. Los archivos históricos que siguen referenciados por las pruebas se conservan.
+- Se activaron las alertas de Dependabot y el grafo de dependencias. GitHub mostraba cero alertas abiertas de secretos y dependencias al momento de la consulta. La auditoría de npm detectó tres alertas altas de desarrollo en JSHint y su cadena. Se fijaron versiones corregidas de Lodash y Minimatch y se verificó el resultado con `npm audit`.
+- Supabase confirmó el borrado de la función auxiliar `muni360-verificacion` v4, que respondía 410. La función de producción `muni360` v26 sigue activa. El asesor de seguridad informó seis avisos informativos sobre RLS activa sin políticas en tablas de `mc_private`.
+
 ## Seguridad del acceso con Google (29/11/2026)
 
 - **Credencial.** La `apiKey` de `assets/scripts/muni360-config.js` y su copia generada `muni360/assets/scripts/muni360-config.js` corresponde a **Browser key (auto created by Firebase)** del proyecto `muni360-ugi-ensayo`. Ese proyecto gestiona el ingreso a producción. La clave identifica el proyecto para Firebase Authentication. El acceso a datos depende del token autenticado y de los permisos aplicados en Supabase.
@@ -136,7 +143,7 @@ Detalle pendiente en el archivo: en la pantalla 3 las barras de 90% y 72% se ven
 ### Pendiente
 
 - **Aviso de Comunidad con notificación push:** no se probó para no notificar a familias reales; se verifica con el primer aviso real (si falla, revisar `function_logs` en Supabase y la consola del navegador).
-- **Función `muni360-verificacion` en Supabase:** stub sin uso (responde 410 y exige JWT). Borrarla desde el panel: Edge Functions → `muni360-verificacion` → Delete.
+- **Función `muni360-verificacion` en Supabase.** El stub de prueba se eliminó el 29/11/2026.
 - **Mejoras opcionales:** workflow que despliegue la Edge Function al integrar en `main` (requiere un token de Supabase como secreto de GitHub); sacar los scripts en línea de Muni360 para quitar `'unsafe-inline'` de la CSP. (La unificación de Deportes y Colonia se hizo el 28/11/2026; ver arriba.)
 
 ## Repositorio y computadoras
