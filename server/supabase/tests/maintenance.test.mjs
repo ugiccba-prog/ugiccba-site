@@ -65,7 +65,7 @@ await test('backup institucional conserva personas, inscripciones y movimientos 
  for(const file of ['001_core.sql','002_import.sql','003_projection.sql','004_import_checksums.sql','005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql'])await restored.exec(fs.readFileSync(new URL('../sql/'+file,import.meta.url),'utf8'));
  await restored.query("insert into mc_private.settings values(true,'muni360-ugi-ensayo','owner',$1,$2,'preparing',$3,now()+interval '1 day')",['temporary-secret-'.repeat(4),JSON.stringify(areas),sha(secret)]);
  for(const unit of current.units){const body=JSON.stringify(unit.data),checksum=sha(body);await restored.query('select public.mc_import_part($1,$2,0,1,$3,$4)',[secret,unit.unit,checksum,body]);await restored.query('select public.mc_import_unit($1,$2)',[unit.unit,checksum]);}
- for(const table of ['personas','inscripciones','movimientos_padron','personas_revision']){const q='select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),\'[]\'::jsonb) as rows from mc_private.'+table;assert.deepEqual((await restored.query(q)).rows[0].rows,(await db.query(q)).rows[0].rows,table);}
+ for(const table of ['personas','inscripciones','movimientos_padron','personas_revision']){const q='select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),\'[]\'::jsonb) as rows from mc_private.'+table+' t';assert.deepEqual((await restored.query(q)).rows[0].rows,(await db.query(q)).rows[0].rows,table);}
  await restored.close();
 });
 await db.close();
