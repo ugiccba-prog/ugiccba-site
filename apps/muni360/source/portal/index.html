@@ -557,8 +557,8 @@
          =================================================================== -->
     <section id="tab-padron" class="hidden">
 
-      <!-- Subida por archivo Excel (.xlsx / .csv) -->
-      <div class="card">
+      <!-- Carga histórica reservada a la demostración -->
+      <div class="card" id="card-excel-padron">
         <div class="spread">
           <div>
             <h3>1. Subir listado desde Excel (.xlsx) o CSV</h3>
@@ -594,7 +594,8 @@
       </form>
 
       <div class="card">
-        <button type="button" class="btn-sec" id="importar-sheets">Revisar padrón desde Sheets</button>
+        <button type="button" class="btn-sec" id="abrir-sheets">Abrir padrón en Drive</button>
+        <button type="button" class="btn-sec" id="importar-sheets">Revisar y sincronizar padrón</button>
         <button type="button" class="btn-sec" id="recuperar-fichas-locales">Recuperar fichas antiguas de este dispositivo</button>
         <h3>3. Plantel actual, Legajo Privado (DNI) y Pasaportes DUA (<span id="count-plantel">0</span>)</h3>
         <p class="hint">El DNI y la bitácora privada requieren permisos especiales de Dirección y no aparecen en cancha.</p>
@@ -2890,7 +2891,7 @@
       const quien=f=>`${esc(f.jugador)} · ${esc(f.categoria)} · ${esc(f.equipo)}`;
       const cambios=pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length;
       $('padron-sheets-body').innerHTML=
-        `<p class="hint">${cambios} cambio(s) para aplicar · ${pv.sinCambios} sin cambios · ${pv.bajasPropuestas.length} baja(s) propuesta(s) · ${pv.errores.length} fila(s) con errores. La planilla tiene ${pv.totalFilas} fila(s).</p>`+
+        `<p class="hint">${pv.updatedAt?`Última lectura: ${esc(Muni360Time.format(pv.updatedAt))}. `:""}${cambios} cambio(s) para aplicar · ${pv.sinCambios} sin cambios · ${pv.bajasPropuestas.length} baja(s) propuesta(s) · ${pv.errores.length} fila(s) con errores. La planilla tiene ${pv.totalFilas} fila(s).</p>`+
         lista('Altas',pv.altas,f=>`<li>${quien(f)}${f.conDni?'':' · sin DNI'}</li>`)+
         lista('Pasan a otro '+u,pv.movimientos,f=>`<li>${esc(f.jugador)}: de ${esc(f.de.categoria)} · ${esc(f.de.equipo)} a ${esc(f.categoria)} · ${esc(f.equipo)}</li>`)+
         lista('Vuelven a estar activos',pv.reactivaciones,f=>`<li>${quien(f)}</li>`)+
@@ -2921,6 +2922,12 @@
       const pv=revisionPadron,bajas=bajasElegidas();if(!pv)return;
       if(!confirm(`Se van a aplicar ${pv.altas.length} alta(s), ${pv.movimientos.length} cambio(s) de ${etiquetasArea().unidad.toLowerCase()}, ${pv.reactivaciones.length} reactivación(es), ${pv.correcciones.length} corrección(es) y ${bajas.length} baja(s). ¿Confirmás?`))return;
       if(await enviarOperacion({tipo:'PADRON_SYNC',deporte:areaActiva,hash:pv.hash,bajas,decisiones:decisionesPadron})){$('padron-sheets').close();revisionPadron=null;await cargarAreaActiva();}
+    };
+    $('abrir-sheets').onclick=async()=>{
+      if(!syncClient)return toast('Ingresá con tu cuenta para abrir la planilla oficial.');
+      const w=window.open('about:blank','_blank');
+      try{const r=await MuniGoogle.call('/api/padron/link',{deporte:areaActiva});const url='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(r.sheetId)+'/edit';if(w){w.opener=null;w.location.href=url;}else location.href=url;}
+      catch(e){if(w)w.close();toast(e.message);}
     };
     $('importar-sheets').onclick=async()=>{
       if(!syncClient)return toast('La revisión real requiere configurar Google.');
