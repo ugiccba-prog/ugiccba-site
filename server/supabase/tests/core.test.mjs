@@ -116,7 +116,8 @@ await test('team assignment grants only authorized groups; coaches evaluate ever
 
 // --- Padrón desde Sheets: vista previa, altas, movimientos y bajas lógicas ---
 const COL='Colonia',fila=(n,apellido,nombre,dni,categoria,equipo)=>({fila:n,apellido,nombre,dni,categoria,equipo});
-const setStaging=rows=>db.query('insert into mc_private.staging values($1,$2) on conflict(activity) do update set rows=excluded.rows',[COL,JSON.stringify(rows)]);
+for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
+const setStaging=rows=>db.query('insert into mc_private.staging(activity,rows,ready,updated_at,snapshot_revision) values($1,$2,true,now(),1) on conflict(activity) do update set rows=excluded.rows,ready=true,updated_at=now(),snapshot_revision=mc_private.staging.snapshot_revision+1',[COL,JSON.stringify(rows)]);
 const preview=uid=>call(uid,{deporte:COL},'/api/padron/preview');
 const syncOp=async(uid,pv,extra={})=>({tipo:'PADRON_SYNC',deporte:COL,requestId:randomUUID(),accessVersion:(await call(uid,{},'/api/me')).profile.version,revision:pv.revision,temporada:pv.temporada,hash:pv.hash,...extra});
 const rawPadron=async()=>(await rpc('mc_service',{p_action:'load',p:{uid:'owner',activity:COL,scope:'dashboard'}})).state.padron;
@@ -137,7 +138,7 @@ await test('padrón desde Sheets: aplicar altas y movimientos no da de baja a na
  const stale=await preview('owner');await setStaging([fila(2,'Persona','Uno','58999666','6y7','A')]);
  await assert.rejects(async()=>call('owner',await syncOp('owner',stale)),e=>e.code==='CONFLICTO');
 });
-await test('padrón desde Sheets: sin filas válidas o en el tope no se proponen bajas',async()=>{
+await test('padrón desde Sheets: sin filas válidas o con duplicados no se proponen bajas',async()=>{
  await setStaging([]);assert.deepEqual((await preview('owner')).bajasPropuestas,[]);
  await setStaging(Array.from({length:500},(_,i)=>fila(i+2,'Persona','Uno','58999666','6y7','A')));assert.equal((await preview('owner')).sinBajas,true);
 });
