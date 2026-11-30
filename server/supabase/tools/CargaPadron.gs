@@ -1,5 +1,5 @@
 // CargaPadron: la pestaña que editan Coordinación y Dirección. Included in both bridge variants.
-// Formato (igual en todas las planillas): Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado
+// Formato (igual en todas las planillas): Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado | ID fila (oculto)
 // La columna Estado la escribe el puente. Nada de esto borra personas: las bajas se autorizan en Muni360.
 var CARGA_PADRON_ENCABEZADO_UGI=['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado','ID fila'];
 function filasCargaPadronUGI(values){
@@ -34,11 +34,11 @@ function migrarCargaPadronUGI(head,rows){
 function prepararCargaPadronUGI(sheet,head,rows){
  var want=CARGA_PADRON_ENCABEZADO_UGI;
  if(head&&want.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return false;
- var gid=Sheets.Spreadsheets.get(sheet,{fields:'sheets.properties'}).sheets.map(function(x){return x.properties;}).filter(function(t){return t.title==='CargaPadron';})[0];
+ var tab=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges)'}).sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
+ var gid=tab&&tab.properties;
  if(!gid)throw Error('Falta la pestaña CargaPadron.');
  var migrated=migrarCargaPadronUGI(head,rows||[]);
  if(gid.gridProperties.columnCount<7)Sheets.Spreadsheets.batchUpdate({requests:[{appendDimension:{sheetId:gid.sheetId,dimension:'COLUMNS',length:7-gid.gridProperties.columnCount}}]},sheet);
- Sheets.Spreadsheets.Values.update({values:[want].concat(migrated)},sheet,"'CargaPadron'!A1:G"+(migrated.length+1),{valueInputOption:'RAW'});
  var id=gid.sheetId,widths=[170,150,110,170,140,300];
  var requests=[
   {updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:6,endIndex:7},properties:{hiddenByUser:true},fields:'hiddenByUser'}},
@@ -48,7 +48,9 @@ function prepararCargaPadronUGI(sheet,head,rows){
   {updateSheetProperties:{properties:{sheetId:id,gridProperties:{frozenRowCount:1}},fields:'gridProperties.frozenRowCount'}},
   {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)'}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
  ].concat(widths.map(function(w,i){return {updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:i,endIndex:i+1},properties:{pixelSize:w},fields:'pixelSize'}};}));
+ if((tab.protectedRanges||[]).some(function(p){return p.description==='Muni360 ID fila - no editar';}))requests=requests.filter(function(r){return !r.addProtectedRange;});
  Sheets.Spreadsheets.batchUpdate({requests:requests},sheet);
+ Sheets.Spreadsheets.Values.update({values:[want].concat(migrated)},sheet,"'CargaPadron'!A1:G"+(migrated.length+1),{valueInputOption:'RAW'});
  return true;
 }
 // Devuelve las filas para revisar en Muni360 (rango completo) y deja el Estado de cada fila al día.
