@@ -35,7 +35,7 @@ await test('padrón por lotes: sólo se confirma un snapshot completo, reciente 
  const activity=areas[0],sheet='REGISTERED_TEST_SHEET_123456789',batch='f0000000-0000-4000-8000-000000000001';
  const send=(action,extra={})=>rpc('mc_worker_padron_batch',{p_secret:secret,p_activity:activity,p_sheet:sheet,p_action:action,p_batch:null,p_total:null,p_offset:null,p_rows:null,p_hash:null,...extra},'anon');
  const read=()=>rpc('mc_staging_snapshot',{p_uid:'owner',p_activity:activity});
- const rows=Array.from({length:2000},(_,i)=>({fila:i+2,apellido:'Persona',nombre:String(i),dni:'',categoria:'Mini',equipo:'A'}));
+ const rows=Array.from({length:2000},(_,i)=>({fila:i+2,filaId:'d0000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),apellido:'Persona',nombre:String(i),dni:'',categoria:'Mini',equipo:'A'}));
  await assert.rejects(read,/lectura completa/);
  await send('begin',{p_batch:batch,p_total:rows.length,p_hash:'a'.repeat(64)});
  await send('part',{p_batch:batch,p_offset:0,p_rows:rows.slice(0,500)});
