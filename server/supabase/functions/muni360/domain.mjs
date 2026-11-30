@@ -38,8 +38,12 @@ function planPadron(state,rawRows,decisiones={},registry={}){
     if(row.dni&&!/^\d{7,8}$/.test(row.dni)){err(row,'DNI inválido: tiene que tener 7 u 8 números.');continue;}
     if(row.dni){if(dniRows.has(row.dni)){err(row,'DNI repetido: ya figura en la fila '+dniRows.get(row.dni)+'.');continue;}dniRows.set(row.dni,row.fila);}
     const groupKey=JSON.stringify([fold(row.categoria),fold(row.equipo),row.key]);
-    if(groupNames.has(groupKey)){err(row,'Hay dos personas con el mismo nombre en este grupo. Requiere identificación individual antes de aplicar.');continue;}
-    groupNames.set(groupKey,row.fila);
+    const previousName=groupNames.get(groupKey);
+    if(previousName&&(!modern||!previousName.filaId)){err(row,'Hay dos personas con el mismo nombre en este grupo. Requiere identificación individual.');continue;}
+    if(previousName&&modern&&!row.dni&&!byRow.has(row.filaId)&&!['nueva','vincular'].includes(decision?.action)){
+      conflict(row,'Hay un homónimo en este grupo. Confirmá que es una persona distinta o vinculá su identidad existente.',(names.get(row.key)||[]),['nueva','vincular']);continue;
+    }
+    groupNames.set(groupKey,row);
     const rowMatch=modern?byRow.get(row.filaId):null,dniMatch=row.dni?byDni.get(row.dni):null;
     if(rowMatch&&dniMatch&&rowMatch.id!==dniMatch.id){conflict(row,'El DNI corresponde a otra persona. Dirección debe revisar.',[rowMatch,dniMatch]);continue;}
     let match=rowMatch||dniMatch||null;
@@ -52,7 +56,7 @@ function planPadron(state,rawRows,decisiones={},registry={}){
       if(modern&&candidates.length){
         if(decision?.action==='vincular')match=candidates.find(p=>p.id===decision.id)||null;
         if(!match&&decision?.action!=='nueva'){conflict(row,'Posible coincidencia de nombre. Elegí vincular o crear una persona distinta.',candidates,['vincular','nueva']);continue;}
-        if(!match&&decision?.action==='nueva'&&candidates.some(p=>activo(p)&&same(p.categoria,row.categoria)&&same(p.equipo,row.equipo))){conflict(row,'No se pueden guardar homónimos en el mismo grupo hasta identificarlos individualmente.',candidates);continue;}
+        if(!match&&decision?.action==='nueva'&&candidates.some(p=>activo(p)&&!p.sheetRowId&&same(p.categoria,row.categoria)&&same(p.equipo,row.equipo))){conflict(row,'No se pueden guardar homónimos en el mismo grupo hasta identificarlos individualmente.',candidates);continue;}
       }else if(!modern&&candidates.length){
         // Compatibilidad para fixtures/importaciones históricas; el puente actual siempre envía filaId.
         const sameGroup=candidates.filter(p=>same(p.categoria,row.categoria)&&same(p.equipo,row.equipo)),pick=sameGroup.length?sameGroup:candidates;
