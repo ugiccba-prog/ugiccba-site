@@ -48,7 +48,7 @@ async function until(check){const end=Date.now()+12000;while(Date.now()<end){if(
 (async()=>{
  process.env.MUNI360_TEST_COYFD='1';
  fixture=await import('./browser-fixture.mjs');e={read:(uid,deporte)=>fixture.call(uid,{tipo:'LECTURA',deporte})};
- for(const migration of ['005_maintenance.sql','009_access_notifications.sql','012_weekly_coordinator_alerts.sql','016_direct_access.sql','017_archive_access.sql']){
+ for(const migration of ['005_maintenance.sql','006_staging.sql','009_access_notifications.sql','012_weekly_coordinator_alerts.sql','016_direct_access.sql','017_archive_access.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql']){
   await fixture.db.exec(fs.readFileSync(path.join(__dirname,'../sql',migration),'utf8'));
  }
  for(const deporte of areas){const snap=await e.read('owner',deporte);await fixture.call('owner',fixture.operation(snap,'DUA',{deporte,jugador:'Juan ficticio',subjectId:'p1',ficha:{comunicacion:'APOYO_VISIBLE'}}));await fixture.call('owner',fixture.operation(await e.read('owner',deporte),'LEGAJO',{deporte,jugador:'Juan ficticio',subjectId:'p1',ficha:{paseInterno:'NOTA_PRIVADA_FLUJO',bitacora:[],actividadesSimultaneas:[]}}));}
@@ -118,12 +118,22 @@ async function until(check){const end=Date.now()+12000;while(Date.now()<end){if(
   await until(async()=>await page.locator('#mp-results').textContent().then(t=>t.includes('Presentes')));
   await page.locator('#daily-presence-panel summary').click();
   assert.equal(await page.locator('#mp-date').isVisible(),false);
-  // Revisión del padrón desde la pestaña CargaPadron: vista previa, baja autorizada y nada se borra.
-  await fixture.db.query("insert into mc_private.staging values('Colonia',$1) on conflict(activity) do update set rows=excluded.rows",[JSON.stringify([{fila:2,apellido:'ficticio',nombre:'Juan',dni:'12345678',categoria:'Mini',equipo:'A'},{fila:3,apellido:'Nueva',nombre:'Persona',dni:'',categoria:'Mini',equipo:'B'},{fila:4,apellido:'Mala',nombre:'Fila',dni:'abc',categoria:'Mini',equipo:'B'}])]);
+  // La revisión exige una lectura certificada; una fila errónea bloquea todas las bajas.
+  const row1={fila:2,filaId:'a0000000-0000-4000-8000-000000000001',apellido:'ficticio',nombre:'Juan',dni:'12345678',categoria:'Mini',equipo:'A'};
+  const row2={fila:3,filaId:'a0000000-0000-4000-8000-000000000002',apellido:'Nueva',nombre:'Persona',dni:'',categoria:'Mini',equipo:'B'};
+  const row3={fila:4,filaId:'a0000000-0000-4000-8000-000000000003',apellido:'Mala',nombre:'Fila',dni:'abc',categoria:'Mini',equipo:'B'};
+  const stage=rows=>fixture.db.query("insert into mc_private.staging(activity,rows,ready,updated_at,snapshot_revision) values('Colonia',$1,true,now(),1) on conflict(activity) do update set rows=excluded.rows,ready=true,updated_at=now(),snapshot_revision=mc_private.staging.snapshot_revision+1",[JSON.stringify(rows)]);
+  await stage([row1,row2,row3]);
   await page.locator('#tab-btn-padron').click();await page.locator('#importar-sheets').click();await page.locator('#padron-sheets[open]').waitFor();
   const revision=await page.locator('#padron-sheets-body').textContent();
-  assert.match(revision,/Altas \(1\)/);assert.match(revision,/Nueva Persona/);assert.match(revision,/Fila 4.*DNI inválido/);assert.equal(await page.locator('#padron-sheets-body [data-baja]').count(),2);
-  assert.equal(await page.locator('#padron-sheets-aplicar').isEnabled(),true);assert.equal(JSON.stringify(revision).includes('12345678'),false);
+  assert.match(revision,/Altas.*\(1\)/);assert.match(revision,/Nueva Persona/);assert.match(revision,/Fila 4.*DNI inválido/);
+  assert.equal(await page.locator('#padron-sheets-body [data-baja]').count(),0);
+  assert.match(revision,/No se proponen bajas/);assert.equal(JSON.stringify(revision).includes('12345678'),false);
+  await page.locator('#padron-sheets-cerrar').click();
+  await stage([row1,row2]);
+  await page.locator('#importar-sheets').click();await page.locator('#padron-sheets[open]').waitFor();
+  assert.equal(await page.locator('#padron-sheets-body [data-baja]').count(),2);
+  assert.equal(await page.locator('#padron-sheets-aplicar').isEnabled(),true);
   await page.locator('#padron-sheets-body [data-baja]').first().check();page.once('dialog',d=>d.accept());await page.locator('#padron-sheets-aplicar').click();await page.locator('#padron-sheets').waitFor({state:'hidden'});
   await until(async()=>(await fixture.rpc('mc_service',{p_action:'load',p:{uid:'owner',activity:'Colonia',scope:'dashboard'}})).state.padron.length===4);
   const stored=(await fixture.rpc('mc_service',{p_action:'load',p:{uid:'owner',activity:'Colonia',scope:'dashboard'}})).state.padron;
