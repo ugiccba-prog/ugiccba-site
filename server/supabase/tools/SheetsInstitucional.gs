@@ -237,7 +237,7 @@ var CARGA_PADRON_ENCABEZADO_UGI=['Apellido','Nombre','DNI','Equipo/Grupo','Tira/
 function filasCargaPadronUGI(values){
  var staging=[],estados=[],dnis={},nombres={};
  function txt(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
- function clave(a,n){return (a+' '+n).normalize('NFD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase('es').split(/[^a-z0-9ñ]+/).filter(Boolean).sort().join(' ');}
+ function clave(a,n){return (a+' '+n).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').split(/[^a-z0-9ñ]+/).filter(Boolean).sort().join(' ');}
  var rows=Array.isArray(values)?values:[];
  for(var i=0;i<rows.length;i++){
   var r=rows[i]||[],fila=i+2,apellido=txt(r[0]),nombre=txt(r[1]),dni=String(r[2]==null?'':r[2]).replace(/[.\s]/g,''),categoria=txt(r[3]),tira=txt(r[4]);

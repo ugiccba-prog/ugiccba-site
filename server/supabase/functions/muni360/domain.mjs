@@ -12,7 +12,7 @@ const MANAGERS=['Coordinación','Dirección UGI'];
 function invalid(message){throw new AccessError('VALIDACION',message,400);}
 // --- Padrón desde Sheets (CargaPadron) -------------------------------------
 // Compara la planilla con el padrón guardado. No escribe nada: devuelve el plan.
-const fold=v=>String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const nameKey=v=>fold(v).split(' ').filter(Boolean).sort().join(' ');
 const tidy=v=>String(v??'').replace(/\s+/g,' ').trim();
 function padronRow(r,i){

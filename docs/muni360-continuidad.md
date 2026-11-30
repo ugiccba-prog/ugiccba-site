@@ -2,7 +2,7 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
-## Padrón desde el Sheets de la actividad (30/11/2026) · en la rama `claude/dazzling-fermi-ewhmrk`, sin desplegar
+## Padrón desde el Sheets de la actividad (30/11/2026) · Edge Function v27 desplegada
 
 **Qué:** el padrón se carga desde la pestaña `CargaPadron` de la planilla oficial de cada actividad (las 25 con el mismo formato), editada sólo por Coordinación y Dirección. Reemplaza al Excel como camino principal.
 
@@ -15,8 +15,10 @@ Esta sección es la referencia actual para continuar. Las notas históricas de a
 
 **Verificación (en este entorno, sin Google ni Supabase reales):** `test:muni360` 220 pruebas, `test:server` 115 (12 nuevas: vista previa, aplicar, huella vencida, planilla vacía y tope, permisos de baja, baja fuera de la asistencia y del panel, reactivación, lector y migración de `CargaPadron`, asistencia horizontal con bajas), `check:server:browser` con un escenario nuevo (Dirección revisa, tilda una baja y aplica; se comprueba en la base que nadie se borró), `lint:js`, `lint:css`, `check:muni360-public`. Se revisaron capturas del diálogo a 390 y 1280 px.
 
-**Para publicar (en este orden, nada de esto está hecho):**
-1. Desplegar la Edge Function `muni360` (los 11 archivos) con el procedimiento de `AGENTS.md`. Es compatible con el portal actual.
+**Despliegue de la Edge Function (30/11/2026, 21:16 UTC):** `muni360` **versión 27** (`verify_jwt: false`). Antes se comprobó que la v26 publicada era idéntica al repo previo (11/11). Se desplegó primero en `muni360-verificacion` (JWT obligatorio), se descargó y comparó byte a byte: la primera vez `domain.mjs` difirió porque el escape `\u0300-\u036f` llegaba convertido en caracteres invisibles; se reemplazó por `\p{M}` (marcas diacríticas, mismo efecto) y la segunda vez dio 11/11 idénticos. Luego se desplegó `muni360`, se descargó y comparó: 11/11 idénticos. `muni360-verificacion` volvió a ser un stub que responde 410. También se filtró a activos el plantel de convocatoria de Competencia (`competencia.mjs`).
+
+**Para publicar el resto (en este orden):**
+1. ~~Desplegar la Edge Function~~ hecho (v27).
 2. Actualizar el código de Apps Script en el proyecto institucional con `SheetsInstitucional.gs` (y `SheetsCompleto.gs` si se usa). En la primera ejecución cada planilla convierte su `CargaPadron` al formato nuevo.
 3. Integrar la rama en `main` (el botón nuevo necesita la ruta del paso 1).
 4. Probar en producción con Colonia: completar `CargaPadron`, esperar 5 minutos, **Revisar padrón desde Sheets**, aplicar sin bajas y revisar `function_logs`.
