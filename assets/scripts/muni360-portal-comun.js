@@ -27,9 +27,15 @@ function limpiarCachePrivada() {
   Object.keys(sessionStorage).filter(k => k.startsWith('ugi-v2:')).forEach(k => sessionStorage.removeItem(k));
 }
 
+function clavePersona(p){return p?.sheetRowId&&p.id?'@id:'+p.id:p?.jugador||'';}
+function personaPorClave(jugador,cat=$('sel-categoria').value,eq=$('sel-equipo').value||'General'){
+ const list=(datosDeporte.padron||[]).filter(p=>p.categoria===cat&&(p.equipo||'General')===eq);
+ const matches=list.filter(p=>String(jugador).startsWith('@id:')?p.id===String(jugador).slice(4):p.jugador===jugador);
+ return matches.length===1?matches[0]:null;
+}
+function claveRegistroPersona(r){const matches=(datosDeporte.padron||[]).filter(p=>r.jugadorId?p.id===r.jugadorId:p.jugador===r.jugador&&p.categoria===r.categoria&&(p.equipo||'General')===(r.equipo||'General'));return matches.length===1?clavePersona(matches[0]):(r.jugadorId?'@id:'+r.jugadorId:r.jugador);}
 function fichaServidor(jugador) {
-  const cat = $('sel-categoria').value, eq = $('sel-equipo').value || 'General';
-  const p = (datosDeporte.padron || []).find(p => p.jugador === jugador && p.categoria === cat && (p.equipo || 'General') === eq);
+  const p = personaPorClave(jugador);
   return p ? (datosDeporte.fichas || {})[p.id] || {} : {};
 }
 
@@ -89,7 +95,7 @@ async function enviarOperacion(payload) {
   }
   try {
     if (!syncClient) throw new Error('Ingresá con tu cuenta.');
-    if (['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)) { const p=(datosDeporte.padron||[]).find(p=>p.jugador===payload.jugador && p.categoria===payload.categoria && p.equipo===payload.equipo); if (!p?.id) throw new Error('Actualizá el padrón para obtener la identidad del deportista.'); payload.subjectId=p.id; }
+    if (['DUA','LEGAJO','RECONOCIMIENTO','EVALUACION','BAJA_PADRON'].includes(payload.tipo)) { const p=personaPorClave(payload.jugador,payload.categoria,payload.equipo); if (!p?.id&&['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)) throw new Error('Actualizá el padrón para obtener la identidad del deportista.'); if(p?.id&&(['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)||String(payload.jugador).startsWith('@id:'))){payload.subjectId=p.id;payload.jugador=p.jugador;} }
     const ok = await syncClient.enqueue(payload);
     if (!ok) { toast('Carga pendiente: todavía no está confirmada por el servidor.'); return false; }
     toast('✓ Guardado confirmado. El estado de la copia a Sheets aparece arriba.');
@@ -132,11 +138,13 @@ function puedeEditarGestos(){return !!sesion && !esSoloConsulta() && (sesion.esA
 function puedeVerCambios(){return !!sesion && ['Dirección UGI','Coordinación'].includes(sesion.rol);}
 
 function nombreBaseDua(j) {
-  return String(j || '').replace(/\s*\(🧩\s*DUA\)\s*/i, '').trim();
+  const p=String(j||'').startsWith('@id:')?personaPorClave(j):null;
+  const label=String(p?.jugador||j||'').replace(/\s*\(🧩\s*DUA\)\s*/i, '').trim();
+  return p&&(datosDeporte.padron||[]).filter(x=>x.categoria===p.categoria&&x.equipo===p.equipo&&x.jugador===p.jugador).length>1?label+' · '+p.id.slice(-6):label;
 }
 
 function claveNombreDni(j) {
-  return nombreBaseDua(j).toLowerCase();
+  return String(j||'').startsWith('@id:')?String(j):nombreBaseDua(j).toLowerCase();
 }
 
 function leerMapaDua() {
@@ -163,7 +171,7 @@ function leerMapaDni() {
       Object.entries(DUA_DNI_DEMO).forEach(([k, v]) => { if (!mapa[k]) mapa[k] = v; });
     }
     (datosDeporte.padron || []).forEach(p => {
-      if (p.dni) mapa[claveNombreDni(p.jugador)] = String(p.dni).replace(/\D/g, '');
+      if (p.dni) mapa[claveNombreDni(clavePersona(p))] = String(p.dni).replace(/\D/g, '');
     });
     return mapa;
   } catch (_) { return {}; }
@@ -177,7 +185,7 @@ function guardarDniJugador(jugador, dniLimpio) {
   almacen.setItem('muni360_dni_' + areaActiva, JSON.stringify(local));
 
   (datosDeporte.padron || []).forEach(p => {
-    if (claveNombreDni(p.jugador) === k) p.dni = dniLimpio;
+    if (claveNombreDni(clavePersona(p)) === k) p.dni = dniLimpio;
   });
   almacen.setItem('muni360_cache_' + areaActiva, JSON.stringify(datosDeporte));
 }
@@ -305,7 +313,7 @@ function detectarActividadesCruzadas(jugador, dni) {
     cache.padron.forEach(p => {
       const pDni = String(p.dni || '').replace(/\D/g, '');
       const coincideDni = Boolean(dniLimpio && pDni && pDni === dniLimpio);
-      const coincideNom = claveNombreDni(p.jugador) === claveNom;
+      const coincideNom = almacen.getItem('muni360_modo_demo')==='1'?claveNombreDni(p.jugador)===claveNom:(String(jugador).startsWith('@id:')&&p.id===String(jugador).slice(4));
       if (coincideDni || coincideNom) {
         encontradas.set(act.nombre, { actividad: act.nombre, categoria: p.categoria || '' });
       }
@@ -359,7 +367,7 @@ function obtenerLegajoUnificado(jugador, dni) {
 async function guardarLegajoUnificado(jugador, dni, ficha) {
   if (almacen.getItem('muni360_modo_demo') !== '1') {
     const ok=await enviarOperacion({tipo:'LEGAJO',deporte:areaActiva,categoria:$('sel-categoria').value,equipo:$('sel-equipo').value||'General',jugador,ficha});
-    if (ok) { guardarDniJugador(jugador,dni); const p=datosDeporte.padron.find(p=>p.jugador===jugador && p.categoria===$('sel-categoria').value && p.equipo===($('sel-equipo').value||'General')); datosDeporte.fichas=datosDeporte.fichas||{}; datosDeporte.fichas[p.id]={...(datosDeporte.fichas[p.id]||{}),legajo:ficha}; }
+    if (ok) { guardarDniJugador(jugador,dni); const p=personaPorClave(jugador); datosDeporte.fichas=datosDeporte.fichas||{}; datosDeporte.fichas[p.id]={...(datosDeporte.fichas[p.id]||{}),legajo:ficha}; }
     return ok;
   }
   const mapa = leerMapaLegajosV2();
@@ -395,13 +403,13 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
   const cat = $('sel-categoria').value;
   const eq  = $('sel-equipo').value || 'General';
 
-  const regsAsist = (datosDeporte.asistencia || []).filter(a => claveNombreDni(a.jugador) === claveNombreDni(jugador) && /^[PAT]/.test(a.estado));
+  const regsAsist = (datosDeporte.asistencia || []).filter(a => claveNombreDni(claveRegistroPersona(a)) === claveNombreDni(jugador) && /^[PAT]/.test(a.estado));
   const pres = regsAsist.filter(a => String(a.estado).startsWith('P') || String(a.estado).startsWith('T')).length;
   const pctAsist = regsAsist.length ? Math.round((pres / regsAsist.length) * 100) + '%' : 'S/D';
   const amarillas = regsAsist.filter(a => String(a.estado).includes('Sem:A')).length;
   const rojas     = regsAsist.filter(a => String(a.estado).includes('Sem:R')).length;
 
-  const evalsJ = (datosDeporte.evaluaciones || []).filter(e => claveNombreDni(e.jugador) === claveNombreDni(jugador));
+  const evalsJ = (datosDeporte.evaluaciones || []).filter(e => claveNombreDni(claveRegistroPersona(e)) === claveNombreDni(jugador));
   let s = 0, c = 0;
   evalsJ.forEach(e => Object.values(e.notas || {}).forEach(n => { if (Number(n) > 0) { s += Number(n); c++; } }));
   const promsLegajo=Muni360Sync.splitAverage(evalsJ,GESTOS_FORMATIVOS_ESTADISTICA);
@@ -730,8 +738,8 @@ function plantelActualNombres() {
   const eq  = $('sel-equipo').value || 'General';
   return datosDeporte.padron
     .filter(p => p.categoria === cat && (p.equipo || 'General') === eq)
-    .map(p => p.jugador)
-    .sort((a, b) => a.localeCompare(b, 'es'));
+    .map(p => clavePersona(p))
+    .sort((a, b) => nombreBaseDua(a).localeCompare(nombreBaseDua(b), 'es'));
 }
 
 function renderAsistencia() {
@@ -767,11 +775,12 @@ function renderAsistencia() {
       .filter(a => a.categoria === cat && (a.equipo || 'General') === eq && a.fecha === fecha)
       .forEach(a => {
         const valor = String(a.estado || PORTAL_MUNI.estadoInicial);
-        asistTempDep[a.jugador] = valor.charAt(0) || 'N';
-        comidaTempDep[a.jugador] = valor.includes('Comida');
-        if (valor.includes('Sem:A')) semTempDep[a.jugador] = 'A';
-        else if (valor.includes('Sem:R')) semTempDep[a.jugador] = 'R';
-        else semTempDep[a.jugador] = valor.includes('Sem:V') ? 'V' : 'N';
+        const k=claveRegistroPersona(a);
+        asistTempDep[k] = valor.charAt(0) || 'N';
+        comidaTempDep[k] = valor.includes('Comida');
+        if (valor.includes('Sem:A')) semTempDep[k] = 'A';
+        else if (valor.includes('Sem:R')) semTempDep[k] = 'R';
+        else semTempDep[k] = valor.includes('Sem:V') ? 'V' : 'N';
       });
   }
 
@@ -781,7 +790,7 @@ function renderAsistencia() {
     if (comidaTempDep[j] === undefined) comidaTempDep[j] = false;
   });
 
-  const filtrados = lista.filter(j => !q || j.toLowerCase().includes(q));
+  const filtrados = lista.filter(j => !q || nombreBaseDua(j).toLowerCase().includes(q));
   const pres = lista.filter(j => asistTempDep[j] === 'P' || asistTempDep[j] === 'T').length;
   const alertasSem = lista.filter(j => semTempDep[j] === 'A' || semTempDep[j] === 'R').length;
   const alm = cfg.tieneComida ? lista.filter(j => asistTempDep[j] !== 'A' && comidaTempDep[j]).length : 0;
@@ -853,7 +862,7 @@ async function guardarAsistenciaActual() {
     ultimaAsistenciaEnviada=fingerprint;
     draftContext=null;$('draft-status').textContent='';
     datosDeporte.asistencia=datosDeporte.asistencia.filter(r=>!(r.fecha===fecha && r.categoria===cat && r.equipo===eq));
-    Object.entries(registro).forEach(([jugador,estado])=>datosDeporte.asistencia.push({fecha,categoria:cat,equipo:eq,jugador,estado,clima:payload.clima,puntosCiudad:payload.puntosCiudad}));
+    Object.entries(registro).forEach(([key,estado])=>{const p=personaPorClave(key,cat,eq);datosDeporte.asistencia.push({fecha,categoria:cat,equipo:eq,jugador:p?.jugador||key,...(p?.id?{jugadorId:p.id}:{}),estado,clima:payload.clima,puntosCiudad:payload.puntosCiudad});});
     almacen.setItem('muni360_cache_'+areaActiva,JSON.stringify(datosDeporte)); renderVistaActiva();
   }
   if(ok || syncClient?.queue.some(entry=>JSON.stringify(entry.payload.datos)===JSON.stringify(registro)&&entry.payload.deporte===payload.deporte&&entry.payload.categoria===cat&&entry.payload.equipo===eq&&entry.payload.fecha===fecha)){
@@ -880,7 +889,7 @@ function evalDeJugador(jugador, fecha) {
   const cat = $('sel-categoria').value;
   const eq  = $('sel-equipo').value || 'General';
   return datosDeporte.evaluaciones.find(e =>
-    e.jugador === jugador &&
+    claveRegistroPersona(e) === jugador &&
     e.fecha === fecha &&
     (!e.categoria || e.categoria === cat) &&
     (!e.equipo || (e.equipo || 'General') === eq)
