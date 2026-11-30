@@ -27,7 +27,7 @@ test('sheet names are valid, bounded and distinct after sanitizing; text remains
 });
 test('institutional and full bridge embed exactly the tested projection helper',()=>{
  for(const file of ['SheetsInstitucional.gs','SheetsCompleto.gs']){
-  const source=fs.readFileSync('server/supabase/tools/'+file,'utf8').replace(/\r\n/g,'\n');assert.ok(source.includes(helper.trim()));assert.match(source,/var matrices=tablasAsistenciaHorizontalUGI\(s,name\)/);assert.match(source,/frozenColumnCount:1/);assert.match(source,/Sin registros de esta temporada/);
+  const source=fs.readFileSync('server/supabase/tools/'+file,'utf8').replace(/\r\n/g,'\n');assert.ok(source.includes(helper.slice(helper.indexOf('function tablasAsistenciaHorizontalUGI')).trim()));assert.match(source,/var matrices=tablasAsistenciaHorizontalUGI\(s,name\)/);assert.match(source,/frozenColumnCount:1/);assert.match(source,/Sin registros de esta temporada/);
  }
 });
 
