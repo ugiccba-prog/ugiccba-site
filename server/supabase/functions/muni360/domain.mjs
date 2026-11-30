@@ -48,8 +48,8 @@ function planPadron(state,rawRows){
     if(!reactiva&&!mueve&&!renombra&&!agregaDni){sinCambios++;continue;}
     items.push({fila:row.fila,row,person:match,reactiva,mueve,renombra,agregaDni});
   }
-  // Una planilla vacía o cortada en el tope no autoriza a proponer bajas.
-  const confiable=rows.length>0&&rows.length<500&&errores.length===0&&items.length+sinCambios===rows.length;
+  // La API exige una lectura completa y reciente. Una planilla vacía o con errores nunca propone bajas.
+  const confiable=rows.length>0&&errores.length===0&&items.length+sinCambios===rows.length;
   const bajasPropuestas=confiable?people.filter(p=>activo(p)&&!seen.has(p.id)).map(p=>({id:p.id,jugador:p.jugador,categoria:p.categoria,equipo:p.equipo})):[];
   const plan={items,errores,sinCambios,bajasPropuestas,totalFilas:rows.length,sinBajas:!confiable};
   plan.hash=sha({rows,items:items.map(i=>[i.fila,i.row.categoria,i.row.equipo,i.row.jugador,i.row.dni,i.person?.id||null,Boolean(i.reactiva),Boolean(i.mueve),Boolean(i.renombra),Boolean(i.agregaDni)]),bajas:bajasPropuestas.map(b=>b.id),errores,sinCambios});
