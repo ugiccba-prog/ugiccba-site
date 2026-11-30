@@ -2,6 +2,27 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
+## Padrón desde el Sheets de la actividad (30/11/2026) · en la rama `claude/dazzling-fermi-ewhmrk`, sin desplegar
+
+**Qué:** el padrón se carga desde la pestaña `CargaPadron` de la planilla oficial de cada actividad (las 25 con el mismo formato), editada sólo por Coordinación y Dirección. Reemplaza al Excel como camino principal.
+
+- **Formato de `CargaPadron`:** `Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado`. La tira vacía es `General`. El DNI es **opcional**; si está, se guarda como texto sin puntos y se valida (7 u 8 números, sin repetidos). La columna `Estado` la escribe el puente cada 5 minutos (falta de datos, DNI inválido o repetido, nombre repetido). Una pestaña con el formato anterior (`Categoría | Equipo | Jugador`) se convierte sola conservando sus filas. Código: `server/supabase/tools/CargaPadron.gs`, incluido en `SheetsCompleto.gs` y `SheetsInstitucional.gs`.
+- **Revisión manual con vista previa:** en la pestaña Padrón, **Revisar padrón desde Sheets** (ruta `/api/padron/preview`) muestra altas, pasajes a otro equipo/grupo, reactivaciones, correcciones, filas con errores y bajas propuestas. **Aplicar cambios** manda `PADRON_SYNC` (un solo lote atómico). El servidor vuelve a calcular todo y rechaza la carga (409) si la planilla o el padrón cambiaron desde la revisión (huella `hash`).
+- **Identidad:** con DNI manda el DNI (detecta pasajes y correcciones de nombre). Sin DNI se compara por nombre y apellido normalizados (sin tildes, mayúsculas ni orden) dentro del padrón de la actividad. Dos filas sin DNI con el mismo nombre se rechazan hasta agregar el DNI. Una planilla vacía o que llega al tope de 500 filas no propone bajas.
+- **Bajas:** nunca se borra a nadie. Quien deja de figurar queda como **baja propuesta** y sólo Coordinación o Dirección UGI la autorizan; la persona pasa a inactiva (`activo:false`, `bajaFecha`, `bajaPor`), sale de listas, evaluaciones, panel de Dirección y presentes diarios, y conserva todo su historial. Si vuelve a figurar en la planilla (o se la carga a mano), se reactiva. El botón **Quitar** del plantel ahora es una baja lógica (`BAJA_PADRON`) con el mismo permiso.
+- **Asistencia horizontal:** sigue habiendo una pestaña `Asist · <equipo/grupo> · <tira>` por cada combinación, con las personas en filas y las fechas en columnas. Las bajas no figuran en el plantel; si tienen registros aparecen marcadas `(baja)`, y un grupo sólo con bajas no genera pestaña. `Padron`, `Resumen` y `ApoyosDUA` cuentan sólo personas activas.
+- **Código:** `domain.mjs` (`planPadron`, `previewPadron`, `PADRON_SYNC`, baja lógica), `core.mjs` (ruta, lectura de la pestaña desde `mc_staging`, huella), `policy.mjs`, `dashboard.mjs`, `presence.mjs`; portal en `apps/muni360/source/portal/index.html`. Sin migraciones SQL: las filas de `mc_private.staging` son JSON y aceptan los campos nuevos; el formato viejo (`categoria, equipo, jugador`) sigue funcionando.
+
+**Verificación (en este entorno, sin Google ni Supabase reales):** `test:muni360` 220 pruebas, `test:server` 115 (12 nuevas: vista previa, aplicar, huella vencida, planilla vacía y tope, permisos de baja, baja fuera de la asistencia y del panel, reactivación, lector y migración de `CargaPadron`, asistencia horizontal con bajas), `check:server:browser` con un escenario nuevo (Dirección revisa, tilda una baja y aplica; se comprueba en la base que nadie se borró), `lint:js`, `lint:css`, `check:muni360-public`. Se revisaron capturas del diálogo a 390 y 1280 px.
+
+**Para publicar (en este orden, nada de esto está hecho):**
+1. Desplegar la Edge Function `muni360` (los 11 archivos) con el procedimiento de `AGENTS.md`. Es compatible con el portal actual.
+2. Actualizar el código de Apps Script en el proyecto institucional con `SheetsInstitucional.gs` (y `SheetsCompleto.gs` si se usa). En la primera ejecución cada planilla convierte su `CargaPadron` al formato nuevo.
+3. Integrar la rama en `main` (el botón nuevo necesita la ruta del paso 1).
+4. Probar en producción con Colonia: completar `CargaPadron`, esperar 5 minutos, **Revisar padrón desde Sheets**, aplicar sin bajas y revisar `function_logs`.
+
+**Pendiente / decisiones abiertas:** desplegable de equipo/grupo y tira/subgrupo en `CargaPadron` (hoy se escriben a mano); DNI en la planilla de la actividad (decidido: sí; compartirla sólo con Coordinación y Dirección); completar los DNI faltantes de Colonia y COYFD es opcional; una persona dada de baja en la app que sigue en la planilla vuelve a proponerse como reactivación; no se corrió `check:muni360-visual`: el texto del botón de la pestaña Padrón cambió, así que ahí se espera una diferencia.
+
 ## Estado publicado al 28/11/2026
 
 - GitHub Pages sirve [Muni360](https://ugiccba.com.ar/muni360/) desde `main`. Desde el 28/11/2026 (`7b72aee`, [PR #8](https://github.com/ugiccba-prog/ugiccba-site/pull/8)) Deportes, Colonia, COYFD y `/muni360/` salen de una sola fuente; ver la sección de unificación más abajo.

@@ -1,0 +1,64 @@
+// CargaPadron: la pestaña que editan Coordinación y Dirección. Included in both bridge variants.
+// Formato (igual en todas las planillas): Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado
+// La columna Estado la escribe el puente. Nada de esto borra personas: las bajas se autorizan en Muni360.
+var CARGA_PADRON_ENCABEZADO_UGI=['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado'];
+function filasCargaPadronUGI(values){
+ var staging=[],estados=[],dnis={},nombres={};
+ function txt(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
+ function clave(a,n){return (a+' '+n).normalize('NFD').replace(/[̀-ͯ]/g,'').toLocaleLowerCase('es').split(/[^a-z0-9ñ]+/).filter(Boolean).sort().join(' ');}
+ var rows=Array.isArray(values)?values:[];
+ for(var i=0;i<rows.length;i++){
+  var r=rows[i]||[],fila=i+2,apellido=txt(r[0]),nombre=txt(r[1]),dni=String(r[2]==null?'':r[2]).replace(/[.\s]/g,''),categoria=txt(r[3]),tira=txt(r[4]);
+  if(!apellido&&!nombre&&!dni&&!categoria&&!tira){estados.push('');continue;}
+  staging.push({fila:fila,apellido:apellido,nombre:nombre,dni:dni,categoria:categoria,equipo:tira||'General'});
+  var k=clave(apellido,nombre),estado='Listo para revisar en Muni360';
+  if(!apellido&&!nombre)estado='Falta el apellido y nombre';
+  else if(!categoria)estado='Falta el equipo o grupo';
+  else if(dni&&!/^\d{7,8}$/.test(dni))estado='DNI inválido: 7 u 8 números';
+  else if(dni&&dnis[dni])estado='DNI repetido (fila '+dnis[dni]+')';
+  else if(nombres[k]&&(!dni||!nombres[k].dni))estado='Nombre repetido (fila '+nombres[k].fila+'): agregá el DNI';
+  if(dni&&!dnis[dni])dnis[dni]=fila;
+  if(k&&!nombres[k])nombres[k]={fila:fila,dni:dni};
+  estados.push(estado);
+ }
+ return {staging:staging,estados:estados};
+}
+// Antes la pestaña tenía Categoría | Equipo | Jugador. Se conservan esas filas en el formato nuevo.
+function migrarCargaPadronUGI(head,rows){
+ var old=(head||[]).slice(0,3).map(function(v){return String(v==null?'':v).trim().toLowerCase();}).join('|')==='categoría|equipo|jugador';
+ if(!old)return rows;
+ return rows.map(function(r){return [r[2]==null?'':r[2],'','',r[0]==null?'':r[0],r[1]==null?'':r[1],''];});
+}
+function prepararCargaPadronUGI(sheet,head,rows){
+ var want=CARGA_PADRON_ENCABEZADO_UGI;
+ if(head&&want.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return false;
+ var gid=Sheets.Spreadsheets.get(sheet,{fields:'sheets.properties'}).sheets.map(function(x){return x.properties;}).filter(function(t){return t.title==='CargaPadron';})[0];
+ if(!gid)throw Error('Falta la pestaña CargaPadron.');
+ var migrated=migrarCargaPadronUGI(head,rows||[]);
+ Sheets.Spreadsheets.Values.update({values:[want].concat(migrated)},sheet,"'CargaPadron'!A1:F"+(migrated.length+1),{valueInputOption:'RAW'});
+ var id=gid.sheetId,widths=[170,150,110,170,140,300];
+ var requests=[
+  {repeatCell:{range:{sheetId:id,startRowIndex:1,endRowIndex:1000,startColumnIndex:2,endColumnIndex:3},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
+  {repeatCell:{range:{sheetId:id,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:6},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:0.86,green:0.92,blue:0.97}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
+  {updateSheetProperties:{properties:{sheetId:id,gridProperties:{frozenRowCount:1}},fields:'gridProperties.frozenRowCount'}},
+  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,endRowIndex:1000,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C$1000,$C2)>1)'}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
+ ].concat(widths.map(function(w,i){return {updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:i,endIndex:i+1},properties:{pixelSize:w},fields:'pixelSize'}};}));
+ Sheets.Spreadsheets.batchUpdate({requests:requests},sheet);
+ return true;
+}
+// Devuelve las filas para revisar en Muni360 (hasta 500) y deja el Estado de cada fila al día.
+function leerCargaPadronUGI(sheet){
+ var ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A1:F1","'CargaPadron'!A2:F502"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
+ var head=(ranges[0].values||[])[0]||[],rows=ranges[1].values||[];
+ if(prepararCargaPadronUGI(sheet,head,rows)){
+  ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A2:F502"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;rows=ranges[0].values||[];
+ }
+ if(rows.length>500)rows=rows.slice(0,500);// El servidor no propone bajas si la planilla llega al tope.
+ var carga=filasCargaPadronUGI(rows),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
+ if(JSON.stringify(carga.estados)!==JSON.stringify(actual)){
+  var column=carga.estados.map(function(e){return [e];});
+  while(column.length<rows.length)column.push(['']);
+  if(column.length)Sheets.Spreadsheets.Values.update({values:column},sheet,"'CargaPadron'!F2:F"+(column.length+1),{valueInputOption:'RAW'});
+ }
+ return carga.staging;
+}

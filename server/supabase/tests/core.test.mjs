@@ -55,7 +55,7 @@ await test('dashboard scope reads aggregate state without fichas or versions',as
  const dash=await call('owner',{days:0,activities:[areas[0]]},'/api/dashboard');
  assert.equal(dash.ok,true);assert.equal(dash.activities.length,1);assert.equal(dash.activities[0].inscripciones,3);
  const scoped=await rpc('mc_service',{p_action:'load',p:{uid:'owner',activity:areas[0],scope:'dashboard'}});
- assert.equal(scoped.state.padron.length,3);assert.equal('fichas' in scoped.state,false);assert.equal('versions' in scoped,false);
+ assert.equal(scoped.state.padron.filter(p=>p.activo!==false).length,3);assert.equal('fichas' in scoped.state,false);assert.equal('versions' in scoped,false);
 });
 await test('team assignment grants only authorized groups; coaches evaluate every player of their teams',async()=>{
  const sport=areas[0], group={categoria:'Mini',equipo:'A'};
@@ -112,5 +112,53 @@ await test('team assignment grants only authorized groups; coaches evaluate ever
  assert.deepEqual((await load()).padron,[]);
  await call('coord',bulk,'/api/team-access/save-team');
  assert.deepEqual((await load()).padron.map(row=>row.equipo),['A','A']);
+});
+
+// --- Padrón desde Sheets: vista previa, altas, movimientos y bajas lógicas ---
+const COL='Colonia',fila=(n,apellido,nombre,dni,categoria,equipo)=>({fila:n,apellido,nombre,dni,categoria,equipo});
+const setStaging=rows=>db.query('insert into mc_private.staging values($1,$2) on conflict(activity) do update set rows=excluded.rows',[COL,JSON.stringify(rows)]);
+const preview=uid=>call(uid,{deporte:COL},'/api/padron/preview');
+const syncOp=async(uid,pv,extra={})=>({tipo:'PADRON_SYNC',deporte:COL,requestId:randomUUID(),accessVersion:(await call(uid,{},'/api/me')).profile.version,revision:pv.revision,temporada:pv.temporada,hash:pv.hash,...extra});
+const rawPadron=async()=>(await rpc('mc_service',{p_action:'load',p:{uid:'owner',activity:COL,scope:'dashboard'}})).state.padron;
+let pv;
+await test('padrón desde Sheets: la vista previa clasifica altas, movimientos, errores y bajas propuestas sin escribir',async()=>{
+ await setStaging([fila(2,'Persona','Uno','58999666','6y7','A'),fila(3,'Persona','Dos','58.999.667','6y7','B'),fila(4,'Nueva','Sin Dni','','7y8',''),fila(5,'Nueva','Con Dni','58999670','7y8','General'),fila(6,'Mala','Fila','abc','7y8','General'),fila(7,'','','','7y8','General')]);
+ pv=await preview('owner');
+ assert.deepEqual(pv.altas.map(a=>a.fila),[4,5]);assert.equal(pv.altas[0].equipo,'General');assert.deepEqual(pv.movimientos.map(m=>[m.jugador,m.de.equipo,m.equipo]),[['Persona Dos','A','B']]);
+ assert.equal(pv.sinCambios,1);assert.deepEqual(pv.bajasPropuestas.map(b=>b.jugador).sort(),['Persona Cuatro','Persona Tres']);assert.deepEqual(pv.errores.map(e=>e.fila),[6,7]);
+ assert.equal(JSON.stringify(pv).includes('58999'),false);assert.equal((await rawPadron()).length,4);
+ await assert.rejects(()=>preview('teacher'),/permiso|equipos asignados/i);
+});
+await test('padrón desde Sheets: aplicar altas y movimientos no da de baja a nadie; un cambio en la planilla invalida la revisión',async()=>{
+ await assert.rejects(async()=>call('owner',await syncOp('owner',{...pv,hash:'0'.repeat(64)})),e=>e.code==='CONFLICTO');
+ const receipt=await call('owner',await syncOp('owner',pv));assert.equal(receipt.ok,true);
+ const raw=await rawPadron();assert.equal(raw.length,6);assert.ok(raw.every(p=>p.activo!==false));
+ assert.equal(raw.find(p=>p.jugador==='Persona Dos').equipo,'B');assert.equal(raw.find(p=>p.jugador==='Nueva Con Dni').dni,'58999670');
+ const stale=await preview('owner');await setStaging([fila(2,'Persona','Uno','58999666','6y7','A')]);
+ await assert.rejects(async()=>call('owner',await syncOp('owner',stale)),e=>e.code==='CONFLICTO');
+});
+await test('padrón desde Sheets: sin filas válidas o en el tope no se proponen bajas',async()=>{
+ await setStaging([]);assert.deepEqual((await preview('owner')).bajasPropuestas,[]);
+ await setStaging(Array.from({length:500},(_,i)=>fila(i+2,'Persona','Uno','58999666','6y7','A')));assert.equal((await preview('owner')).sinBajas,true);
+});
+await test('padrón desde Sheets: solo Coordinación y Dirección autorizan bajas, nunca se borra y la asistencia ya no incluye a la persona',async()=>{
+ const full=[fila(2,'Persona','Uno','58999666','6y7','A'),fila(3,'Persona','Dos','58999667','6y7','B'),fila(4,'Nueva','Sin Dni','','7y8','General'),fila(5,'Nueva','Con Dni','58999670','7y8','General')];
+ await setStaging(full);pv=await preview('owner');assert.deepEqual(pv.bajasPropuestas.map(b=>b.jugador).sort(),['Persona Cuatro','Persona Tres']);assert.equal(pv.puedeConfirmarBajas,true);
+ const ids=pv.bajasPropuestas.map(b=>b.id);
+ await call('owner',{uid:'reader',rol:'Reemplazante',status:'activo',areas,capabilities:{administrarPadron:true},expiresAt:new Date(Date.now()+864e5).toISOString(),revision:1},'/api/users/update');
+ const pr=await preview('reader');assert.equal(pr.puedeConfirmarBajas,false);
+ await assert.rejects(async()=>call('reader',await syncOp('reader',pr,{bajas:ids})),/Coordinación o Dirección/);
+ await assert.rejects(async()=>call('owner',await syncOp('owner',pv,{bajas:['no-existe']})),/baja/);
+ await call('owner',await syncOp('owner',pv,{bajas:ids}));
+ const raw=await rawPadron(),gone=raw.filter(p=>p.activo===false);assert.equal(raw.length,6);assert.deepEqual(gone.map(p=>p.jugador).sort(),['Persona Cuatro','Persona Tres']);assert.ok(gone.every(p=>p.bajaFecha&&p.bajaPor));
+ const seen=await call('owner',{tipo:'LECTURA',deporte:COL});assert.equal(seen.padron.length,4);assert.ok(seen.padron.every(p=>!gone.some(g=>g.id===p.id)));
+ const group=seen.padron.filter(p=>p.categoria==='6y7'&&p.equipo==='B');assert.deepEqual(group.map(p=>p.jugador),['Persona Dos']);
+ await call('owner',operation(seen,'ASISTENCIA',{deporte:COL,categoria:'6y7',equipo:'B',datos:{'Persona Dos':'P | Sem:N'}}));
+ const dash=await call('owner',{days:0,activities:[COL]},'/api/dashboard');assert.equal(dash.activities[0].inscripciones,4);
+});
+await test('padrón desde Sheets: volver a figurar en la planilla reactiva a la persona con su historial',async()=>{
+ await setStaging([fila(2,'Persona','Uno','58999666','6y7','A'),fila(3,'Persona','Dos','58999667','6y7','B'),fila(4,'Nueva','Sin Dni','','7y8','General'),fila(5,'Nueva','Con Dni','58999670','7y8','General'),fila(6,'Persona','Tres','58999668','6y7','A')]);
+ pv=await preview('owner');assert.deepEqual(pv.reactivaciones.map(r=>r.jugador),['Persona Tres']);assert.equal(pv.altas.length,0);
+ await call('owner',await syncOp('owner',pv));const raw=await rawPadron(),tres=raw.find(p=>p.jugador==='Persona Tres');assert.equal(tres.activo,undefined);assert.equal(tres.equipo,'A');assert.equal(raw.length,6);
 });
 await db.close();

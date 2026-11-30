@@ -18,7 +18,7 @@ En **Muni360 → Crear todas las plantillas** se preparan las actividades habili
 
 La pestaña **PlantillasMuni360** reúne los enlaces por actividad y un botón **Crear todas las plantillas**. El mantenimiento institucional instala este control una sola vez; también puede abrirse desde **Muni360 → Abrir índice de planillas**.
 
-Los registros se cargan desde la web. **CargaPadron** permite preparar nombres para revisarlos e importarlos en la app. No se vacían padrones, asistencias, evaluaciones ni historiales al pulsar el botón.
+Los registros se cargan desde la web. **CargaPadron** es el padrón oficial de la actividad (`Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado`), editado por Coordinación y Dirección; se revisa y aplica desde **Revisar padrón desde Sheets** en la app (ver [continuidad](muni360-continuidad.md)). Las bajas nunca borran: la persona queda inactiva con su historial. No se vacían padrones, asistencias, evaluaciones ni historiales al pulsar el botón.
 
 ## Código vigente y limpieza
 
