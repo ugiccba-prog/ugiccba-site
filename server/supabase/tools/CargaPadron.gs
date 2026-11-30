@@ -38,22 +38,22 @@ function prepararCargaPadronUGI(sheet,head,rows){
  Sheets.Spreadsheets.Values.update({values:[want].concat(migrated)},sheet,"'CargaPadron'!A1:F"+(migrated.length+1),{valueInputOption:'RAW'});
  var id=gid.sheetId,widths=[170,150,110,170,140,300];
  var requests=[
-  {repeatCell:{range:{sheetId:id,startRowIndex:1,endRowIndex:1000,startColumnIndex:2,endColumnIndex:3},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
+  {repeatCell:{range:{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
   {repeatCell:{range:{sheetId:id,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:6},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:0.86,green:0.92,blue:0.97}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
   {updateSheetProperties:{properties:{sheetId:id,gridProperties:{frozenRowCount:1}},fields:'gridProperties.frozenRowCount'}},
-  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,endRowIndex:1000,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C$1000,$C2)>1)'}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
+  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)'}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
  ].concat(widths.map(function(w,i){return {updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:i,endIndex:i+1},properties:{pixelSize:w},fields:'pixelSize'}};}));
  Sheets.Spreadsheets.batchUpdate({requests:requests},sheet);
  return true;
 }
-// Devuelve las filas para revisar en Muni360 (hasta 500) y deja el Estado de cada fila al día.
+// Devuelve las filas para revisar en Muni360 (rango completo) y deja el Estado de cada fila al día.
 function leerCargaPadronUGI(sheet){
- var ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A1:F1","'CargaPadron'!A2:F502"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
+ var ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A1:F1","'CargaPadron'!A2:F"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
  var head=(ranges[0].values||[])[0]||[],rows=ranges[1].values||[];
  if(prepararCargaPadronUGI(sheet,head,rows)){
-  ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A2:F502"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;rows=ranges[0].values||[];
+  ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A2:F"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;rows=ranges[0].values||[];
  }
- if(rows.length>500)rows=rows.slice(0,500);// El servidor no propone bajas si la planilla llega al tope.
+
  var carga=filasCargaPadronUGI(rows),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
  if(JSON.stringify(carga.estados)!==JSON.stringify(actual)){
   var column=carga.estados.map(function(e){return [e];});
@@ -61,4 +61,13 @@ function leerCargaPadronUGI(sheet){
   if(column.length)Sheets.Spreadsheets.Values.update({values:column},sheet,"'CargaPadron'!F2:F"+(column.length+1),{valueInputOption:'RAW'});
  }
  return carga.staging;
+}
+
+// Un fallo de lectura no debe dejar un padrón parcial listo para aplicar.
+function actualizarStagingPadronUGI(t,rpc,props){
+ var prop='MC_CARGA_V2_HASH_'+Utilities.base64EncodeWebSafe(t.activity);
+ try{
+  var rows=leerCargaPadronUGI(t.sheet_id),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows)));
+  if(props.getProperty(prop)!==hash){var ack=rpc('mc_worker_staging',{p_activity:t.activity,p_sheet:t.sheet_id,p_rows:rows});if(ack.ok!==true||ack.rows!==rows.length)throw Error('No se confirmó el padrón completo.');props.setProperty(prop,hash);}
+ }catch(e){props.deleteProperty(prop);try{rpc('mc_worker_staging',{p_activity:t.activity,p_sheet:t.sheet_id,p_rows:[]});}catch(ignore){}console.error('CargaPadron no disponible; revisar sincronización de '+t.activity);}
 }
