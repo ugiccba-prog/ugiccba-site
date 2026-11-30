@@ -1620,7 +1620,7 @@
       $('eval-observacion-campo').classList.toggle('hidden',!puedeVerObservacionEval());
       $('eval-observacion').value=puedeVerObservacionEval()?(previa?.observacion||''):'';
       recuperarBorradorEvaluacion();
-      const eraArq = Object.keys(notasTemp).some(k => k.startsWith('Arquero:')) || /\b(arq|arquero|arquera)\b/i.test(jugador);
+      const eraArq = Object.keys(notasTemp).some(k => k.startsWith('Arquero:')) || /\b(arq|arquero|arquera)\b/i.test(nombreBaseDua(jugador));
       puestoEval = (tieneArqueroActual() && eraArq) ? 'arquero' : 'campo';
 
       renderEvaluacion();
@@ -1714,11 +1714,11 @@
       const observacion=puedeVerObservacionEval()?$('eval-observacion').value.trim():undefined;
       const payload={tipo:'EVALUACION',deporte:areaActiva,fecha,categoria,equipo,jugador,notas,...(observacion!==undefined?{observacion}:{})};
       const confirmado=await enviarOperacion(payload);
-      const enCola=syncClient?.queue.some(x=>x.payload.tipo==='EVALUACION'&&x.payload.deporte===areaActiva&&x.payload.fecha===fecha&&x.payload.categoria===categoria&&x.payload.equipo===equipo&&x.payload.jugador===jugador&&JSON.stringify(x.payload.notas)===JSON.stringify(notas)&&x.payload.observacion===observacion);
+      const enCola=syncClient?.queue.some(x=>x.payload.tipo==='EVALUACION'&&x.payload.deporte===areaActiva&&x.payload.fecha===fecha&&x.payload.categoria===categoria&&x.payload.equipo===equipo&&(String(jugador).startsWith('@id:')?x.payload.subjectId===jugador.slice(4):x.payload.jugador===jugador)&&JSON.stringify(x.payload.notas)===JSON.stringify(notas)&&x.payload.observacion===observacion);
       if(confirmado||enCola){try{localStorage.removeItem(claveBorradorEvaluacion());}catch(_){}$('eval-draft-status').textContent=confirmado?'Evaluación confirmada.':'Evaluación pendiente de confirmación; conservada en este dispositivo.';}
       if(!confirmado)return;
-      datosDeporte.evaluaciones=datosDeporte.evaluaciones.filter(r=>!(r.fecha===fecha && r.categoria===categoria && r.equipo===equipo && r.jugador===jugador));
-      datosDeporte.evaluaciones.push({fecha,categoria,equipo,jugador,notas,...(observacion?{observacion}:{})});
+      datosDeporte.evaluaciones=datosDeporte.evaluaciones.filter(r=>!(r.fecha===fecha && r.categoria===categoria && r.equipo===equipo && claveRegistroPersona(r)===jugador));
+      datosDeporte.evaluaciones.push({fecha,categoria,equipo,jugador:payload.jugador,...(payload.subjectId?{jugadorId:payload.subjectId}:{}),notas,...(observacion?{observacion}:{})});
       if(!esProfePorEquipo()||almacen.getItem('muni360_modo_demo')==='1')almacen.setItem('muni360_cache_'+areaActiva,JSON.stringify(datosDeporte));
       renderVistaActiva();
       const pl=plantelActualNombres(),idx=pl.indexOf(jugador),sig=[...pl.slice(idx+1),...pl.slice(0,idx)].find(j=>!evalDeJugador(j,fecha));
@@ -1807,7 +1807,7 @@
 
       const perteneceAlGrupo = item => {
         if (!item) return false;
-        if (setClavesLista.has(claveNombreDni(item.jugador))) {
+        if (setClavesLista.has(claveNombreDni(claveRegistroPersona(item)))) {
           if (item.categoria && cat && item.categoria !== cat) return false;
           if (item.equipo && eq && (item.equipo || 'General') !== eq) return false;
           return true;
@@ -1873,7 +1873,7 @@
 
       ultimaMatrizExport = lista.map(jugador => {
         const kJ = claveNombreDni(jugador);
-        const evJ = evals.filter(e => claveNombreDni(e.jugador) === kJ);
+        const evJ = evals.filter(e => claveNombreDni(claveRegistroPersona(e)) === kJ);
         let s = 0, c = 0, peorG = '-', peorP = 11;
         evJ.forEach(e => Object.entries(e.notas || {}).forEach(([g, rawN]) => {
           const n = Number(rawN);
@@ -1885,7 +1885,7 @@
         const promedios=Muni360Sync.splitAverage(evJ,GESTOS_FORMATIVOS_ESTADISTICA);
         const prom=promedios.tecnico;
 
-        const regs = asistGrupo.filter(a => claveNombreDni(a.jugador) === kJ && /^[PAT]/.test(a.estado));
+        const regs = asistGrupo.filter(a => claveNombreDni(claveRegistroPersona(a)) === kJ && /^[PAT]/.test(a.estado));
         const pres = regs.filter(a => String(a.estado).startsWith('P') || String(a.estado).startsWith('T')).length;
         totalPresGrupo += pres;
         totalRegsGrupo += regs.length;
@@ -1905,7 +1905,7 @@
           Formacion: promedios.formativo !== null ? promedios.formativo.toFixed(1) : '-',
           ATrabajar: prom !== null ? (peorP <= 6.5 ? `${peorG} (${peorP})` : 'Parejo · Sólido') : 'Sin evaluar',
           Asistencia: pct !== null ? `${pct}% (${pres}/${regs.length})` : '-',
-          Semaforo: `🔴 ${rojas} / 🟡 ${amarillas} / sin observar: ${asistGrupo.filter(a=>claveNombreDni(a.jugador)===kJ && !/Sem:[VAR]/.test(a.estado)).length}`,
+          Semaforo: `🔴 ${rojas} / 🟡 ${amarillas} / sin observar: ${asistGrupo.filter(a=>claveNombreDni(claveRegistroPersona(a))===kJ && !/Sem:[VAR]/.test(a.estado)).length}`,
           Estado: tienePlanActivo ? legData.estadoPlan.split('(')[0].trim() : (enAlerta ? '⚠ Revisar' : (prom===null || regs.length<3 ? 'Sin datos suficientes' : 'Sin alertas en los datos registrados')),
           enAlerta
         };
