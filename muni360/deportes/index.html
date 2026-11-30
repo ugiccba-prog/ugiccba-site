@@ -557,8 +557,8 @@
          =================================================================== -->
     <section id="tab-padron" class="hidden">
 
-      <!-- Subida por archivo Excel (.xlsx / .csv) -->
-      <div class="card">
+      <!-- Carga histórica reservada a la demostración -->
+      <div class="card" id="card-excel-padron">
         <div class="spread">
           <div>
             <h3>1. Subir listado desde Excel (.xlsx) o CSV</h3>
@@ -594,7 +594,8 @@
       </form>
 
       <div class="card">
-        <button type="button" class="btn-sec" id="importar-sheets">Revisar padrón desde Sheets</button>
+        <button type="button" class="btn-sec" id="abrir-sheets">Abrir padrón en Drive</button>
+        <button type="button" class="btn-sec" id="importar-sheets">Revisar y sincronizar padrón</button>
         <button type="button" class="btn-sec" id="recuperar-fichas-locales">Recuperar fichas antiguas de este dispositivo</button>
         <h3>3. Plantel actual, Legajo Privado (DNI) y Pasaportes DUA (<span id="count-plantel">0</span>)</h3>
         <p class="hint">El DNI y la bitácora privada requieren permisos especiales de Dirección y no aparecen en cancha.</p>
@@ -686,7 +687,7 @@
   <dialog id="demo-access" aria-labelledby="demo-title" style="border:0;border-radius:20px;padding:24px;width:min(420px,90vw);box-sizing:border-box"><form id="demo-form"><h2 id="demo-title">Modo de demostración</h2><p>Explorá la plataforma con datos ficticios.</p><label for="demo-password">Contraseña de la demo</label><input id="demo-password" type="password" required autocomplete="off" style="width:100%;box-sizing:border-box;min-height:44px;margin:12px 0"><p id="demo-error" role="alert"></p><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" type="submit">Entrar a la demo</button><button class="btn-sec" type="button" id="demo-cancel">Cancelar</button></div></form></dialog>
   <script src="../assets/scripts/muni360-config.js?v=bd4e9f7a6bae"></script>
   <script src="../assets/scripts/muni360-google.js?v=67fc896a697e"></script>
-  <script src="../assets/scripts/muni360-sync.js?v=74a354e37aff"></script>
+  <script src="../assets/scripts/muni360-sync.js?v=5f392f577185"></script>
   <script src="../assets/scripts/muni360-import.js?v=319abd041778"></script>
   <script src="../assets/scripts/muni360-demo-runtime.js?v=1f08a57984d4"></script>
   <script src="../assets/scripts/muni360-dashboard.js?v=101b5feae160"></script>
@@ -697,7 +698,7 @@
   <script src="../assets/scripts/muni360-ui.js?v=6e3f72ff3824"></script>
   <script src="../assets/scripts/muni360-audit.js?v=7d6f32cf440e"></script>
   <script src="../assets/scripts/muni360-catalogo.js?v=49eae2afb7c3"></script>
-  <script src="../assets/scripts/muni360-portal-comun.js?v=fe6ba21eefd3"></script>
+  <script src="../assets/scripts/muni360-portal-comun.js?v=535653848688"></script>
   <script>
     // Fuente única de los portales: /muni360/ (todas las áreas), /deportes/, /colonia/ y /coyfd/.
     // El build fija window.MUNI_BASE_AREA en Colonia y COYFD y window.MUNI_UNIFIED_PORTAL en /muni360/.
@@ -1619,7 +1620,7 @@
       $('eval-observacion-campo').classList.toggle('hidden',!puedeVerObservacionEval());
       $('eval-observacion').value=puedeVerObservacionEval()?(previa?.observacion||''):'';
       recuperarBorradorEvaluacion();
-      const eraArq = Object.keys(notasTemp).some(k => k.startsWith('Arquero:')) || /\b(arq|arquero|arquera)\b/i.test(jugador);
+      const eraArq = Object.keys(notasTemp).some(k => k.startsWith('Arquero:')) || /\b(arq|arquero|arquera)\b/i.test(nombreBaseDua(jugador));
       puestoEval = (tieneArqueroActual() && eraArq) ? 'arquero' : 'campo';
 
       renderEvaluacion();
@@ -1713,11 +1714,11 @@
       const observacion=puedeVerObservacionEval()?$('eval-observacion').value.trim():undefined;
       const payload={tipo:'EVALUACION',deporte:areaActiva,fecha,categoria,equipo,jugador,notas,...(observacion!==undefined?{observacion}:{})};
       const confirmado=await enviarOperacion(payload);
-      const enCola=syncClient?.queue.some(x=>x.payload.tipo==='EVALUACION'&&x.payload.deporte===areaActiva&&x.payload.fecha===fecha&&x.payload.categoria===categoria&&x.payload.equipo===equipo&&x.payload.jugador===jugador&&JSON.stringify(x.payload.notas)===JSON.stringify(notas)&&x.payload.observacion===observacion);
+      const enCola=syncClient?.queue.some(x=>x.payload.tipo==='EVALUACION'&&x.payload.deporte===areaActiva&&x.payload.fecha===fecha&&x.payload.categoria===categoria&&x.payload.equipo===equipo&&(String(jugador).startsWith('@id:')?x.payload.subjectId===jugador.slice(4):x.payload.jugador===jugador)&&JSON.stringify(x.payload.notas)===JSON.stringify(notas)&&x.payload.observacion===observacion);
       if(confirmado||enCola){try{localStorage.removeItem(claveBorradorEvaluacion());}catch(_){}$('eval-draft-status').textContent=confirmado?'Evaluación confirmada.':'Evaluación pendiente de confirmación; conservada en este dispositivo.';}
       if(!confirmado)return;
-      datosDeporte.evaluaciones=datosDeporte.evaluaciones.filter(r=>!(r.fecha===fecha && r.categoria===categoria && r.equipo===equipo && r.jugador===jugador));
-      datosDeporte.evaluaciones.push({fecha,categoria,equipo,jugador,notas,...(observacion?{observacion}:{})});
+      datosDeporte.evaluaciones=datosDeporte.evaluaciones.filter(r=>!(r.fecha===fecha && r.categoria===categoria && r.equipo===equipo && claveRegistroPersona(r)===jugador));
+      datosDeporte.evaluaciones.push({fecha,categoria,equipo,jugador:payload.jugador,...(payload.subjectId?{jugadorId:payload.subjectId}:{}),notas,...(observacion?{observacion}:{})});
       if(!esProfePorEquipo()||almacen.getItem('muni360_modo_demo')==='1')almacen.setItem('muni360_cache_'+areaActiva,JSON.stringify(datosDeporte));
       renderVistaActiva();
       const pl=plantelActualNombres(),idx=pl.indexOf(jugador),sig=[...pl.slice(idx+1),...pl.slice(0,idx)].find(j=>!evalDeJugador(j,fecha));
@@ -1806,7 +1807,7 @@
 
       const perteneceAlGrupo = item => {
         if (!item) return false;
-        if (setClavesLista.has(claveNombreDni(item.jugador))) {
+        if (setClavesLista.has(claveNombreDni(claveRegistroPersona(item)))) {
           if (item.categoria && cat && item.categoria !== cat) return false;
           if (item.equipo && eq && (item.equipo || 'General') !== eq) return false;
           return true;
@@ -1872,7 +1873,7 @@
 
       ultimaMatrizExport = lista.map(jugador => {
         const kJ = claveNombreDni(jugador);
-        const evJ = evals.filter(e => claveNombreDni(e.jugador) === kJ);
+        const evJ = evals.filter(e => claveNombreDni(claveRegistroPersona(e)) === kJ);
         let s = 0, c = 0, peorG = '-', peorP = 11;
         evJ.forEach(e => Object.entries(e.notas || {}).forEach(([g, rawN]) => {
           const n = Number(rawN);
@@ -1884,7 +1885,7 @@
         const promedios=Muni360Sync.splitAverage(evJ,GESTOS_FORMATIVOS_ESTADISTICA);
         const prom=promedios.tecnico;
 
-        const regs = asistGrupo.filter(a => claveNombreDni(a.jugador) === kJ && /^[PAT]/.test(a.estado));
+        const regs = asistGrupo.filter(a => claveNombreDni(claveRegistroPersona(a)) === kJ && /^[PAT]/.test(a.estado));
         const pres = regs.filter(a => String(a.estado).startsWith('P') || String(a.estado).startsWith('T')).length;
         totalPresGrupo += pres;
         totalRegsGrupo += regs.length;
@@ -1904,7 +1905,7 @@
           Formacion: promedios.formativo !== null ? promedios.formativo.toFixed(1) : '-',
           ATrabajar: prom !== null ? (peorP <= 6.5 ? `${peorG} (${peorP})` : 'Parejo · Sólido') : 'Sin evaluar',
           Asistencia: pct !== null ? `${pct}% (${pres}/${regs.length})` : '-',
-          Semaforo: `🔴 ${rojas} / 🟡 ${amarillas} / sin observar: ${asistGrupo.filter(a=>claveNombreDni(a.jugador)===kJ && !/Sem:[VAR]/.test(a.estado)).length}`,
+          Semaforo: `🔴 ${rojas} / 🟡 ${amarillas} / sin observar: ${asistGrupo.filter(a=>claveNombreDni(claveRegistroPersona(a))===kJ && !/Sem:[VAR]/.test(a.estado)).length}`,
           Estado: tienePlanActivo ? legData.estadoPlan.split('(')[0].trim() : (enAlerta ? '⚠ Revisar' : (prom===null || regs.length<3 ? 'Sin datos suficientes' : 'Sin alertas en los datos registrados')),
           enAlerta
         };
@@ -2883,19 +2884,20 @@
     $('audit-list').addEventListener('click',async e=>{const b=e.target.closest('[data-audit-detail]');if(!b||!syncClient)return;try{const r=await syncClient.request({tipo:'AUDITORIA',deporte:areaActiva,auditId:b.dataset.auditDetail});const opener=b;$('dua-modal-body').innerHTML=window.MuniAudit.render(r.antes,r.despues);const modal=$('dua-modal');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','audit-title');modal.classList.remove('hidden');const close=()=>{modal.removeEventListener('keydown',trap);modal.classList.add('hidden');modal.removeAttribute('role');modal.removeAttribute('aria-modal');modal.removeAttribute('aria-labelledby');opener.focus();};$('cerrar-audit').onclick=close;$('cerrar-audit').focus();const trap=event=>{if(modal.classList.contains('hidden')){modal.removeEventListener('keydown',trap);return;}if(event.key==='Escape'){close();modal.removeEventListener('keydown',trap);}if(event.key==='Tab'){const controls=[...modal.querySelectorAll('button,summary,[href],input,select,textarea,[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}};modal.addEventListener('keydown',trap);}catch(err){toast(err.message);}});
     // Revisión del padrón cargado en la pestaña CargaPadron de la planilla de la actividad.
     // El servidor compara y devuelve el plan; acá solo se muestra y se confirma. Nunca se borra a nadie: la baja deja a la persona inactiva.
-    let revisionPadron=null;
+    let revisionPadron=null,decisionesPadron={};
     function dibujarRevisionPadron(pv){
       const u=etiquetasArea().unidad.toLowerCase(),lista=(titulo,filas,fila)=>filas.length?`<details style="margin:10px 0"${filas.length<=8?' open':''}><summary><b>${titulo}</b> (${filas.length})</summary><ul style="margin:6px 0 0;padding-left:22px;display:grid;gap:4px">${filas.map(fila).join('')}</ul></details>`:'';
       const quien=f=>`${esc(f.jugador)} · ${esc(f.categoria)} · ${esc(f.equipo)}`;
       const cambios=pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length;
       $('padron-sheets-body').innerHTML=
-        `<p class="hint">${cambios} cambio(s) para aplicar · ${pv.sinCambios} sin cambios · ${pv.bajasPropuestas.length} baja(s) propuesta(s) · ${pv.errores.length} fila(s) con errores. La planilla tiene ${pv.totalFilas} fila(s).</p>`+
+        `<p class="hint">${pv.updatedAt?`Última lectura: ${esc(Muni360Time.format(pv.updatedAt))}. `:""}${cambios} cambio(s) para aplicar · ${pv.sinCambios} sin cambios · ${pv.bajasPropuestas.length} baja(s) propuesta(s) · ${pv.errores.length} fila(s) con errores. La planilla tiene ${pv.totalFilas} fila(s).</p>`+
         lista('Altas',pv.altas,f=>`<li>${quien(f)}${f.conDni?'':' · sin DNI'}</li>`)+
         lista('Pasan a otro '+u,pv.movimientos,f=>`<li>${esc(f.jugador)}: de ${esc(f.de.categoria)} · ${esc(f.de.equipo)} a ${esc(f.categoria)} · ${esc(f.equipo)}</li>`)+
         lista('Vuelven a estar activos',pv.reactivaciones,f=>`<li>${quien(f)}</li>`)+
         lista('Correcciones',pv.correcciones,f=>`<li>${esc(f.antes)} → ${quien(f)} (${esc(f.cambios.join(' y '))})</li>`)+
+        lista('Identidades por revisar',pv.conflictos||[],c=>`<li><b>Fila ${esc(c.fila)} · ${esc(c.jugador)}</b>: ${esc(c.motivo)}${c.actions.length?`<select data-identidad="${esc(c.filaId)}" aria-label="Resolver identidad de fila ${esc(c.fila)}"><option value="">Elegir una resolución</option>${c.actions.includes('corregir')?'<option value="corregir">Confirmar corrección del nombre</option>':''}${c.actions.includes('nueva')?'<option value="nueva">Crear persona distinta</option>':''}${c.actions.includes('vincular')?c.candidatos.map(p=>`<option value="vincular:${esc(p.id)}">Vincular con ${esc(p.jugador)} · ${esc(p.categoria)} · ${esc(p.equipo)}${p.activo?'':' (inactivo)'}</option>`).join(''):''}</select>`:''}</li>`)+
         lista('Filas con errores (no se cargan)',pv.errores,e=>`<li>Fila ${esc(e.fila)}${e.jugador?' · '+esc(e.jugador):''}: ${esc(e.motivo)}</li>`)+
-        (pv.sinBajas?'<p class="hint">No se proponen bajas: la planilla no tiene filas válidas o llegó al máximo de 500.</p>':'')+
+        (pv.sinBajas?'<p class="hint">No se proponen bajas: el padrón está vacío o contiene filas con errores.</p>':'')+
         (pv.bajasPropuestas.length?`<h3>Bajas propuestas</h3><p class="hint">${pv.puedeConfirmarBajas?'No figuran en la planilla. Tildá a quienes se dan de baja: pasan a inactivos, no se borran y conservan su historial.':'Solo Coordinación o Dirección pueden autorizar bajas.'}</p><ul style="list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px">${pv.bajasPropuestas.map(b=>`<li><label style="display:flex;align-items:center;gap:10px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:500"><input type="checkbox" style="width:22px;height:22px;min-height:0;margin:0;flex:none" data-baja="${esc(b.id)}"${pv.puedeConfirmarBajas?'':' disabled'}> <span>${esc(b.jugador)} · ${esc(b.categoria)} · ${esc(b.equipo)}</span></label></li>`).join('')}</ul>`:'')+
         (!cambios&&!pv.bajasPropuestas.length&&!pv.errores.length?'<p>El padrón ya coincide con la planilla.</p>':'');
       actualizarBotonRevisionPadron();
@@ -2905,18 +2907,32 @@
       const pv=revisionPadron;if(!pv)return;
       $('padron-sheets-aplicar').disabled=!(pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length+bajasElegidas().length);
     }
-    $('padron-sheets-body').addEventListener('change',actualizarBotonRevisionPadron);
+    $('padron-sheets-body').addEventListener('change',async e=>{
+      const id=e.target.dataset?.identidad;
+      if(!id){actualizarBotonRevisionPadron();return;}
+      if(!e.target.value)return;
+      const [action,...rest]=e.target.value.split(':');
+      decisionesPadron[id]={action,...(action==='vincular'?{id:rest.join(':')}:{})};
+      try{revisionPadron=await MuniGoogle.call('/api/padron/preview',{deporte:areaActiva,decisiones:decisionesPadron});dibujarRevisionPadron(revisionPadron);}
+      catch(err){delete decisionesPadron[id];toast(err.message);}
+    });
     $('padron-sheets-cerrar').onclick=()=>$('padron-sheets').close();
     $('padron-sheets-aplicar').onclick=async()=>{
       const pv=revisionPadron,bajas=bajasElegidas();if(!pv)return;
       if(!confirm(`Se van a aplicar ${pv.altas.length} alta(s), ${pv.movimientos.length} cambio(s) de ${etiquetasArea().unidad.toLowerCase()}, ${pv.reactivaciones.length} reactivación(es), ${pv.correcciones.length} corrección(es) y ${bajas.length} baja(s). ¿Confirmás?`))return;
-      if(await enviarOperacion({tipo:'PADRON_SYNC',deporte:areaActiva,hash:pv.hash,bajas})){$('padron-sheets').close();revisionPadron=null;await cargarAreaActiva();}
+      if(await enviarOperacion({tipo:'PADRON_SYNC',deporte:areaActiva,hash:pv.hash,bajas,decisiones:decisionesPadron})){$('padron-sheets').close();revisionPadron=null;await cargarAreaActiva();}
+    };
+    $('abrir-sheets').onclick=async()=>{
+      if(!syncClient)return toast('Ingresá con tu cuenta para abrir la planilla oficial.');
+      const w=window.open('about:blank','_blank');
+      try{const r=await MuniGoogle.call('/api/padron/link',{deporte:areaActiva});const url='https://docs.google.com/spreadsheets/d/'+encodeURIComponent(r.sheetId)+'/edit';if(w){w.opener=null;w.location.href=url;}else location.href=url;}
+      catch(e){if(w)w.close();toast(e.message);}
     };
     $('importar-sheets').onclick=async()=>{
       if(!syncClient)return toast('La revisión real requiere configurar Google.');
       if(syncClient.queue.some(x=>x.payload.deporte===areaActiva))return toast('Hay cargas sin confirmar. Revisá los pendientes antes de revisar el padrón.');
       const button=$('importar-sheets');button.disabled=true;
-      try{revisionPadron=await MuniGoogle.call('/api/padron/preview',{deporte:areaActiva});dibujarRevisionPadron(revisionPadron);$('padron-sheets').showModal();}
+      try{decisionesPadron={};revisionPadron=await MuniGoogle.call('/api/padron/preview',{deporte:areaActiva});dibujarRevisionPadron(revisionPadron);$('padron-sheets').showModal();}
       catch(e){toast(e.message);}finally{button.disabled=false;}
     };
     $('demo-form').addEventListener('submit',event=>{event.preventDefault();window.cargarDemoVideoUGI($('demo-password').value);});
