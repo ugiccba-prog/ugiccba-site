@@ -29,6 +29,7 @@ function authorize(actor, d) {
   if (['LECTURA','AUDITORIA'].includes(d.tipo)) return;
   if (actor.rol==='Consulta') throw new AccessError('PERMISOS','Tu acceso es de consulta.');
   if (['ASISTENCIA','EVALUACION','SESION_UGI','RECONOCIMIENTO'].includes(d.tipo)) return;
+  if (['PADRON_SYNC','BAJA_PADRON'].includes(d.tipo) && !['Coordinación','Dirección UGI'].includes(actor.rol)) throw new AccessError('PERMISOS','Solo Coordinación o Dirección administran el padrón.');
   if (d.tipo==='GESTOS' && !['Coordinación','Dirección UGI'].includes(actor.rol)) throw new AccessError('PERMISOS','Solo coordinación o dirección puede administrar gestos.');
   const needed={ALTA_PADRON:'administrarPadron',ALTA_PADRON_LOTE:'administrarPadron',PADRON_SYNC:'administrarPadron',BAJA_PADRON:'administrarPadron',GESTOS:'administrarPadron',CONFIG:'administrarPadron',DUA:'editarDua',LEGAJO:'verLegajo',RESET_DATOS:'archivar',EXPORTAR:'exportar'}[d.tipo];
   if (!needed || !actor.capabilities[needed]) throw new AccessError('PERMISOS','No tenés permiso para esa operación.');
