@@ -125,7 +125,7 @@ await test('padrón desde Sheets: la vista previa clasifica altas, movimientos, 
  await setStaging([fila(2,'Persona','Uno','58999666','6y7','A'),fila(3,'Persona','Dos','58.999.667','6y7','B'),fila(4,'Nueva','Sin Dni','','7y8',''),fila(5,'Nueva','Con Dni','58999670','7y8','General'),fila(6,'Mala','Fila','abc','7y8','General'),fila(7,'','','','7y8','General')]);
  pv=await preview('owner');
  assert.deepEqual(pv.altas.map(a=>a.fila),[4,5]);assert.equal(pv.altas[0].equipo,'General');assert.deepEqual(pv.movimientos.map(m=>[m.jugador,m.de.equipo,m.equipo]),[['Persona Dos','A','B']]);
- assert.equal(pv.sinCambios,1);assert.deepEqual(pv.bajasPropuestas.map(b=>b.jugador).sort(),['Persona Cuatro','Persona Tres']);assert.deepEqual(pv.errores.map(e=>e.fila),[6,7]);
+ assert.equal(pv.sinCambios,1);assert.deepEqual(pv.bajasPropuestas,[]);assert.equal(pv.sinBajas,true);assert.deepEqual(pv.errores.map(e=>e.fila),[6,7]);
  assert.equal(JSON.stringify(pv).includes('58999'),false);assert.equal((await rawPadron()).length,4);
  await assert.rejects(()=>preview('teacher'),/permiso|equipos asignados/i);
 });
