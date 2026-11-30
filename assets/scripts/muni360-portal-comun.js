@@ -1044,7 +1044,10 @@ function renderPadron() {
   if (!esCoordOAdmin()) return;
   const lista = plantelActualNombres();
   $('count-plantel').textContent = String(lista.length);
-  $('form-padron').closest('.card').classList.toggle('hidden',!permiso('administrarPadron'));
+  const demo=almacen.getItem('muni360_modo_demo')==='1';
+  $('form-padron').closest('.card').classList.toggle('hidden',!demo||!permiso('administrarPadron'));
+  $('card-excel-padron')?.classList.toggle('hidden',!demo||!permiso('administrarPadron'));
+  $('abrir-sheets')?.classList.toggle('hidden',demo||!permiso('administrarPadron'));
   $('card-reset-datos').classList.toggle('hidden',!permiso('archivar'));
   $('card-variables-deporte').classList.toggle('hidden',!puedeEditarGestos());
   $('recuperar-fichas-locales').classList.toggle('hidden',!permiso('verLegajo'));
@@ -1073,7 +1076,7 @@ function renderPadron() {
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             ${permiso('editarDua')?`<button type="button" class="btn-dua-edit" data-dua-edit="${esc(j)}">🧩 DUA</button>`:''}
             <button type="button" class="btn-legajo-dni ${!permiso('verLegajo')?'hidden':''} ${dniVal ? 'con-dni' : ''}" data-legajo-open="${esc(j)}">${dniVal ? '🗂️ Legajo (DNI ✓)' : '🗂️ Legajo'}</button>
-            ${permiso('administrarPadron')?`<button type="button" class="quitar" data-i="${i}">Quitar</button>`:''}
+            ${demo&&permiso('administrarPadron')?`<button type="button" class="quitar" data-i="${i}">Quitar</button>`:''}
           </div>
         </div>`;
       }).join('')
