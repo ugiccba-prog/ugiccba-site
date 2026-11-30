@@ -116,7 +116,7 @@ await test('team assignment grants only authorized groups; coaches evaluate ever
 
 // --- Padrón desde Sheets: vista previa, altas, movimientos y bajas lógicas ---
 const COL='Colonia',fila=(n,apellido,nombre,dni,categoria,equipo)=>({fila:n,apellido,nombre,dni,categoria,equipo});
-for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
+for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
 const setStaging=rows=>db.query('insert into mc_private.staging(activity,rows,ready,updated_at,snapshot_revision) values($1,$2,true,now(),1) on conflict(activity) do update set rows=excluded.rows,ready=true,updated_at=now(),snapshot_revision=mc_private.staging.snapshot_revision+1',[COL,JSON.stringify(rows)]);
 const preview=uid=>call(uid,{deporte:COL},'/api/padron/preview');
 const syncOp=async(uid,pv,extra={})=>({tipo:'PADRON_SYNC',deporte:COL,requestId:randomUUID(),accessVersion:(await call(uid,{},'/api/me')).profile.version,revision:pv.revision,temporada:pv.temporada,hash:pv.hash,...extra});
@@ -178,5 +178,21 @@ await test('padrón institucional: una identidad, dos inscripciones, autorizaci�
  assert.equal((await db.query('select count(*)::int as n from mc_private.personas where id=$1',[person.id])).rows[0].n,1);
  await setStaging([{...row,categoria:'7y8'}]);prev=await preview('owner');await call('owner',await syncOp('owner',prev));
  assert.ok((await db.query("select m.tipo from mc_private.movimientos_padron m join mc_private.inscripciones i on i.id=m.inscription_id where i.person_id=$1 and i.activity=$2",[person.id,COL])).rows.some(x=>x.tipo==='MOVIMIENTO'));
+});
+await test('homónimos del mismo equipo: asistencia y evaluación independientes por ID; alta manual bloqueada',async()=>{
+ const rows=[1,2].map(i=>({fila:i+1,filaId:'c0000000-0000-4000-8000-00000000000'+i,apellido:'Prueba Homónima',nombre:'Ana',dni:'',categoria:'Homónimos',equipo:'A'}));
+ await setStaging(rows);let pv=await preview('owner');assert.equal(pv.conflictos.length,1);
+ const decisiones={[rows[1].filaId]:{action:'nueva'}};
+ pv=await call('owner',{deporte:COL,decisiones},'/api/padron/preview');assert.equal(pv.altas.length,2);assert.equal(pv.errores.length,0);
+ await call('owner',await syncOp('owner',pv,{decisiones}));
+ let snapshot=await call('owner',{tipo:'LECTURA',deporte:COL});
+ const group=snapshot.padron.filter(p=>p.categoria==='Homónimos');assert.equal(group.length,2);assert.notEqual(group[0].id,group[1].id);
+ const args={deporte:COL,categoria:'Homónimos',equipo:'A'};
+ await call('owner',operation(snapshot,'ASISTENCIA',{...args,datos:{['@id:'+group[0].id]:'P | Sem:N',['@id:'+group[1].id]:'A | Sem:N'}}));
+ for(let i=0;i<2;i++){snapshot=await call('owner',{tipo:'LECTURA',deporte:COL});await call('owner',operation(snapshot,'EVALUACION',{...args,jugador:group[i].jugador,subjectId:group[i].id,notas:{Tiro:5+i}}));}
+ snapshot=await call('owner',{tipo:'LECTURA',deporte:COL});
+ assert.equal(snapshot.asistencia.filter(r=>r.categoria==='Homónimos').length,2);
+ assert.deepEqual(snapshot.evaluaciones.filter(r=>r.categoria==='Homónimos').map(r=>r.notas.Tiro).sort(),[5,6]);
+ await assert.rejects(()=>call('owner',operation(snapshot,'ALTA_PADRON',{...args,jugadores:[{jugador:'Prohibido'}]})),/exclusivamente/);
 });
 await db.close();
