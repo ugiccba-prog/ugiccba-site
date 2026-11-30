@@ -39,6 +39,7 @@ function planPadron(state,rawRows){
       const sameGroup=cands.filter(p=>same(p.categoria,row.categoria)&&same(p.equipo,row.equipo)),pick=sameGroup.length?sameGroup:cands;
       if(pick.length>1){err(row,'Hay más de una persona con ese nombre en el padrón. Agregá el DNI.');cands.forEach(p=>seen.add(p.id));continue;}
       match=pick[0]||null;
+      if(match&&!activo(match)){err(row,'La coincidencia por nombre corresponde a una inscripción inactiva. Dirección debe verificar la identidad antes de reincorporarla.');seen.add(match.id);continue;}
     }
     if(!match){items.push({fila:row.fila,row,person:null,alta:true});continue;}
     if(used.has(match.id)){err(row,'Esa persona ya figura en otra fila.');seen.add(match.id);continue;}
@@ -48,10 +49,10 @@ function planPadron(state,rawRows){
     items.push({fila:row.fila,row,person:match,reactiva,mueve,renombra,agregaDni});
   }
   // Una planilla vacía o cortada en el tope no autoriza a proponer bajas.
-  const confiable=rows.length>0&&rows.length<500&&items.length+sinCambios>0;
+  const confiable=rows.length>0&&rows.length<500&&errores.length===0&&items.length+sinCambios===rows.length;
   const bajasPropuestas=confiable?people.filter(p=>activo(p)&&!seen.has(p.id)).map(p=>({id:p.id,jugador:p.jugador,categoria:p.categoria,equipo:p.equipo})):[];
   const plan={items,errores,sinCambios,bajasPropuestas,totalFilas:rows.length,sinBajas:!confiable};
-  plan.hash=sha({items:items.map(i=>[i.fila,i.row.categoria,i.row.equipo,i.row.jugador,i.row.dni,i.person?.id||null,Boolean(i.reactiva),Boolean(i.mueve),Boolean(i.renombra),Boolean(i.agregaDni)]),bajas:bajasPropuestas.map(b=>b.id),errores,sinCambios});
+  plan.hash=sha({rows,items:items.map(i=>[i.fila,i.row.categoria,i.row.equipo,i.row.jugador,i.row.dni,i.person?.id||null,Boolean(i.reactiva),Boolean(i.mueve),Boolean(i.renombra),Boolean(i.agregaDni)]),bajas:bajasPropuestas.map(b=>b.id),errores,sinCambios});
   return plan;
 }
 function previewPadron(state,rows,actor){
