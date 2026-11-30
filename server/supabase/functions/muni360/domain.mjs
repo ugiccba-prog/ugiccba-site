@@ -20,10 +20,11 @@ function padronRow(r,i){
   const apellido=tidy(r?.apellido),nombre=tidy(r?.nombre),jugador=tidy(apellido||nombre?apellido+' '+nombre:r?.jugador);
   return {fila:Number.isInteger(r?.fila)?r.fila:i+2,filaId:tidy(r?.filaId),apellido,nombre,categoria:tidy(r?.categoria),equipo:tidy(r?.equipo)||'General',jugador,dni:String(r?.dni??'').replace(/[.\s]/g,''),key:nameKey(jugador)};
 }
-function planPadron(state,rawRows,decisiones={}){
+function planPadron(state,rawRows,decisiones={},registry={}){
   const rows=(Array.isArray(rawRows)?rawRows:[]).map(padronRow),people=state.padron,errores=[],conflictos=[],items=[],seen=new Set(),used=new Set(),dniRows=new Map(),rowIds=new Set(),groupNames=new Map();
   const err=(row,motivo)=>errores.push({fila:row.fila,jugador:row.jugador,motivo});
   const byDni=new Map(people.filter(p=>p.dni).map(p=>[p.dni,p])),byRow=new Map(people.filter(p=>p.sheetRowId).map(p=>[p.sheetRowId,p]));
+  const external=new Map();for(const p of registry.candidates||[]){if(!external.has(p.key))external.set(p.key,[]);external.get(p.key).push(p);}
   const names=new Map();for(const p of people){const k=nameKey(p.jugador);if(!names.has(k))names.set(k,[]);names.get(k).push(p);}
   const conflict=(row,motivo,candidates=[],actions=[])=>{candidates.forEach(p=>seen.add(p.id));conflictos.push({fila:row.fila,filaId:row.filaId,jugador:row.jugador,motivo,actions,candidatos:candidates.map(p=>({id:p.id,jugador:p.jugador,categoria:p.categoria,equipo:p.equipo,activo:activo(p)}))});err(row,motivo);};
   let sinCambios=0;
@@ -59,7 +60,24 @@ function planPadron(state,rawRows,decisiones={}){
         match=pick[0];
       }
     }
-    if(!match){items.push({fila:row.fila,row,person:null,alta:true});continue;}
+    if(!match){
+      let institutionalId=null;
+      const known=registry.dniIds?.[row.dni];
+      if(known?.status==='reservado'){conflict(row,'El DNI requiere revisión de Dirección.');continue;}
+      if(known?.id){institutionalId=known.id;}
+      else if(modern&&(external.get(row.key)||[]).length){
+        const candidates=external.get(row.key);
+        if(candidates.some(p=>!p.id)){conflict(row,'Hay una posible identidad institucional. Dirección debe revisar.');continue;}
+        if(decision?.action==='vincular')institutionalId=candidates.find(p=>p.id===decision.id)?.id||null;
+        if(!institutionalId&&decision?.action!=='nueva'){
+          conflict(row,'Existe una posible identidad institucional. Elegí vincular o crear una persona distinta.',candidates.map(p=>({...p,categoria:'Registro institucional',equipo:'Identidad existente'})),['vincular','nueva']);continue;
+        }
+      }
+      if(institutionalId&&people.some(p=>p.id===institutionalId)){conflict(row,'La persona ya tiene una inscripción en esta actividad. Revisá su fila.');continue;}
+      if(institutionalId&&used.has(institutionalId)){err(row,'Esa identidad institucional ya figura en otra fila.');continue;}
+      if(institutionalId)used.add(institutionalId);
+      items.push({fila:row.fila,row,person:null,alta:true,institutionalId});continue;
+    }
     if(used.has(match.id)){err(row,'Esa persona ya figura en otra fila.');seen.add(match.id);continue;}
     if(modern&&match.sheetRowId&&match.sheetRowId!==row.filaId&&rowIds.has(match.sheetRowId)){conflict(row,'La inscripción ya está vinculada a otra fila.',[match]);continue;}
     used.add(match.id);seen.add(match.id);
@@ -70,17 +88,17 @@ function planPadron(state,rawRows,decisiones={}){
   const confiable=rows.length>0&&errores.length===0&&items.length+sinCambios===rows.length;
   const bajasPropuestas=confiable?people.filter(p=>activo(p)&&!seen.has(p.id)).map(p=>({id:p.id,jugador:p.jugador,categoria:p.categoria,equipo:p.equipo})):[];
   const plan={items,errores,conflictos,sinCambios,bajasPropuestas,totalFilas:rows.length,sinBajas:!confiable};
-  plan.hash=sha({rows,decisiones,items:items.map(i=>[i.fila,i.row.filaId,i.row.categoria,i.row.equipo,i.row.jugador,i.row.dni,i.person?.id||null,Boolean(i.reactiva),Boolean(i.mueve),Boolean(i.renombra),Boolean(i.agregaDni),Boolean(i.vincula)]),bajas:bajasPropuestas.map(b=>b.id),errores,sinCambios});
+  plan.hash=sha({rows,decisiones,registryRevision:registry.revision||null,items:items.map(i=>[i.fila,i.row.filaId,i.row.categoria,i.row.equipo,i.row.jugador,i.row.dni,i.person?.id||i.institutionalId||null,Boolean(i.reactiva),Boolean(i.mueve),Boolean(i.renombra),Boolean(i.agregaDni),Boolean(i.vincula)]),bajas:bajasPropuestas.map(b=>b.id),errores,sinCambios});
   return plan;
 }
-function previewPadron(state,rows,actor,decisiones={}){
-  const plan=planPadron(state,rows,decisiones),at=i=>({categoria:i.person.categoria,equipo:i.person.equipo}),item=i=>({fila:i.fila,filaId:i.row.filaId,jugador:i.row.jugador,categoria:i.row.categoria,equipo:i.row.equipo,conDni:Boolean(i.row.dni)});
+function previewPadron(state,rows,actor,decisiones={},registry={}){
+  const plan=planPadron(state,rows,decisiones,registry),at=i=>({categoria:i.person.categoria,equipo:i.person.equipo}),item=i=>({fila:i.fila,filaId:i.row.filaId,jugador:i.row.jugador,categoria:i.row.categoria,equipo:i.row.equipo,conDni:Boolean(i.row.dni)});
   return {altas:plan.items.filter(i=>i.alta).map(item),movimientos:plan.items.filter(i=>i.mueve).map(i=>({...item(i),de:at(i)})),reactivaciones:plan.items.filter(i=>i.reactiva).map(item),correcciones:plan.items.filter(i=>(i.renombra||i.agregaDni||i.vincula)&&!i.alta).map(i=>({...item(i),antes:i.person.jugador,cambios:[i.renombra?'nombre':null,i.agregaDni?'DNI':null,i.vincula?'vínculo de fila':null].filter(Boolean)})),sinCambios:plan.sinCambios,bajasPropuestas:plan.bajasPropuestas,errores:plan.errores,conflictos:plan.conflictos,totalFilas:plan.totalFilas,sinBajas:plan.sinBajas,puedeConfirmarBajas:MANAGERS.includes(actor.rol),hash:plan.hash};
 }
 function text(v,max=160){if(typeof v!=='string'||!v.trim()||v.length>max||['__proto__','constructor','prototype'].includes(v.trim().toLowerCase()))invalid('Texto obligatorio o demasiado extenso.');return v.trim();}
 function member(state,d){const matches=state.padron.filter(p=>activo(p)&&same(p.categoria,d.categoria)&&same(p.equipo,d.equipo)&&same(p.jugador,d.jugador));if(matches.length!==1)invalid('Deportista inexistente o duplicado en el grupo.');return matches[0];}
 function validateDate(date){if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)invalid('Fecha inválida.');}
-function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString()}={}){
+function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(),registry={}}={}){
   // An entire Excel workbook is validated and applied to one immutable copy.
   // If any group is invalid, no operation can be committed.
   if(d.tipo==='ALTA_PADRON_LOTE'){
@@ -102,7 +120,7 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
   }
   if(d.tipo==='PADRON_SYNC'){
     if(!Array.isArray(d.rows)||new TextEncoder().encode(JSON.stringify(d.rows)).byteLength>2000000)invalid('El padrón completo excede la capacidad de una operación. No se aplicaron cambios.');
-    const plan=planPadron(before,d.rows,d.decisiones||{});
+    const plan=planPadron(before,d.rows,d.decisiones||{},registry);
     if(d.hash!==plan.hash)throw new AccessError('CONFLICTO','La planilla o el padrón cambiaron desde que los revisaste. Volvé a revisar antes de aplicar.',409);
     const bajas=Array.isArray(d.bajas)?d.bajas:[];
     if(bajas.length>d.rows.length+before.padron.length||bajas.some(id=>typeof id!=='string'))invalid('Bajas inválidas.');
@@ -113,7 +131,7 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
     if(plan.items.some(i=>i.row.dni)&&!actor.capabilities.verDni)throw new AccessError('PERMISOS','No tenés permiso para cargar DNI.');
     for(const i of plan.items){
       const r=i.row;
-      if(i.alta){s.padron.push({id:randomUUID(),categoria:r.categoria,equipo:r.equipo,jugador:r.jugador,dni:r.dni,apellido:r.apellido,nombre:r.nombre,...(r.filaId?{sheetRowId:r.filaId}:{})});continue;}
+      if(i.alta){s.padron.push({id:i.institutionalId||randomUUID(),categoria:r.categoria,equipo:r.equipo,jugador:r.jugador,dni:r.dni,apellido:r.apellido,nombre:r.nombre,...(r.filaId?{sheetRowId:r.filaId}:{})});continue;}
       const p=byId.get(i.person.id);
       if(i.reactiva){delete p.activo;delete p.bajaFecha;delete p.bajaPor;}
       if(i.mueve){p.categoria=r.categoria;p.equipo=r.equipo;}
@@ -252,4 +270,4 @@ function records(state){
   grouped('padron',state.padron,['categoria','equipo']);grouped('asistencia',state.asistencia,['fecha','categoria','equipo']);grouped('evaluaciones',state.evaluaciones,['fecha','categoria','equipo','jugador']);grouped('sesiones',state.sesiones,['id']);result.set('config',{kind:'config',gestos:state.gestos,email:state.email});return result;
 }
 function fromRecords(docs,fichas=[]){const s=empty();for(const doc of docs){const r=typeof doc.data==='function'?doc.data():doc;if(r.kind==='config'){s.gestos=r.gestos||[];s.email=r.email||'';}else if(s[r.kind])s[r.kind].push(...r.rows);}for(const doc of fichas){s.fichas[doc.id]=typeof doc.data==='function'?doc.data():doc.value;}return s;}
-export {activo,planPadron,previewPadron,sha,copy,resource,empty,applyOperation,visible,auditSlice,records,fromRecords,puedeVerObservacion};
+export {activo,nameKey,planPadron,previewPadron,sha,copy,resource,empty,applyOperation,visible,auditSlice,records,fromRecords,puedeVerObservacion};
