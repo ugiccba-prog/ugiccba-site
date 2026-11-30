@@ -9,7 +9,7 @@
   }
   const normalized = v => String(v||'').trim().toLowerCase();
   const rosterFor = (snapshot,payload) => (snapshot.padron||[]).filter(p=>normalized(p.categoria)===normalized(payload.categoria) && normalized(p.equipo)===normalized(payload.equipo)).map(p=>[p.id,p.jugador]);
-  const keyFor = d => ['DUA','LEGAJO','RECONOCIMIENTO'].includes(d.tipo) ? JSON.stringify([d.tipo==='DUA'?'DUA':'LEGAJO',d.subjectId]) : JSON.stringify([d.tipo, normalized(d.categoria), normalized(d.equipo), d.fecha || '', normalized(d.jugador)]);
+  const keyFor = d => ['DUA','LEGAJO','RECONOCIMIENTO'].includes(d.tipo) ? JSON.stringify([d.tipo==='DUA'?'DUA':'LEGAJO',d.subjectId]) : JSON.stringify([d.tipo, normalized(d.categoria), normalized(d.equipo), d.fecha || '', normalized(d.tipo==='EVALUACION'&&d.subjectId?d.subjectId:d.jugador)]);
   const splitAverage = (evaluaciones, comunes) => {
     const groups = { tecnico: [], formativo: [] };
     evaluaciones.forEach(e => Object.entries(e.notas || {}).forEach(([g, n]) => {
