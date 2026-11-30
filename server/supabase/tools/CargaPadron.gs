@@ -65,9 +65,13 @@ function leerCargaPadronUGI(sheet){
 
 // Un fallo de lectura no debe dejar un padrón parcial listo para aplicar.
 function actualizarStagingPadronUGI(t,rpc,props){
- var prop='MC_CARGA_V2_HASH_'+Utilities.base64EncodeWebSafe(t.activity);
+ var common={p_activity:t.activity,p_sheet:t.sheet_id};
+ function send(action,args){var result=rpc('mc_worker_padron_batch',Object.assign({},common,{p_action:action},args||{}));if(result.ok!==true)throw Error('No se confirmó '+action);return result;}
  try{
-  var rows=leerCargaPadronUGI(t.sheet_id),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows)));
-  if(props.getProperty(prop)!==hash){var ack=rpc('mc_worker_staging',{p_activity:t.activity,p_sheet:t.sheet_id,p_rows:rows});if(ack.ok!==true||ack.rows!==rows.length)throw Error('No se confirmó el padrón completo.');props.setProperty(prop,hash);}
- }catch(e){props.deleteProperty(prop);try{rpc('mc_worker_staging',{p_activity:t.activity,p_sheet:t.sheet_id,p_rows:[]});}catch(ignore){}console.error('CargaPadron no disponible; revisar sincronización de '+t.activity);}
+  var rows=leerCargaPadronUGI(t.sheet_id),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows))),batch=Utilities.getUuid();
+  var begin=send('begin',{p_batch:batch,p_total:rows.length,p_hash:hash});
+  if(begin.unchanged)return;
+  for(var i=0;i<rows.length;i+=500){var part=rows.slice(i,i+500),ack=send('part',{p_batch:batch,p_offset:i,p_rows:part});if(ack.rows!==part.length)throw Error('Parte incompleta');}
+  var end=send('finish',{p_batch:batch});if(end.rows!==rows.length)throw Error('Padrón incompleto');
+ }catch(e){try{send('invalidate');}catch(ignore){}console.error('CargaPadron no disponible; revisar sincronización de '+t.activity);}
 }
