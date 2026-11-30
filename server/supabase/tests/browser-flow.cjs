@@ -118,6 +118,16 @@ async function until(check){const end=Date.now()+12000;while(Date.now()<end){if(
   await until(async()=>await page.locator('#mp-results').textContent().then(t=>t.includes('Presentes')));
   await page.locator('#daily-presence-panel summary').click();
   assert.equal(await page.locator('#mp-date').isVisible(),false);
+  // Revisión del padrón desde la pestaña CargaPadron: vista previa, baja autorizada y nada se borra.
+  await fixture.db.query("insert into mc_private.staging values('Colonia',$1) on conflict(activity) do update set rows=excluded.rows",[JSON.stringify([{fila:2,apellido:'ficticio',nombre:'Juan',dni:'12345678',categoria:'Mini',equipo:'A'},{fila:3,apellido:'Nueva',nombre:'Persona',dni:'',categoria:'Mini',equipo:'B'},{fila:4,apellido:'Mala',nombre:'Fila',dni:'abc',categoria:'Mini',equipo:'B'}])]);
+  await page.locator('#tab-btn-padron').click();await page.locator('#importar-sheets').click();await page.locator('#padron-sheets[open]').waitFor();
+  const revision=await page.locator('#padron-sheets-body').textContent();
+  assert.match(revision,/Altas \(1\)/);assert.match(revision,/Nueva Persona/);assert.match(revision,/Fila 4.*DNI inválido/);assert.equal(await page.locator('#padron-sheets-body [data-baja]').count(),2);
+  assert.equal(await page.locator('#padron-sheets-aplicar').isEnabled(),true);assert.equal(JSON.stringify(revision).includes('12345678'),false);
+  await page.locator('#padron-sheets-body [data-baja]').first().check();page.once('dialog',d=>d.accept());await page.locator('#padron-sheets-aplicar').click();await page.locator('#padron-sheets').waitFor({state:'hidden'});
+  await until(async()=>(await fixture.rpc('mc_service',{p_action:'load',p:{uid:'owner',activity:'Colonia',scope:'dashboard'}})).state.padron.length===4);
+  const stored=(await fixture.rpc('mc_service',{p_action:'load',p:{uid:'owner',activity:'Colonia',scope:'dashboard'}})).state.padron;
+  assert.equal(stored.filter(p=>p.activo===false).length,1);assert.ok(stored.some(p=>p.jugador==='Nueva Persona'));assert.equal((await e.read('owner','Colonia')).padron.length,3);
 
   for(const [route,activity] of [['colonia','Colonia'],['coyfd','COYFD']]){
    await page.goto('http://127.0.0.1:'+port+'/muni360/'+route+'/?qa=owner');await page.locator('#app-screen').waitFor({state:'visible'});

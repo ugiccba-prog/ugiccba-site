@@ -1,6 +1,6 @@
 // Read-only projection of the current season. Included in both bridge variants.
 function tablasAsistenciaHorizontalUGI(state,activity){
- var groups=new Map(),out={},activityDates=new Set(),food=activity==='Colonia';
+ var groups=new Map(),out={},activityDates=new Set(),food=activity==='Colonia',inactive=new Set();
  var norm=function(v){return String(v||'').trim().toLocaleLowerCase('es');};
  function ensure(r){
   var cat=String(r.categoria||'Sin categoría').trim(),eq=String(r.equipo||'General').trim()||'General',key=JSON.stringify([cat,eq]);
@@ -8,6 +8,8 @@ function tablasAsistenciaHorizontalUGI(state,activity){
   return groups.get(key);
  }
  (state.padron||[]).forEach(function(p){
+  // Una baja no figura en el plantel; si tiene registros, aparece con su historial marcada como baja.
+  if(p.activo===false){if(p.id)inactive.add('id:'+p.id);return;}
   var g=ensure(p),name=String(p.jugador||'').trim();if(!name)return;
   var id=p.id?'id:'+p.id:'nombre:'+norm(name);
   if(!g.people.has(id))g.people.set(id,{name:name,marks:new Map()});
@@ -18,7 +20,7 @@ function tablasAsistenciaHorizontalUGI(state,activity){
   if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T12:00:00Z'))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date)return;
   var g=ensure(r),name=String(r.jugador||'').trim();if(!name)return;
   var aliases=g.aliases.get(norm(name)),id=r.jugadorId?'id:'+r.jugadorId:aliases&&aliases.size===1?Array.from(aliases)[0]:'nombre:'+norm(name);
-  if(!g.people.has(id))g.people.set(id,{name:name,marks:new Map()});
+  if(!g.people.has(id))g.people.set(id,{name:inactive.has(id)?name+' (baja)':name,marks:new Map()});
   g.dates.add(date);activityDates.add(date);
   var match=String(r.estado||'').match(/^([PAT])(?:\s*\||\s*$)/);if(!match)return;
   var marks=g.people.get(id).marks;if(!marks.has(date))marks.set(date,new Set());var withFood=food&&['P','T'].indexOf(match[1])>=0&&/(?:^|\|)\s*(?:🍴\s*)?(?:Comida|Comedor)\s*(?:\||$)/i.test(String(r.estado||''));marks.get(date).add(match[1]+(withFood?' 🍴':''));

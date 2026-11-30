@@ -7,7 +7,7 @@ export function presenceDate(value,now){
  return date;
 }
 export function dailyPresence(activity,state,date){
- const roster=state.padron||[],groups=new Map(),aliases=new Map();
+ const roster=(state.padron||[]).filter(p=>p.activo!==false),groups=new Map(),aliases=new Map();
  const ensure=r=>{const k=group(r);if(!groups.has(k))groups.set(k,{categoria:r.categoria||'Sin categoría',equipo:r.equipo||'General',people:new Map()});return groups.get(k);};
  const alias=r=>JSON.stringify([group(r),norm(r.jugador)]);
  for(const p of roster){const k=alias(p);if(!aliases.has(k))aliases.set(k,new Set());if(p.id)aliases.get(k).add(String(p.id));}

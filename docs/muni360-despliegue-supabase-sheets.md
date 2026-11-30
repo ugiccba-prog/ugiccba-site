@@ -344,6 +344,12 @@ El archivo `server/supabase/tools/SheetsInstitucional.gs` organiza en `estilosYO
 
 ---
 
+## Actualización del 30/11/2026 · Padrón desde Sheets
+
+- **Edge Function `muni360` (versión 27, desplegada el 30/11/2026 a las 21:16 UTC, `verify_jwt: false`):** cambian `core.mjs`, `domain.mjs`, `policy.mjs`, `dashboard.mjs`, `presence.mjs` y `competencia.mjs` (siguen siendo 11 archivos). Verificada con `muni360-verificacion` y descargada después: 11/11 idénticos al repo. Al transcribir por el conector, los escapes `\uXXXX` dentro de expresiones regulares pueden llegar convertidos en el carácter; usar clases como `\p{M}` o comparar siempre después de desplegar. Agrega la ruta `/api/padron/preview`, la operación `PADRON_SYNC` y la baja lógica (`activo:false`). Compatible con el portal anterior.
+- **Apps Script:** `server/supabase/tools/CargaPadron.gs` (incluido en `SheetsInstitucional.gs` y `SheetsCompleto.gs`) lee `CargaPadron` con 6 columnas, escribe `Estado` y migra el formato anterior.
+- **Sin migraciones SQL nuevas.** Volver atrás es redesplegar la v26 y el Apps Script anterior; las personas dadas de baja con `activo:false` seguirían en el padrón (la v26 no las filtra).
+
 ## Actualización del 27/11/2026 · Profesores por grupo en Colonia y COYFD
 
 - **Migración aplicada (`kaalffshnrkxviqaymhv`):** `server/supabase/sql/020_team_access_colonia_coyfd.sql` (`muni360_team_access_colonia_coyfd`), que actualiza `public.mc_team_access` para habilitar la asignación y el filtrado por grupo en **Colonia** y **COYFD**.

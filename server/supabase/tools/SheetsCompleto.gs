@@ -2,7 +2,7 @@
 function fechaHoraSupabaseUGI(value){return Utilities.formatDate(new Date(value),'America/Argentina/Buenos_Aires','dd/MM/yyyy HH:mm:ss');}
 function tablasSupabaseUGI(job){
  var s=job.state||{},name=job.activity,hs=job.archives||[],surveys=Array.isArray(job.surveys)?job.surveys:[],p={};
- var padron=Array.isArray(s.padron)?s.padron:[],asistencia=Array.isArray(s.asistencia)?s.asistencia:[],evaluaciones=Array.isArray(s.evaluaciones)?s.evaluaciones:[],gestos=Array.isArray(s.gestos)?s.gestos:[],fichas=s.fichas||{},audit=Array.isArray(job.audit)?job.audit:[];
+ var padron=(Array.isArray(s.padron)?s.padron:[]).filter(function(p){return p.activo!==false;}),asistencia=Array.isArray(s.asistencia)?s.asistencia:[],evaluaciones=Array.isArray(s.evaluaciones)?s.evaluaciones:[],gestos=Array.isArray(s.gestos)?s.gestos:[],fichas=s.fichas||{},audit=Array.isArray(job.audit)?job.audit:[];
  var round2=function(n){return Math.round(n*100)/100;};
  var round1=function(n){return Math.round(n*10)/10;};
  var pctTxt=function(pres,reg){return reg?(round1(pres*100/reg)+'%'):'Sin datos';};
@@ -132,7 +132,7 @@ function tablasSupabaseUGI(job){
 }
 function estilosYOrdenSheetsUGI(sheet,meta,tables){
  var order=['Resumen','Cuestionarios','Padron','Asistencia','Evaluaciones','ApoyosDUA','CargaPadron','Gestos','Cambios','HistorialAsistencia','HistorialEvaluaciones','HistorialPadron','EstadoSync','ControlMuni360'];
- var widths={Resumen:[210,160,95,90,90,90,105,180,120,130],Cuestionarios:[210,85,120,100,90,260,115,240,300],Padron:[140,120,100,200,105,180,105,115,130,115,95],Asistencia:[100,140,115,100,190,170,85,105,130,125],Evaluaciones:[100,140,115,100,190,320,90],ApoyosDUA:[160,115,100,180,220,220,220],CargaPadron:[150,130,220],AsistenciaPorGrupo:[300,520],EstadoSync:[180,380]};
+ var widths={Resumen:[210,160,95,90,90,90,105,180,120,130],Cuestionarios:[210,85,120,100,90,260,115,240,300],Padron:[140,120,100,200,105,180,105,115,130,115,95],Asistencia:[100,140,115,100,190,170,85,105,130,125],Evaluaciones:[100,140,115,100,190,320,90],ApoyosDUA:[160,115,100,180,220,220,220],CargaPadron:[170,150,110,170,140,300],AsistenciaPorGrupo:[300,520],EstadoSync:[180,380]};
  var horizontal=Object.keys(tables).filter(function(t){return t.indexOf('Asist · ')===0;});
  var horizontalActive=horizontal.filter(function(t){return !(tables[t].length===2&&tables[t][1][0]==='Sin registros de esta temporada');});
  var horizontalRetired=horizontal.filter(function(t){return tables[t].length===2&&tables[t][1][0]==='Sin registros de esta temporada';});
@@ -144,7 +144,7 @@ function estilosYOrdenSheetsUGI(sheet,meta,tables){
   var fields='index';
   if(title==='ControlMuni360'){props.hidden=true;fields+=',hidden';}
   reqs.push({updateSheetProperties:{properties:props,fields:fields}});
-  var cols=tables[title]?Math.max.apply(null,tables[title].map(function(r){return r.length;})):(title==='CargaPadron'?3:0);
+  var cols=tables[title]?Math.max.apply(null,tables[title].map(function(r){return r.length;})):(title==='CargaPadron'?6:0);
   if(cols>0){
    reqs.push({repeatCell:{range:{sheetId:tab.sheetId,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:cols},cell:{userEnteredFormat:{backgroundColor:{red:0.043,green:0.145,blue:0.271},textFormat:{foregroundColor:{red:1,green:1,blue:1},bold:true}}},fields:'userEnteredFormat(backgroundColor,textFormat)'}});
    if(title==='Resumen'){
@@ -176,7 +176,7 @@ function sincronizarMuni360Supabase(){
     var names=Object.keys(tables).concat(['CargaPadron','ControlMuni360']);
     var book=Sheets.Spreadsheets.create({properties:{title:'Muni360 - Supabase - '+job.activity},sheets:names.map(function(title,i){return {properties:{title:title,sheetId:i,gridProperties:{rowCount:1000,columnCount:14}}};})});sheet=book.spreadsheetId;props.setProperty(prop,sheet);
     Sheets.Spreadsheets.Values.update({values:[[marker],[job.activity]]},sheet,"'ControlMuni360'!A1:A2",{valueInputOption:'RAW'});
-    Sheets.Spreadsheets.Values.update({values:[['Categoría','Equipo','Jugador']]},sheet,"'CargaPadron'!A1:C1",{valueInputOption:'RAW'});
+    prepararCargaPadronUGI(sheet,[],[]);
    }
    var check=Sheets.Spreadsheets.Values.get(sheet,"'ControlMuni360'!A1:A2").values||[];if(check[0]?.[0]!==marker||check[1]?.[0]!==job.activity)throw Error('Destino rechazado: no es una vista nueva de la migración.');
    var meta=Sheets.Spreadsheets.get(sheet,{fields:'sheets.properties'}).sheets.map(function(x){return x.properties;});
@@ -202,7 +202,7 @@ function sincronizarMuni360Supabase(){
    Sheets.Spreadsheets.batchUpdate({requests:requests},sheet);
    var titles=Object.keys(tables),actual=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:titles.map(function(t){return "'"+t+"'";}),valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
    titles.forEach(function(t,i){var expected=tables[t],cols=Math.max.apply(null,expected.map(function(r){return r.length;}));function canonical(rows){return JSON.stringify(rows.map(function(r){return Array.from({length:cols},function(_,j){return String(r[j]??'');});}));}if(canonical(expected)!==canonical(actual[i].values||[]))throw Error('Sheets no confirmó '+t+'; no se marca como sincronizado.');});
-   var staging=(Sheets.Spreadsheets.Values.get(sheet,"'CargaPadron'!A2:C501",{valueRenderOption:'UNFORMATTED_VALUE'}).values||[]).filter(function(r){return r[0]&&r[1]&&r[2];}).map(function(r){return {categoria:String(r[0]),equipo:String(r[1]),jugador:String(r[2])};});
+   var staging=leerCargaPadronUGI(sheet);
    var ack=rpc('mc_worker_ack',{p_activity:job.activity,p_version:job.version,p_sheet:sheet,p_staging:staging});if(ack.verified!==true||ack.version!==job.version)throw Error('Confirmación incompleta.');verified++;
   });
   console.log('MUNI360_SUPABASE_SYNC '+JSON.stringify({verified:verified}));return {verified:verified};
@@ -214,9 +214,73 @@ function activarMuni360Supabase(){
  console.log('MUNI360_SUPABASE_PUENTE_ACTIVO '+JSON.stringify(result));
 }
 
+// CargaPadron: la pestaña que editan Coordinación y Dirección. Included in both bridge variants.
+// Formato (igual en todas las planillas): Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado
+// La columna Estado la escribe el puente. Nada de esto borra personas: las bajas se autorizan en Muni360.
+var CARGA_PADRON_ENCABEZADO_UGI=['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado'];
+function filasCargaPadronUGI(values){
+ var staging=[],estados=[],dnis={},nombres={};
+ function txt(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
+ function clave(a,n){return (a+' '+n).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').split(/[^a-z0-9ñ]+/).filter(Boolean).sort().join(' ');}
+ var rows=Array.isArray(values)?values:[];
+ for(var i=0;i<rows.length;i++){
+  var r=rows[i]||[],fila=i+2,apellido=txt(r[0]),nombre=txt(r[1]),dni=String(r[2]==null?'':r[2]).replace(/[.\s]/g,''),categoria=txt(r[3]),tira=txt(r[4]);
+  if(!apellido&&!nombre&&!dni&&!categoria&&!tira){estados.push('');continue;}
+  staging.push({fila:fila,apellido:apellido,nombre:nombre,dni:dni,categoria:categoria,equipo:tira||'General'});
+  var k=clave(apellido,nombre),estado='Listo para revisar en Muni360';
+  if(!apellido&&!nombre)estado='Falta el apellido y nombre';
+  else if(!categoria)estado='Falta el equipo o grupo';
+  else if(dni&&!/^\d{7,8}$/.test(dni))estado='DNI inválido: 7 u 8 números';
+  else if(dni&&dnis[dni])estado='DNI repetido (fila '+dnis[dni]+')';
+  else if(nombres[k]&&(!dni||!nombres[k].dni))estado='Nombre repetido (fila '+nombres[k].fila+'): agregá el DNI';
+  if(dni&&!dnis[dni])dnis[dni]=fila;
+  if(k&&!nombres[k])nombres[k]={fila:fila,dni:dni};
+  estados.push(estado);
+ }
+ return {staging:staging,estados:estados};
+}
+// Antes la pestaña tenía Categoría | Equipo | Jugador. Se conservan esas filas en el formato nuevo.
+function migrarCargaPadronUGI(head,rows){
+ var old=(head||[]).slice(0,3).map(function(v){return String(v==null?'':v).trim().toLowerCase();}).join('|')==='categoría|equipo|jugador';
+ if(!old)return rows;
+ return rows.map(function(r){return [r[2]==null?'':r[2],'','',r[0]==null?'':r[0],r[1]==null?'':r[1],''];});
+}
+function prepararCargaPadronUGI(sheet,head,rows){
+ var want=CARGA_PADRON_ENCABEZADO_UGI;
+ if(head&&want.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return false;
+ var gid=Sheets.Spreadsheets.get(sheet,{fields:'sheets.properties'}).sheets.map(function(x){return x.properties;}).filter(function(t){return t.title==='CargaPadron';})[0];
+ if(!gid)throw Error('Falta la pestaña CargaPadron.');
+ var migrated=migrarCargaPadronUGI(head,rows||[]);
+ Sheets.Spreadsheets.Values.update({values:[want].concat(migrated)},sheet,"'CargaPadron'!A1:F"+(migrated.length+1),{valueInputOption:'RAW'});
+ var id=gid.sheetId,widths=[170,150,110,170,140,300];
+ var requests=[
+  {repeatCell:{range:{sheetId:id,startRowIndex:1,endRowIndex:1000,startColumnIndex:2,endColumnIndex:3},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
+  {repeatCell:{range:{sheetId:id,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:6},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:0.86,green:0.92,blue:0.97}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
+  {updateSheetProperties:{properties:{sheetId:id,gridProperties:{frozenRowCount:1}},fields:'gridProperties.frozenRowCount'}},
+  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,endRowIndex:1000,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C$1000,$C2)>1)'}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
+ ].concat(widths.map(function(w,i){return {updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:i,endIndex:i+1},properties:{pixelSize:w},fields:'pixelSize'}};}));
+ Sheets.Spreadsheets.batchUpdate({requests:requests},sheet);
+ return true;
+}
+// Devuelve las filas para revisar en Muni360 (hasta 500) y deja el Estado de cada fila al día.
+function leerCargaPadronUGI(sheet){
+ var ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A1:F1","'CargaPadron'!A2:F502"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
+ var head=(ranges[0].values||[])[0]||[],rows=ranges[1].values||[];
+ if(prepararCargaPadronUGI(sheet,head,rows)){
+  ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A2:F502"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;rows=ranges[0].values||[];
+ }
+ if(rows.length>500)rows=rows.slice(0,500);// El servidor no propone bajas si la planilla llega al tope.
+ var carga=filasCargaPadronUGI(rows),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
+ if(JSON.stringify(carga.estados)!==JSON.stringify(actual)){
+  var column=carga.estados.map(function(e){return [e];});
+  while(column.length<rows.length)column.push(['']);
+  if(column.length)Sheets.Spreadsheets.Values.update({values:column},sheet,"'CargaPadron'!F2:F"+(column.length+1),{valueInputOption:'RAW'});
+ }
+ return carga.staging;
+}
 // Read-only projection of the current season. Included in both bridge variants.
 function tablasAsistenciaHorizontalUGI(state,activity){
- var groups=new Map(),out={},activityDates=new Set(),food=activity==='Colonia';
+ var groups=new Map(),out={},activityDates=new Set(),food=activity==='Colonia',inactive=new Set();
  var norm=function(v){return String(v||'').trim().toLocaleLowerCase('es');};
  function ensure(r){
   var cat=String(r.categoria||'Sin categoría').trim(),eq=String(r.equipo||'General').trim()||'General',key=JSON.stringify([cat,eq]);
@@ -224,6 +288,8 @@ function tablasAsistenciaHorizontalUGI(state,activity){
   return groups.get(key);
  }
  (state.padron||[]).forEach(function(p){
+  // Una baja no figura en el plantel; si tiene registros, aparece con su historial marcada como baja.
+  if(p.activo===false){if(p.id)inactive.add('id:'+p.id);return;}
   var g=ensure(p),name=String(p.jugador||'').trim();if(!name)return;
   var id=p.id?'id:'+p.id:'nombre:'+norm(name);
   if(!g.people.has(id))g.people.set(id,{name:name,marks:new Map()});
@@ -234,7 +300,7 @@ function tablasAsistenciaHorizontalUGI(state,activity){
   if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T12:00:00Z'))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date)return;
   var g=ensure(r),name=String(r.jugador||'').trim();if(!name)return;
   var aliases=g.aliases.get(norm(name)),id=r.jugadorId?'id:'+r.jugadorId:aliases&&aliases.size===1?Array.from(aliases)[0]:'nombre:'+norm(name);
-  if(!g.people.has(id))g.people.set(id,{name:name,marks:new Map()});
+  if(!g.people.has(id))g.people.set(id,{name:inactive.has(id)?name+' (baja)':name,marks:new Map()});
   g.dates.add(date);activityDates.add(date);
   var match=String(r.estado||'').match(/^([PAT])(?:\s*\||\s*$)/);if(!match)return;
   var marks=g.people.get(id).marks;if(!marks.has(date))marks.set(date,new Set());var withFood=food&&['P','T'].indexOf(match[1])>=0&&/(?:^|\|)\s*(?:🍴\s*)?(?:Comida|Comedor)\s*(?:\||$)/i.test(String(r.estado||''));marks.get(date).add(match[1]+(withFood?' 🍴':''));

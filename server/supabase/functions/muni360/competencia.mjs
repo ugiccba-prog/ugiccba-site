@@ -11,7 +11,7 @@ export async function handleCompetencia({actor,owner,path,body,rpc,service}){
  if(path==='/api/competencia/roster'){
   if(!Object.values(SPORTS_CONFIG).some(c=>c.activities.includes(body.activity)))invalid('Actividad inválida.');
   const loaded=await service('load',{uid:actor.id,activity:body.activity});
-  return {ok:true,roster:loaded.state.padron.map(p=>({player_id:p.id,player_name:p.jugador,category:p.categoria,team:p.equipo}))};
+  return {ok:true,roster:loaded.state.padron.filter(p=>p.activo!==false).map(p=>({player_id:p.id,player_name:p.jugador,category:p.categoria,team:p.equipo}))};
  }
  if(path!=='/api/competencia/save')throw new AccessError('RUTA','Ruta inexistente.',404);
  const c=body.competition,cfg=SPORTS_CONFIG[body.sportKey];
