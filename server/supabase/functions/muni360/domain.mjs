@@ -15,49 +15,67 @@ function invalid(message){throw new AccessError('VALIDACION',message,400);}
 const fold=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const nameKey=v=>fold(v).split(' ').filter(Boolean).sort().join(' ');
 const tidy=v=>String(v??'').replace(/\s+/g,' ').trim();
+const rowIdValid=v=>/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v);
 function padronRow(r,i){
   const apellido=tidy(r?.apellido),nombre=tidy(r?.nombre),jugador=tidy(apellido||nombre?apellido+' '+nombre:r?.jugador);
-  return {fila:Number.isInteger(r?.fila)?r.fila:i+2,categoria:tidy(r?.categoria),equipo:tidy(r?.equipo)||'General',jugador,dni:String(r?.dni??'').replace(/[.\s]/g,''),key:nameKey(jugador)};
+  return {fila:Number.isInteger(r?.fila)?r.fila:i+2,filaId:tidy(r?.filaId),apellido,nombre,categoria:tidy(r?.categoria),equipo:tidy(r?.equipo)||'General',jugador,dni:String(r?.dni??'').replace(/[.\s]/g,''),key:nameKey(jugador)};
 }
-function planPadron(state,rawRows){
-  const rows=(Array.isArray(rawRows)?rawRows:[]).map(padronRow),people=state.padron,errores=[],items=[],seen=new Set(),used=new Set(),dniRows=new Map(),nameRows=new Map();
+function planPadron(state,rawRows,decisiones={}){
+  const rows=(Array.isArray(rawRows)?rawRows:[]).map(padronRow),people=state.padron,errores=[],conflictos=[],items=[],seen=new Set(),used=new Set(),dniRows=new Map(),rowIds=new Set(),groupNames=new Map();
   const err=(row,motivo)=>errores.push({fila:row.fila,jugador:row.jugador,motivo});
-  const looseSeen=row=>{const m=people.filter(p=>nameKey(p.jugador)===row.key);if(row.key&&m.length===1)seen.add(m[0].id);};
-  const byDni=new Map(people.filter(p=>p.dni).map(p=>[p.dni,p]));
+  const byDni=new Map(people.filter(p=>p.dni).map(p=>[p.dni,p])),byRow=new Map(people.filter(p=>p.sheetRowId).map(p=>[p.sheetRowId,p]));
+  const names=new Map();for(const p of people){const k=nameKey(p.jugador);if(!names.has(k))names.set(k,[]);names.get(k).push(p);}
+  const conflict=(row,motivo,candidates=[],actions=[])=>{candidates.forEach(p=>seen.add(p.id));conflictos.push({fila:row.fila,filaId:row.filaId,jugador:row.jugador,motivo,actions,candidatos:candidates.map(p=>({id:p.id,jugador:p.jugador,categoria:p.categoria,equipo:p.equipo,activo:activo(p)}))});err(row,motivo);};
   let sinCambios=0;
   for(const row of rows){
+    const modern=Boolean(row.filaId),decision=modern&&Object.hasOwn(decisiones,row.filaId)?decisiones[row.filaId]:null;
+    if(modern&&!rowIdValid(row.filaId)){err(row,'Identificador técnico de fila inválido.');continue;}
+    if(modern&&rowIds.has(row.filaId)){err(row,'Identificador técnico de fila repetido.');continue;}
+    if(modern)rowIds.add(row.filaId);
     if(!row.jugador){err(row,'Falta el nombre y apellido.');continue;}
-    if(!row.categoria){err(row,'Falta el equipo o grupo.');looseSeen(row);continue;}
-    if(row.dni&&!/^\d{7,8}$/.test(row.dni)){err(row,'DNI inválido: tiene que tener 7 u 8 números.');looseSeen(row);continue;}
-    if(row.dni){if(dniRows.has(row.dni)){err(row,'DNI repetido: ya figura en la fila '+dniRows.get(row.dni)+'.');looseSeen(row);continue;}dniRows.set(row.dni,row.fila);}
-    const prior=nameRows.get(row.key);
-    if(prior&&(!row.dni||!prior.dni)){err(row,'Nombre repetido (fila '+prior.fila+'): agregá el DNI para distinguirlas.');looseSeen(row);continue;}
-    if(!prior)nameRows.set(row.key,{fila:row.fila,dni:row.dni});
-    let match=row.dni?byDni.get(row.dni)||null:null,porDni=Boolean(match);
+    if(!row.categoria){err(row,'Falta el equipo o grupo.');continue;}
+    if(row.dni&&!/^\d{7,8}$/.test(row.dni)){err(row,'DNI inválido: tiene que tener 7 u 8 números.');continue;}
+    if(row.dni){if(dniRows.has(row.dni)){err(row,'DNI repetido: ya figura en la fila '+dniRows.get(row.dni)+'.');continue;}dniRows.set(row.dni,row.fila);}
+    const groupKey=JSON.stringify([fold(row.categoria),fold(row.equipo),row.key]);
+    if(groupNames.has(groupKey)){err(row,'Hay dos personas con el mismo nombre en este grupo. Requiere identificación individual antes de aplicar.');continue;}
+    groupNames.set(groupKey,row.fila);
+    const rowMatch=modern?byRow.get(row.filaId):null,dniMatch=row.dni?byDni.get(row.dni):null;
+    if(rowMatch&&dniMatch&&rowMatch.id!==dniMatch.id){conflict(row,'El DNI corresponde a otra persona. Dirección debe revisar.',[rowMatch,dniMatch]);continue;}
+    let match=rowMatch||dniMatch||null;
+    if(match&&row.dni&&match.dni&&row.dni!==match.dni){conflict(row,'El DNI cambió. Dirección debe revisar la identidad.',[match]);continue;}
+    if(rowMatch&&nameKey(rowMatch.jugador)!==row.key&&!dniMatch&&decision?.action!=='corregir'){
+      conflict(row,'El nombre de esta fila cambió. Confirmá que sigue siendo la misma persona.',[rowMatch],['corregir']);continue;
+    }
     if(!match){
-      const cands=people.filter(p=>nameKey(p.jugador)===row.key&&!(row.dni&&p.dni&&p.dni!==row.dni));
-      const sameGroup=cands.filter(p=>same(p.categoria,row.categoria)&&same(p.equipo,row.equipo)),pick=sameGroup.length?sameGroup:cands;
-      if(pick.length>1){err(row,'Hay más de una persona con ese nombre en el padrón. Agregá el DNI.');cands.forEach(p=>seen.add(p.id));continue;}
-      match=pick[0]||null;
-      if(match&&!activo(match)){err(row,'La coincidencia por nombre corresponde a una inscripción inactiva. Dirección debe verificar la identidad antes de reincorporarla.');seen.add(match.id);continue;}
+      const candidates=(names.get(row.key)||[]).filter(p=>!(row.dni&&p.dni&&p.dni!==row.dni));
+      if(modern&&candidates.length){
+        if(decision?.action==='vincular')match=candidates.find(p=>p.id===decision.id)||null;
+        if(!match&&decision?.action!=='nueva'){conflict(row,'Posible coincidencia de nombre. Elegí vincular o crear una persona distinta.',candidates,['vincular','nueva']);continue;}
+        if(!match&&decision?.action==='nueva'&&candidates.some(p=>activo(p)&&same(p.categoria,row.categoria)&&same(p.equipo,row.equipo))){conflict(row,'No se pueden guardar homónimos en el mismo grupo hasta identificarlos individualmente.',candidates);continue;}
+      }else if(!modern&&candidates.length){
+        // Compatibilidad para fixtures/importaciones históricas; el puente actual siempre envía filaId.
+        const sameGroup=candidates.filter(p=>same(p.categoria,row.categoria)&&same(p.equipo,row.equipo)),pick=sameGroup.length?sameGroup:candidates;
+        if(pick.length!==1||!activo(pick[0])){conflict(row,'Identidad sin verificar. Revisá antes de aplicar.',candidates);continue;}
+        match=pick[0];
+      }
     }
     if(!match){items.push({fila:row.fila,row,person:null,alta:true});continue;}
     if(used.has(match.id)){err(row,'Esa persona ya figura en otra fila.');seen.add(match.id);continue;}
+    if(modern&&match.sheetRowId&&match.sheetRowId!==row.filaId&&rowIds.has(match.sheetRowId)){conflict(row,'La inscripción ya está vinculada a otra fila.',[match]);continue;}
     used.add(match.id);seen.add(match.id);
-    const reactiva=!activo(match),mueve=!(same(match.categoria,row.categoria)&&same(match.equipo,row.equipo)),renombra=porDni&&tidy(match.jugador)!==row.jugador,agregaDni=Boolean(row.dni&&!match.dni);
-    if(!reactiva&&!mueve&&!renombra&&!agregaDni){sinCambios++;continue;}
-    items.push({fila:row.fila,row,person:match,reactiva,mueve,renombra,agregaDni});
+    const reactiva=!activo(match),mueve=!(same(match.categoria,row.categoria)&&same(match.equipo,row.equipo)),renombra=Boolean((rowMatch||dniMatch)&&tidy(match.jugador)!==row.jugador),agregaDni=Boolean(row.dni&&!match.dni),vincula=modern&&match.sheetRowId!==row.filaId;
+    if(!reactiva&&!mueve&&!renombra&&!agregaDni&&!vincula){sinCambios++;continue;}
+    items.push({fila:row.fila,row,person:match,reactiva,mueve,renombra,agregaDni,vincula});
   }
-  // La API exige una lectura completa y reciente. Una planilla vacía o con errores nunca propone bajas.
   const confiable=rows.length>0&&errores.length===0&&items.length+sinCambios===rows.length;
   const bajasPropuestas=confiable?people.filter(p=>activo(p)&&!seen.has(p.id)).map(p=>({id:p.id,jugador:p.jugador,categoria:p.categoria,equipo:p.equipo})):[];
-  const plan={items,errores,sinCambios,bajasPropuestas,totalFilas:rows.length,sinBajas:!confiable};
-  plan.hash=sha({rows,items:items.map(i=>[i.fila,i.row.categoria,i.row.equipo,i.row.jugador,i.row.dni,i.person?.id||null,Boolean(i.reactiva),Boolean(i.mueve),Boolean(i.renombra),Boolean(i.agregaDni)]),bajas:bajasPropuestas.map(b=>b.id),errores,sinCambios});
+  const plan={items,errores,conflictos,sinCambios,bajasPropuestas,totalFilas:rows.length,sinBajas:!confiable};
+  plan.hash=sha({rows,decisiones,items:items.map(i=>[i.fila,i.row.filaId,i.row.categoria,i.row.equipo,i.row.jugador,i.row.dni,i.person?.id||null,Boolean(i.reactiva),Boolean(i.mueve),Boolean(i.renombra),Boolean(i.agregaDni),Boolean(i.vincula)]),bajas:bajasPropuestas.map(b=>b.id),errores,sinCambios});
   return plan;
 }
-function previewPadron(state,rows,actor){
-  const plan=planPadron(state,rows),at=i=>({categoria:i.person.categoria,equipo:i.person.equipo}),item=i=>({fila:i.fila,jugador:i.row.jugador,categoria:i.row.categoria,equipo:i.row.equipo,conDni:Boolean(i.row.dni)});
-  return {altas:plan.items.filter(i=>i.alta).map(item),movimientos:plan.items.filter(i=>i.mueve).map(i=>({...item(i),de:at(i)})),reactivaciones:plan.items.filter(i=>i.reactiva).map(item),correcciones:plan.items.filter(i=>(i.renombra||i.agregaDni)&&!i.alta).map(i=>({...item(i),antes:i.person.jugador,cambios:[i.renombra?'nombre':null,i.agregaDni?'DNI':null].filter(Boolean)})),sinCambios:plan.sinCambios,bajasPropuestas:plan.bajasPropuestas,errores:plan.errores,totalFilas:plan.totalFilas,sinBajas:plan.sinBajas,puedeConfirmarBajas:MANAGERS.includes(actor.rol),hash:plan.hash};
+function previewPadron(state,rows,actor,decisiones={}){
+  const plan=planPadron(state,rows,decisiones),at=i=>({categoria:i.person.categoria,equipo:i.person.equipo}),item=i=>({fila:i.fila,filaId:i.row.filaId,jugador:i.row.jugador,categoria:i.row.categoria,equipo:i.row.equipo,conDni:Boolean(i.row.dni)});
+  return {altas:plan.items.filter(i=>i.alta).map(item),movimientos:plan.items.filter(i=>i.mueve).map(i=>({...item(i),de:at(i)})),reactivaciones:plan.items.filter(i=>i.reactiva).map(item),correcciones:plan.items.filter(i=>(i.renombra||i.agregaDni||i.vincula)&&!i.alta).map(i=>({...item(i),antes:i.person.jugador,cambios:[i.renombra?'nombre':null,i.agregaDni?'DNI':null,i.vincula?'vínculo de fila':null].filter(Boolean)})),sinCambios:plan.sinCambios,bajasPropuestas:plan.bajasPropuestas,errores:plan.errores,conflictos:plan.conflictos,totalFilas:plan.totalFilas,sinBajas:plan.sinBajas,puedeConfirmarBajas:MANAGERS.includes(actor.rol),hash:plan.hash};
 }
 function text(v,max=160){if(typeof v!=='string'||!v.trim()||v.length>max||['__proto__','constructor','prototype'].includes(v.trim().toLowerCase()))invalid('Texto obligatorio o demasiado extenso.');return v.trim();}
 function member(state,d){const matches=state.padron.filter(p=>activo(p)&&same(p.categoria,d.categoria)&&same(p.equipo,d.equipo)&&same(p.jugador,d.jugador));if(matches.length!==1)invalid('Deportista inexistente o duplicado en el grupo.');return matches[0];}
@@ -84,7 +102,7 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
   }
   if(d.tipo==='PADRON_SYNC'){
     if(!Array.isArray(d.rows)||new TextEncoder().encode(JSON.stringify(d.rows)).byteLength>2000000)invalid('El padrón completo excede la capacidad de una operación. No se aplicaron cambios.');
-    const plan=planPadron(before,d.rows);
+    const plan=planPadron(before,d.rows,d.decisiones||{});
     if(d.hash!==plan.hash)throw new AccessError('CONFLICTO','La planilla o el padrón cambiaron desde que los revisaste. Volvé a revisar antes de aplicar.',409);
     const bajas=Array.isArray(d.bajas)?d.bajas:[];
     if(bajas.length>d.rows.length+before.padron.length||bajas.some(id=>typeof id!=='string'))invalid('Bajas inválidas.');
@@ -95,11 +113,12 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
     if(plan.items.some(i=>i.row.dni)&&!actor.capabilities.verDni)throw new AccessError('PERMISOS','No tenés permiso para cargar DNI.');
     for(const i of plan.items){
       const r=i.row;
-      if(i.alta){s.padron.push({id:r.dni?createHmac('sha256',idSecret).update(r.dni).digest('hex'):randomUUID(),categoria:r.categoria,equipo:r.equipo,jugador:r.jugador,dni:r.dni});continue;}
+      if(i.alta){s.padron.push({id:randomUUID(),categoria:r.categoria,equipo:r.equipo,jugador:r.jugador,dni:r.dni,apellido:r.apellido,nombre:r.nombre,...(r.filaId?{sheetRowId:r.filaId}:{})});continue;}
       const p=byId.get(i.person.id);
       if(i.reactiva){delete p.activo;delete p.bajaFecha;delete p.bajaPor;}
       if(i.mueve){p.categoria=r.categoria;p.equipo=r.equipo;}
-      if(i.renombra)p.jugador=r.jugador;
+      if(i.renombra){p.jugador=r.jugador;p.apellido=r.apellido;p.nombre=r.nombre;}
+      if(i.vincula)p.sheetRowId=r.filaId;
       if(i.agregaDni)p.dni=r.dni;
     }
     for(const id of bajas)Object.assign(byId.get(id),{activo:false,bajaFecha:now().slice(0,10),bajaPor:actor.nombre});
