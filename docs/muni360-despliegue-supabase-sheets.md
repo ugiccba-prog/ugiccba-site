@@ -363,3 +363,13 @@ El archivo `server/supabase/tools/SheetsInstitucional.gs` organiza en `estilosYO
 - **Edge Function `muni360` (versión 25, `verify_jwt: false`):** cambia sólo `index.ts`. Los errores internos de Postgres/PostgREST ya no llegan al navegador (se mantienen los mensajes de negocio y los `RAISE` simples, P0001) y el registro `MUNI_REQUEST_FAILED` incluye `dbCode`. Los avisos push de Comunidad reutilizan el token de FCM y se envían en lotes de 10.
 - **Método:** primero se desplegó una copia en `muni360-verificacion` (con JWT obligatorio) y se comparó con el repositorio; luego se desplegó `muni360` y se volvió a comparar: 11 de 11 archivos idénticos. La función auxiliar `muni360-verificacion` quedó como stub que respondía 410 y se eliminó el 29/11/2026. Para futuras comparaciones, desplegar una función temporal con JWT obligatorio y retirarla al terminar.
 - **Sin migraciones SQL nuevas.** Volver a la v24 es redesplegar los mismos archivos del commit `4ba6d96`.
+
+
+## Actualización 30/11/2026 · Padrón institucional 2027
+
+- Publicación: `0ce913fa0be4316840d4bf8e80cc71da50d7177d`, rama de trabajo integrada en `main`. Portal y JS públicos comprobados HTTP 200.
+- Supabase: migración conjunta `muni360_padron_institucional_2027` (SQL 022–026) aplicada; Edge Function `muni360` v28 activa con autenticación propia (`verify_jwt: false`), HTTP 200 en consulta pública de diagnóstico. Se conservaron 24 usuarios, 25 actividades/planillas y 36 registros; se inicializaron 295 personas e inscripciones. No se borraron datos de prueba.
+- Apps Script institucional: `clasp push` confirmado con los 11 archivos; se descargó antes la versión existente y se guardó copia local del puente. No se cambiaron credenciales ni se recrearon activadores.
+- Verificación local: 223/223 pruebas de Muni360, 120/120 de servidor; 2.000 filas en snapshot transaccional y restauración aislada de personas/inscripciones/movimientos. Los lotes son de hasta 500 filas, no un límite de personas; se mantiene protección por tamaño de solicitud.
+- Lectura certificada: el portal requiere snapshot completo y reciente (15 minutos), confirma la revisión y vuelve a validar identidad/versión en la transacción. Un lote parcial no permite bajas. El disparador existente refresca aproximadamente cada 5 minutos. No se debe declarar verificada la operación real hasta que el staging tenga lecturas recientes; ejecución manual mediante API de Apps Script devolvió NOT_FOUND.
+- La copia privada local del puente tenía diferencias respecto a la versión descargada; no fue sobrescrita para preservar cambios. Antes de un próximo `clasp push`, ejecutar `clasp pull` y revisar diferencias con el código publicado.
