@@ -30,4 +30,28 @@ await test('CargaPadron con 6 columnas: acepta apellido y nombre separados y fil
  for(const bad of [[{fila:2,apellido:'x'.repeat(161),categoria:'Mini',equipo:'A'}],[{fila:2,apellido:'Ficticio',categoria:'Mini',equipo:'A',extra:'no'}],[{fila:'2',apellido:'Ficticio',categoria:'Mini',equipo:'A'}]])await assert.rejects(()=>send(bad),/inválidas/);
  assert.equal((await rpc('mc_staging',{p_uid:'owner',p_activity:activity})).length,3);
 });
+await test('padrón por lotes: sólo se confirma un snapshot completo, reciente y consistente',async()=>{
+ for(const name of ['022_padron_full_read.sql','023_padron_snapshot.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
+ const activity=areas[0],sheet='REGISTERED_TEST_SHEET_123456789',batch='f0000000-0000-4000-8000-000000000001';
+ const send=(action,extra={})=>rpc('mc_worker_padron_batch',{p_secret:secret,p_activity:activity,p_sheet:sheet,p_action:action,...extra},'anon');
+ const read=()=>rpc('mc_staging_snapshot',{p_uid:'owner',p_activity:activity});
+ const rows=Array.from({length:2000},(_,i)=>({fila:i+2,apellido:'Persona',nombre:String(i),dni:'',categoria:'Mini',equipo:'A'}));
+ await assert.rejects(read,/lectura completa/);
+ await send('begin',{p_batch:batch,p_total:rows.length,p_hash:'a'.repeat(64)});
+ await send('part',{p_batch:batch,p_offset:0,p_rows:rows.slice(0,500)});
+ await assert.rejects(()=>send('finish',{p_batch:batch}),/todas las filas/);
+ await assert.rejects(read,/lectura completa/);
+ await send('part',{p_batch:batch,p_offset:0,p_rows:rows.slice(0,500)});
+ await assert.rejects(()=>send('part',{p_batch:batch,p_offset:0,p_rows:[rows[5]]}),/contenido distinto/);
+ for(let i=500;i<rows.length;i+=500)await send('part',{p_batch:batch,p_offset:i,p_rows:rows.slice(i,i+500)});
+ assert.equal((await send('finish',{p_batch:batch})).rows,2000);
+ const snapshot=await read();assert.deepEqual(snapshot.rows,rows);
+ assert.equal((await send('begin',{p_batch:batch,p_total:rows.length,p_hash:'a'.repeat(64)})).unchanged,true);
+ assert.equal((await read()).revision,snapshot.revision);
+ await assert.rejects(()=>rpc('mc_staging_snapshot',{p_uid:'teacher',p_activity:activity}));
+ await assert.rejects(()=>rpc('mc_commit',{p:{activity,operation:{tipo:'PADRON_SYNC'},snapshotRevision:'-1'}}),/Cambió la lectura/);
+ await db.query("update mc_private.staging set updated_at=now()-interval '16 minutes' where activity=$1",[activity]);
+ await assert.rejects(read,/lectura completa/);
+ await send('invalidate');await assert.rejects(read,/lectura completa/);
+});
 await db.close();
