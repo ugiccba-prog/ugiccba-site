@@ -116,7 +116,7 @@ await test('team assignment grants only authorized groups; coaches evaluate ever
 
 // --- Padrón desde Sheets: vista previa, altas, movimientos y bajas lógicas ---
 const COL='Colonia',fila=(n,apellido,nombre,dni,categoria,equipo)=>({fila:n,apellido,nombre,dni,categoria,equipo});
-for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
+for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
 const setStaging=rows=>db.query('insert into mc_private.staging(activity,rows,ready,updated_at,snapshot_revision) values($1,$2,true,now(),1) on conflict(activity) do update set rows=excluded.rows,ready=true,updated_at=now(),snapshot_revision=mc_private.staging.snapshot_revision+1',[COL,JSON.stringify(rows)]);
 const preview=uid=>call(uid,{deporte:COL},'/api/padron/preview');
 const syncOp=async(uid,pv,extra={})=>({tipo:'PADRON_SYNC',deporte:COL,requestId:randomUUID(),accessVersion:(await call(uid,{},'/api/me')).profile.version,revision:pv.revision,temporada:pv.temporada,hash:pv.hash,...extra});
@@ -161,5 +161,22 @@ await test('padrón desde Sheets: volver a figurar en la planilla reactiva a la 
  await setStaging([fila(2,'Persona','Uno','58999666','6y7','A'),fila(3,'Persona','Dos','58999667','6y7','B'),fila(4,'Nueva','Sin Dni','','7y8','General'),fila(5,'Nueva','Con Dni','58999670','7y8','General'),fila(6,'Persona','Tres','58999668','6y7','A')]);
  pv=await preview('owner');assert.deepEqual(pv.reactivaciones.map(r=>r.jugador),['Persona Tres']);assert.equal(pv.altas.length,0);
  await call('owner',await syncOp('owner',pv));const raw=await rawPadron(),tres=raw.find(p=>p.jugador==='Persona Tres');assert.equal(tres.activo,undefined);assert.equal(tres.equipo,'A');assert.equal(raw.length,6);
+});
+await test('padrón institucional: una identidad, dos inscripciones, autorización y movimientos históricos',async()=>{
+ const other=areas[0],rowId='a0000000-0000-4000-8000-000000000001',newId='a0000000-0000-4000-8000-000000000002';
+ const row={fila:2,filaId:rowId,apellido:'Prueba Institucional',nombre:'Lucía',dni:'',categoria:'6y7',equipo:'A'};
+ await setStaging([row]);let prev=await preview('owner');assert.equal(prev.altas.length,1);
+ await call('owner',await syncOp('owner',prev));let person=(await rawPadron()).find(p=>p.sheetRowId===rowId);assert.ok(person?.id);
+ const second={...row,filaId:newId,categoria:'Mini',equipo:'A'};
+ await db.query('insert into mc_private.staging(activity,rows,ready,updated_at,snapshot_revision) values($1,$2,true,now(),1) on conflict(activity) do update set rows=excluded.rows,ready=true,updated_at=now(),snapshot_revision=mc_private.staging.snapshot_revision+1',[other,JSON.stringify([second])]);
+ let pv2=await call('owner',{deporte:other},'/api/padron/preview');assert.equal(pv2.conflictos.length,1);assert.equal(pv2.altas.length,0);
+ const decisiones={[newId]:{action:'vincular',id:person.id}};
+ pv2=await call('owner',{deporte:other,decisiones},'/api/padron/preview');assert.equal(pv2.altas.length,1);
+ await call('owner',{...(await syncOp('owner',pv2,{decisiones})),deporte:other});
+ const memberships=(await db.query('select activity,person_id,activo from mc_private.inscripciones where person_id=$1 order by activity',[person.id])).rows;
+ assert.equal(memberships.length,2);assert.ok(memberships.every(x=>x.activo));
+ assert.equal((await db.query('select count(*)::int as n from mc_private.personas where id=$1',[person.id])).rows[0].n,1);
+ await setStaging([{...row,categoria:'7y8'}]);prev=await preview('owner');await call('owner',await syncOp('owner',prev));
+ assert.ok((await db.query("select m.tipo from mc_private.movimientos_padron m join mc_private.inscripciones i on i.id=m.inscription_id where i.person_id=$1 and i.activity=$2",[person.id,COL])).rows.some(x=>x.tipo==='MOVIMIENTO'));
 });
 await db.close();
