@@ -348,7 +348,8 @@ El archivo `server/supabase/tools/SheetsInstitucional.gs` organiza en `estilosYO
 
 - **Edge Function `muni360` (versión 27, desplegada el 30/11/2026 a las 21:16 UTC, `verify_jwt: false`):** cambian `core.mjs`, `domain.mjs`, `policy.mjs`, `dashboard.mjs`, `presence.mjs` y `competencia.mjs` (siguen siendo 11 archivos). Verificada con `muni360-verificacion` y descargada después: 11/11 idénticos al repo. Al transcribir por el conector, los escapes `\uXXXX` dentro de expresiones regulares pueden llegar convertidos en el carácter; usar clases como `\p{M}` o comparar siempre después de desplegar. Agrega la ruta `/api/padron/preview`, la operación `PADRON_SYNC` y la baja lógica (`activo:false`). Compatible con el portal anterior.
 - **Apps Script:** `server/supabase/tools/CargaPadron.gs` (incluido en `SheetsInstitucional.gs` y `SheetsCompleto.gs`) lee `CargaPadron` con 6 columnas, escribe `Estado` y migra el formato anterior.
-- **Sin migraciones SQL nuevas.** Volver atrás es redesplegar la v26 y el Apps Script anterior; las personas dadas de baja con `activo:false` seguirían en el padrón (la v26 no las filtra).
+- **Migración `021_staging_padron.sql` (`muni360_staging_padron`, aplicada el 30/11/2026):** `mc_private.worker_staging` exigía `jugador` no vacío en cada fila y rechazaba todo el lote del formato nuevo (que manda `apellido` y `nombre`). Ahora acepta filas incompletas (Muni360 las muestra como error) y sólo controla campos conocidos y largos máximos. Se detectó en la primera prueba real con Colonia: la columna Estado se completaba pero `mc_private.staging` seguía vacío.
+- Volver atrás es redesplegar la v26 y el Apps Script anterior; las personas dadas de baja con `activo:false` seguirían en el padrón (la v26 no las filtra).
 
 ## Actualización del 27/11/2026 · Profesores por grupo en Colonia y COYFD
 

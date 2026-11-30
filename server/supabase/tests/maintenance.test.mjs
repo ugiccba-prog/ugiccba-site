@@ -22,4 +22,12 @@ await test('complete backup restores into a separate empty database with IDs, us
  for(const table of ['users','records','fichas','versions','audit','archives','receipts','identities']){const before=(await db.query('select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),\'[]\'::jsonb) as rows from mc_private.'+table+' t')).rows[0].rows;const after=(await restored.query('select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),\'[]\'::jsonb) as rows from mc_private.'+table+' t')).rows[0].rows;assert.deepEqual(after,before,table);}
  await restored.close();
 });
+await test('CargaPadron con 6 columnas: acepta apellido y nombre separados y filas incompletas; rechaza campos extra o demasiado largos',async()=>{
+ await db.exec(fs.readFileSync(new URL('../sql/021_staging_padron.sql',import.meta.url),'utf8'));
+ const activity=areas[0],sheet='REGISTERED_TEST_SHEET_123456789',send=rows=>rpc('mc_worker_staging',{p_secret:secret,p_activity:activity,p_sheet:sheet,p_rows:rows},'anon');
+ const rows=[{fila:2,apellido:'Ficticio',nombre:'Ana',dni:'',categoria:'Mini',equipo:'A'},{fila:3,apellido:'Sin',nombre:'Grupo',dni:'',categoria:'',equipo:'General'},{categoria:'Mini',equipo:'B',jugador:'Formato viejo'}];
+ assert.equal((await send(rows)).rows,3);assert.deepEqual(await rpc('mc_staging',{p_uid:'owner',p_activity:activity}),rows);
+ for(const bad of [[{fila:2,apellido:'x'.repeat(161),categoria:'Mini',equipo:'A'}],[{fila:2,apellido:'Ficticio',categoria:'Mini',equipo:'A',extra:'no'}],[{fila:'2',apellido:'Ficticio',categoria:'Mini',equipo:'A'}]])await assert.rejects(()=>send(bad),/inválidas/);
+ assert.equal((await rpc('mc_staging',{p_uid:'owner',p_activity:activity})).length,3);
+});
 await db.close();
