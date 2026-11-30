@@ -2,6 +2,10 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
+## Borrar datos de prueba (30/11/2026)
+
+En **Administración** (`/muni360/admin/`, solo la cuenta propietaria) hay una tarjeta **Borrar datos de prueba**: se elige una actividad o todas y se escribe `BORRAR TODO`. Borra personas, padrones, asistencias, evaluaciones, sesiones, fichas DUA y legajos, versiones, recibos, auditoría, temporadas archivadas, alertas de Inteligencia, competencias, inscripciones y movimientos del registro institucional, personas sin inscripción, huellas de DNI y la lectura de `CargaPadron`; encola una proyección para que las planillas queden vacías. No toca usuarios, permisos, asignaciones de equipos, gestos ni cuestionarios, ni las filas escritas en `CargaPadron` (se vacían a mano). Cada borrado queda registrado en `mc_private.resets` sólo con conteos. Código: `server/supabase/sql/027_reset_pruebas.sql` (`mc_reset_pruebas`), ruta `/api/admin/reset-pruebas` en `core.mjs`, `assets/scripts/muni360-admin.js`. Prueba: `server/supabase/tests/reset-pruebas.test.mjs`. **Es para la etapa de pruebas:** antes de cargar datos reales conviene retirarla o restringirla.
+
 ## Padrón desde el Sheets de la actividad (30/11/2026) · Edge Function v27 desplegada
 
 **Qué:** el padrón se carga desde la pestaña `CargaPadron` de la planilla oficial de cada actividad (las 25 con el mismo formato), editada sólo por Coordinación y Dirección. Reemplaza al Excel como camino principal.
