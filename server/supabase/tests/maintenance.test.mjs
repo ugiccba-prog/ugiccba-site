@@ -33,7 +33,7 @@ await test('CargaPadron con 6 columnas: acepta apellido y nombre separados y fil
 await test('padrón por lotes: sólo se confirma un snapshot completo, reciente y consistente',async()=>{
  for(const name of ['022_padron_full_read.sql','023_padron_snapshot.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
  const activity=areas[0],sheet='REGISTERED_TEST_SHEET_123456789',batch='f0000000-0000-4000-8000-000000000001';
- const send=(action,extra={})=>rpc('mc_worker_padron_batch',{p_secret:secret,p_activity:activity,p_sheet:sheet,p_action:action,...extra},'anon');
+ const send=(action,extra={})=>rpc('mc_worker_padron_batch',{p_secret:secret,p_activity:activity,p_sheet:sheet,p_action:action,p_batch:null,p_total:null,p_offset:null,p_rows:null,p_hash:null,...extra},'anon');
  const read=()=>rpc('mc_staging_snapshot',{p_uid:'owner',p_activity:activity});
  const rows=Array.from({length:2000},(_,i)=>({fila:i+2,apellido:'Persona',nombre:String(i),dni:'',categoria:'Mini',equipo:'A'}));
  await assert.rejects(read,/lectura completa/);
