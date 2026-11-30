@@ -30,7 +30,7 @@ test('CargaPadron: lee, escribe solo los estados que cambiaron y conserva las 50
  const writes=[];let data=[['Ficticio','Ana','','6y7','A','']];
  const Sheets={Spreadsheets:{get:()=>({}),batchUpdate:()=>{},Values:{batchGet:()=>({valueRanges:[{values:[['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado','ID fila']]},{values:data}]}),update:(b,id,range)=>writes.push([range,b.values])}}};
  const c=load(Sheets);
- assert.deepEqual(plain(c.leerCargaPadronUGI('s')),[{fila:2,apellido:'Ficticio',nombre:'Ana',dni:'',categoria:'6y7',equipo:'A'}]);assert.deepEqual(plain(writes),[["'CargaPadron'!G2:G2",[['d0000000-0000-4000-8000-000000000001']]], ["'CargaPadron'!F2:F2",[['Listo para revisar en Muni360']]]]);
+ assert.deepEqual(plain(c.leerCargaPadronUGI('s')),[{fila:2,filaId:'d0000000-0000-4000-8000-000000000001',apellido:'Ficticio',nombre:'Ana',dni:'',categoria:'6y7',equipo:'A'}]);assert.deepEqual(plain(writes),[["'CargaPadron'!G2:G2",[['d0000000-0000-4000-8000-000000000001']]], ["'CargaPadron'!F2:F2",[['Listo para revisar en Muni360']]]]);
  writes.length=0;data=[['Ficticio','Ana','','6y7','A','Listo para revisar en Muni360','d0000000-0000-4000-8000-000000000001']];c.leerCargaPadronUGI('s');assert.equal(writes.length,0);
  data=Array.from({length:501},(_,i)=>['Ap'+i,'Nom','','3','General','']);assert.equal(c.leerCargaPadronUGI('s').length,501);
 });
