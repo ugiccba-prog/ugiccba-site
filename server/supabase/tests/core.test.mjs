@@ -147,8 +147,8 @@ await test('padrón desde Sheets: solo Coordinación y Dirección autorizan baja
  await setStaging(full);pv=await preview('owner');assert.deepEqual(pv.bajasPropuestas.map(b=>b.jugador).sort(),['Persona Cuatro','Persona Tres']);assert.equal(pv.puedeConfirmarBajas,true);
  const ids=pv.bajasPropuestas.map(b=>b.id);
  await call('owner',{uid:'reader',rol:'Reemplazante',status:'activo',areas,capabilities:{administrarPadron:true},expiresAt:new Date(Date.now()+864e5).toISOString(),revision:1},'/api/users/update');
- const pr=await preview('reader');assert.equal(pr.puedeConfirmarBajas,false);
- await assert.rejects(async()=>call('reader',await syncOp('reader',pr,{bajas:ids})),/Coordinación o Dirección/);
+ await assert.rejects(()=>preview('reader'),/Coordinación o Dirección/);
+ await assert.rejects(async()=>call('reader',await syncOp('reader',pv,{bajas:ids})),/Coordinación o Dirección/);
  await assert.rejects(async()=>call('owner',await syncOp('owner',pv,{bajas:['no-existe']})),/baja/);
  await call('owner',await syncOp('owner',pv,{bajas:ids}));
  const raw=await rawPadron(),gone=raw.filter(p=>p.activo===false);assert.equal(raw.length,6);assert.deepEqual(gone.map(p=>p.jugador).sort(),['Persona Cuatro','Persona Tres']);assert.ok(gone.every(p=>p.bajaFecha&&p.bajaPor));
