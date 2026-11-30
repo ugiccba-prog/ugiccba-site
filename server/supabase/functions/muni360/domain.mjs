@@ -83,11 +83,11 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
     return state;
   }
   if(d.tipo==='PADRON_SYNC'){
-    if(!Array.isArray(d.rows)||d.rows.length>500)invalid('Planilla de padrón inválida.');
+    if(!Array.isArray(d.rows)||new TextEncoder().encode(JSON.stringify(d.rows)).byteLength>2000000)invalid('El padrón completo excede la capacidad de una operación. No se aplicaron cambios.');
     const plan=planPadron(before,d.rows);
     if(d.hash!==plan.hash)throw new AccessError('CONFLICTO','La planilla o el padrón cambiaron desde que los revisaste. Volvé a revisar antes de aplicar.',409);
     const bajas=Array.isArray(d.bajas)?d.bajas:[];
-    if(bajas.length>500||bajas.some(id=>typeof id!=='string'))invalid('Bajas inválidas.');
+    if(bajas.length>d.rows.length+before.padron.length||bajas.some(id=>typeof id!=='string'))invalid('Bajas inválidas.');
     if(bajas.length&&!MANAGERS.includes(actor.rol))throw new AccessError('PERMISOS','Solo Coordinación o Dirección autorizan una baja.');
     const proposed=new Set(plan.bajasPropuestas.map(b=>b.id));
     if(new Set(bajas).size!==bajas.length||bajas.some(id=>!proposed.has(id)))invalid('Una de las bajas ya no corresponde. Volvé a revisar.');
