@@ -29,8 +29,8 @@ export function prepare(loaded,d,actor,now=()=>new Date().toISOString()){
   for(const p of after.padron){if(!p.dni)continue;const known=(loaded.identities||[]).find(r=>r[0]===sha(loaded.idSecret+':'+p.dni));if(known){const previous=before.padron.find(x=>x.id===p.id&&norm(x.categoria)===norm(p.categoria)&&norm(x.equipo)===norm(p.equipo));if(known[2]==='reservado'&&previous?.dni!==p.dni||previous&&previous.id!==known[1])throw new AccessError('CONFLICTO','El DNI requiere revisión de Dirección.',409);p.id=known[1];}}
   const seen=new Map();for(const p of after.padron){const k=JSON.stringify([norm(p.categoria),norm(p.equipo),p.id]);if(seen.has(k)&&seen.get(k)!==p.jugador)throw new AccessError('CONFLICTO','Hay un DNI repetido con nombres diferentes en el grupo.',409);seen.set(k,p.jugador);}
  }
- const stamp=now(),clean=copy(d);delete clean.accessVersion;delete clean.rows;
- return {uid:actor.id,actorVersion:actor.version,activity:d.deporte,operation:d.rows?{...d,rows:undefined}:d,hash:sha(clean),resource:key,rosterKey:groupKey,checkRoster:groupTypes.includes(d.tipo),rosterChanged:!equal(before.padron,after.padron),baseVersion:meta.version,changes:deltas(before,after),fichas:Object.entries(after.fichas).filter(([id,f])=>!equal(f,before.fichas[id])).map(([id,f])=>({id,before:before.fichas[id]||null,after:f})),archive:d.tipo==='RESET_DATOS'?{id:'temporada_'+d.requestId,fecha:stamp,modo:d.modo,autor:actor.id,state:before,temporada:meta.temporada}:null,audit:{id:d.requestId,fecha:stamp,uid:actor.id,autor:actor.nombre,rol:actor.rol,tipo:d.tipo,deporte:d.deporte,categoria:d.categoria||'',equipo:d.equipo||'',jugador:d.jugador||'',antes:auditSlice(before,d),despues:auditSlice(after,d)}};
+ const stamp=now(),clean=copy(d);delete clean.accessVersion;delete clean.rows;delete clean.snapshotRevision;
+ return {uid:actor.id,actorVersion:actor.version,activity:d.deporte,...(d.tipo==='PADRON_SYNC'?{snapshotRevision:d.snapshotRevision}:{}),operation:d.rows?{...d,rows:undefined}:d,hash:sha(clean),resource:key,rosterKey:groupKey,checkRoster:groupTypes.includes(d.tipo),rosterChanged:!equal(before.padron,after.padron),baseVersion:meta.version,changes:deltas(before,after),fichas:Object.entries(after.fichas).filter(([id,f])=>!equal(f,before.fichas[id])).map(([id,f])=>({id,before:before.fichas[id]||null,after:f})),archive:d.tipo==='RESET_DATOS'?{id:'temporada_'+d.requestId,fecha:stamp,modo:d.modo,autor:actor.id,state:before,temporada:meta.temporada}:null,audit:{id:d.requestId,fecha:stamp,uid:actor.id,autor:actor.nombre,rol:actor.rol,tipo:d.tipo,deporte:d.deporte,categoria:d.categoria||'',equipo:d.equipo||'',jugador:d.jugador||'',antes:auditSlice(before,d),despues:auditSlice(after,d)}};
 }
 function versionesEquipos(versions,actor,activity,state){
  const rosterIds=new Set(state.padron.map(p=>p.id));
@@ -97,8 +97,8 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
   if(input.path==='/api/sheets/automation'){if(actor.id!==owner)throw new AccessError('PERMISOS','Sólo Dirección configura el puente.');return {ok:true,enabled:true,automatico:true,intervaloMinutos:5,mensaje:'El puente de Sheets se configura desde el proyecto de mantenimiento.'};}
   if(input.path==='/api/padron/preview'){
    authorize(actor,{deporte:d.deporte,tipo:'ALTA_PADRON'});
-   const rows=await rpc('mc_staging',{p_uid:actor.id,p_activity:d.deporte}),l=await service('load',{uid:actor.id,activity:d.deporte,dnis:[]}),current=actorFrom(l.actor,areas,now(),owner);authorize(current,{deporte:d.deporte,tipo:'ALTA_PADRON'});
-   return {ok:true,...previewPadron(l.state,rows,current),revision:l.versions[resource({tipo:'PADRON_SYNC',deporte:d.deporte})]||0,temporada:l.meta.temporada};
+   const snapshot=await rpc('mc_staging_snapshot',{p_uid:actor.id,p_activity:d.deporte}),rows=snapshot.rows,l=await service('load',{uid:actor.id,activity:d.deporte,dnis:[]}),current=actorFrom(l.actor,areas,now(),owner);authorize(current,{deporte:d.deporte,tipo:'ALTA_PADRON'});
+   return {ok:true,...previewPadron(l.state,rows,current),updatedAt:snapshot.updatedAt,revision:l.versions[resource({tipo:'PADRON_SYNC',deporte:d.deporte})]||0,temporada:l.meta.temporada};
   }
   if(input.path!=='/api/operations'&&!input.path.startsWith('/api/sheets/'))throw new AccessError('RUTA','Ruta inexistente.',404);
   if(d.tipo==='LOGOUT')return {ok:true};
@@ -119,7 +119,7 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
    const receipt=await service('receipt',{uid:actor.id,activity:d.deporte,request:d.requestId});
    if(receipt){if(receipt.actor!==actor.id||receipt.hash!==sha(clean))throw new AccessError('CONFLICTO','Ese identificador ya se usó para otra carga.',409);return receipt.result;}
   }
-  if(d.tipo==='PADRON_SYNC')d.rows=await rpc('mc_staging',{p_uid:actor.id,p_activity:d.deporte});
+  if(d.tipo==='PADRON_SYNC'){const snapshot=await rpc('mc_staging_snapshot',{p_uid:actor.id,p_activity:d.deporte});d.rows=snapshot.rows;d.snapshotRevision=snapshot.revision;}
   for(let attempt=0;attempt<4;attempt++){
    const loadArgs={uid:actor.id,activity:d.deporte,...(d.temporada&&d.tipo==='LECTURA'?{archive:d.temporada}:{}),...(scoped?{scope:'operation',category:d.categoria||'',team:d.equipo||'',recordKey}:{}),dnis:[...(d.jugadores||[]).map(j=>j.dni).filter(Boolean),...(d.grupos||[]).flatMap(g=>(g.jugadores||[]).map(j=>j.dni).filter(Boolean)),...(d.ficha?.dni?[d.ficha.dni]:[]),...(d.rows||[]).map(r=>String(r.dni??'').replace(/[.\s]/g,'')).filter(x=>/^\d{7,8}$/.test(x))]};
    const loaded=await service('load',loadArgs),current=actorFrom(loaded.actor,areas,now(),owner);authorize(current,d);
