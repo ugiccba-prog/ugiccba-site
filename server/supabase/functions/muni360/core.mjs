@@ -143,6 +143,11 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
   if(input.path==='/api/dashboard')return dashboard(actor,owner,d,service,now());
   if(input.path.startsWith('/api/inteligencia/'))return handleInteligencia({actor,owner,path:input.path,body:d,rpc,now:now(),aiGenerate});
   if(input.path.startsWith('/api/surveys/'))return handleSurveys({actor,owner,path:input.path,body:d,rpc,now:now()});
+  if(input.path==='/api/sheets/projection'){
+   if(actor.id!==owner||actor.rol!=='Dirección UGI')throw new AccessError('PERMISOS','Sólo Dirección UGI administra las planillas.');
+   authorize(actor,{deporte:d.deporte,tipo:'LECTURA'});
+   return {ok:true,...await rpc('mc_request_sheet_projection',{p_uid:actor.id,p_activity:d.deporte})};
+  }
   if(input.path==='/api/sheets/sync'&&actor.id!==owner)throw new AccessError('PERMISOS','Sólo el propietario administra la sincronización.');
   if(input.path==='/api/sheets/automation'){if(actor.id!==owner)throw new AccessError('PERMISOS','Sólo Dirección configura el puente.');return {ok:true,enabled:true,automatico:true,intervaloMinutos:5,mensaje:'El puente de Sheets se configura desde el proyecto de mantenimiento.'};}
   if(input.path==='/api/admin/reset-status'){

@@ -79,3 +79,21 @@ test('un borrado pendiente permite leer y proyectar las actividades independient
  assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);
  assert.deepEqual(refreshed,[e.job.activity]);
 });
+
+test('ordena el padrón y los grupos activos antes de las demás vistas sin renombrar el padrón viejo',()=>{
+ const {c}=setup(),asist='Asist · U13',archivada='Asist · U12';
+ for(const padron of ['Padron','Padrón']){
+  const titles=['Cuestionarios',archivada,'CargaPadron',asist,padron,'Resumen','Pestaña propia'];
+  const metadata=titles.map((title,index)=>({title,index,sheetId:index}));
+  const tables={[asist]:[['Jugador'],['Persona ficticia']],[archivada]:[['Jugador'],['Sin registros de esta temporada']]};
+  const order=[...titles];
+  for(const request of c.estilosYOrdenSheetsUGI('ficticia',metadata,tables)){
+   const update=request.updateSheetProperties;
+   if(update?.fields==='index'){
+    const [title]=order.splice(order.indexOf(titles[update.properties.sheetId]),1);
+    order.splice(update.properties.index,0,title);
+   }
+  }
+  assert.deepEqual(order,['Resumen','CargaPadron',padron,asist,'Cuestionarios',archivada,'Pestaña propia']);
+ }
+});

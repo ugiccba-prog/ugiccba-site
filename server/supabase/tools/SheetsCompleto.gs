@@ -140,21 +140,29 @@ function estilosYOrdenSheetsUGI(sheet,meta,tables){
  var horizontal=Object.keys(tables).filter(function(t){return t.indexOf('Asist · ')===0;});
  var horizontalActive=horizontal.filter(function(t){return !(tables[t].length===2&&tables[t][1][0]==='Sin registros de esta temporada');});
  var horizontalRetired=horizontal.filter(function(t){return tables[t].length===2&&tables[t][1][0]==='Sin registros de esta temporada';});
- order=['Resumen','AsistenciaPorGrupo'].concat(horizontalActive,order.filter(function(t){return t!=='Resumen'&&t!=='EstadoSync'&&t!=='ControlMuni360';}),horizontalRetired,['EstadoSync','ControlMuni360']);
- var reqs=[],pos=0;
+ var padron=meta.some(function(t){return t.title==='Padrón';})?'Padrón':'Padron';
+ var first=['Resumen','CargaPadron',padron].concat(horizontalActive);
+ order=first.concat(['AsistenciaPorGrupo'],order.filter(function(t){return !['Resumen','CargaPadron','Padron','EstadoSync','ControlMuni360'].includes(t);}),horizontalRetired,['EstadoSync','ControlMuni360']);
+ var reqs=[];
+ // Sheets moves tabs relative to their position before each request. Move the managed prefix in reverse.
+ var current=meta.slice().sort(function(a,b){return a.index-b.index;}).map(function(t){return t.title;});
+ var prefix=first.filter(function(t){return current.includes(t);});
+ if(prefix.some(function(t,i){return current[i]!==t;})){
+  prefix.slice().reverse().forEach(function(title){
+   var tab=meta.find(function(t){return t.title===title;});
+   reqs.push({updateSheetProperties:{properties:{sheetId:tab.sheetId,index:0},fields:'index'}});
+  });
+ }
  order.forEach(function(title){
   var tab=meta.find(function(t){return t.title===title;});if(!tab)return;
-  var props={sheetId:tab.sheetId,index:pos++};
-  var fields='index';
-  if(title==='ControlMuni360'){props.hidden=true;fields+=',hidden';}
-  reqs.push({updateSheetProperties:{properties:props,fields:fields}});
+  if(title==='ControlMuni360'&&!tab.hidden)reqs.push({updateSheetProperties:{properties:{sheetId:tab.sheetId,hidden:true},fields:'hidden'}});
   var cols=tables[title]?Math.max.apply(null,tables[title].map(function(r){return r.length;})):(title==='CargaPadron'?7:0);
   if(cols>0){
    reqs.push({repeatCell:{range:{sheetId:tab.sheetId,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:cols},cell:{userEnteredFormat:{backgroundColor:{red:0.043,green:0.145,blue:0.271},textFormat:{foregroundColor:{red:1,green:1,blue:1},bold:true}}},fields:'userEnteredFormat(backgroundColor,textFormat)'}});
    if(title==='Resumen'){
     reqs.push({repeatCell:{range:{sheetId:tab.sheetId,startRowIndex:6,endRowIndex:7,startColumnIndex:0,endColumnIndex:cols},cell:{userEnteredFormat:{backgroundColor:{red:0.878,green:0.949,blue:0.996},textFormat:{foregroundColor:{red:0.043,green:0.145,blue:0.271},bold:true}}},fields:'userEnteredFormat(backgroundColor,textFormat)'}});
    }
-   var w=widths[title];
+   var w=widths[title==='Padrón'?'Padron':title];
    if(title.indexOf('Asist · ')===0){
     reqs.push({updateSheetProperties:{properties:{sheetId:tab.sheetId,gridProperties:{frozenRowCount:1,frozenColumnCount:1}},fields:'gridProperties.frozenRowCount,gridProperties.frozenColumnCount'}});
     reqs.push({updateDimensionProperties:{range:{sheetId:tab.sheetId,dimension:'COLUMNS',startIndex:0,endIndex:1},properties:{pixelSize:240},fields:'pixelSize'}});
@@ -172,12 +180,12 @@ function sincronizarMuni360Supabase(){
   var props=PropertiesService.getScriptProperties(),key=props.getProperty('SUPABASE_PILOT_PUBLISHABLE_KEY'),secret=props.getProperty('SUPABASE_PILOT_WORKER_KEY'),url=props.getProperty('SUPABASE_PILOT_URL'),expiry=props.getProperty('PILOT_WORKER_EXPIRES');
   if(!key||!secret||url!=='https://kaalffshnrkxviqaymhv.supabase.co')throw Error('Falta la configuración privada del puente.');
   if(!expiry||Date.now()>=Date.parse(expiry)){ScriptApp.getProjectTriggers().filter(function(t){return t.getHandlerFunction()==='sincronizarMuni360Supabase';}).forEach(function(t){ScriptApp.deleteTrigger(t);});return {expired:true};}
-  function rpc(name,args){var r=UrlFetchApp.fetch(url+'/rest/v1/rpc/'+name,{method:'post',contentType:'application/json',headers:{apikey:key},payload:JSON.stringify(Object.assign({},args,{p_secret:secret})),muteHttpExceptions:true});if(r.getResponseCode()!==200)throw Error('El puente no confirmó '+name);return JSON.parse(r.getContentText());}
+  function rpc(name,args){var r=UrlFetchApp.fetch(url+'/rest/v1/rpc/'+name,{method:'post',contentType:'application/json',headers:{apikey:key},payload:JSON.stringify(Object.assign({},args,{p_secret:secret})),muteHttpExceptions:true});if(r.getResponseCode()!==200)throw Error('El puente no confirmó '+name+' (HTTP '+r.getResponseCode()+').');return JSON.parse(r.getContentText());}
   var jobs=rpc('mc_worker_jobs',{p_limit:5}),verified=0;
   jobs.forEach(function(job){
    var prop='MC_DESTINO_'+Utilities.base64EncodeWebSafe(job.activity),sheet=job.sheet_id||props.getProperty(prop),tables=tablasSupabaseUGI(job),marker='MUNI360_SUPABASE_MIGRATION_V1';
    if(!sheet){
-    var names=Object.keys(tables).concat(['CargaPadron','ControlMuni360']);
+    var names=['Resumen','CargaPadron','Padrón'].concat(Object.keys(tables).filter(function(t){return t.indexOf('Asist · ')===0;}),Object.keys(tables).filter(function(t){return !['Resumen','Padron'].includes(t)&&t.indexOf('Asist · ')!==0;}),['ControlMuni360']);
     var book=Sheets.Spreadsheets.create({properties:{title:'Muni360 - Supabase - '+job.activity},sheets:names.map(function(title,i){return {properties:{title:title,sheetId:i,gridProperties:{rowCount:1000,columnCount:14}}};})});sheet=book.spreadsheetId;props.setProperty(prop,sheet);
     Sheets.Spreadsheets.Values.update({values:[[marker],[job.activity]]},sheet,"'ControlMuni360'!A1:A2",{valueInputOption:'RAW'});
     prepararCargaPadronUGI(sheet,[],[]);
@@ -186,6 +194,7 @@ function sincronizarMuni360Supabase(){
    // Las pestañas Asist · … siguen al grupo por ID: un renombre cambia el título en el lugar.
    pestanasAsistPorGrupoUGI(sheet,tables.gruposAsist);
    var meta=Sheets.Spreadsheets.get(sheet,{fields:'sheets.properties'}).sheets.map(function(x){return x.properties;});
+   if(meta.some(function(t){return t.title==='Padrón';})&&!meta.some(function(t){return t.title==='Padron';})){tables['Padrón']=tables.Padron;delete tables.Padron;}
    meta.filter(function(t){return t.title.indexOf('Asist · ')===0&&!tables[t.title];}).forEach(function(t){tables[t.title]=[['Jugador'],['Sin registros de esta temporada']];});
    var missing=Object.keys(tables).filter(function(title){return !meta.some(function(t){return t.title===title;});});
    if(missing.length){

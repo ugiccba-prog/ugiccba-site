@@ -405,3 +405,9 @@ La migración `muni360_equipos_habilitados_032` quedó aplicada y el puente inst
 
 - Migración `029_reset_cancelar.sql` (`muni360_reset_cancelar_029`): agrega el estado `cancelled` a `mc_private.reset_jobs` y `mc_private.reset_cancel` / `public.mc_reset_cancel` (solo `service_role`; la Edge Function exige la cuenta propietaria). Edge Function `muni360` con la ruta `/api/admin/reset-cancelar`. No cambia el Apps Script.
 - `muni360-verificacion` se reemplazó por un stub que responde 410: ya no contiene código de la app.
+
+### Preparación local de planillas nuevas (01/12/2026)
+
+- Para una futura puesta en marcha autorizada, aplicar `033_sheet_projection_request.sql` después de la migración 032 y publicar la Edge Function y el portal del mismo cambio. La solicitud de Dirección agrega a la cola la última versión de una actividad. Se bloquea durante un borrado en curso de esa actividad. El puente solo confirma una proyección tras leer las vistas en Sheets.
+- Los dos puentes incluyen el orden de pestañas actualizado. El menú del proyecto institucional **Muni360 → Preparar la nueva planilla madre y el padrón general** crea dos libros separados en la cuenta institucional. El índice de actividades de la madre nueva se actualiza al volver a ejecutar el menú. Los libros se identifican con las propiedades `UGI_MADRE_SHEETS_V2` y `UGI_PADRON_GENERAL_V1`. La madre anterior conserva la vinculación al Apps Script y los activadores. No hay importación automática ni generación de IDs en el padrón general.
+- El retiro requiere coordinar la exclusión del destino en la cola y en la lectura de entradas con la conservación de la planilla y sus ediciones concurrentes. Antes de habilitar esa acción se debe verificar qué ocurre cuando hay cambios en `CargaPadron` o `Equipos`, un trabajo en curso o un error intermedio. El código de regeneración no retira archivos ni cambia el destino.

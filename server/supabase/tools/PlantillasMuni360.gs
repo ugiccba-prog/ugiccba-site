@@ -3,6 +3,7 @@
 function onOpen(){
   SpreadsheetApp.getUi().createMenu('Muni360')
     .addItem('Crear todas las plantillas','crearTodasLasPlantillasUGI')
+    .addItem('Preparar la nueva planilla madre y el padrón general','prepararLibrosInstitucionalesUGI')
     .addItem('Abrir índice de planillas','abrirIndicePlanillasUGI')
     .addItem('Actualizar planillas','actualizarPlanillasUGI')
     .addSeparator()
@@ -26,7 +27,7 @@ function rpcPlantillasUGI(name,args,context){
     headers:{apikey:'sb_publishable_TbXCJ2YSkmPcNDjio7kgAg_Kzzz1lSs'},
     payload:JSON.stringify(Object.assign({},args,{p_secret:context.props.getProperty('UGI_SUPABASE_MAINTENANCE_KEY')}))
   });
-  if(response.getResponseCode()!==200)throw Error('No se confirmó la preparación de plantillas. Reintentá desde Muni360.');
+  if(response.getResponseCode()!==200)throw Error('El puente no confirmó '+name+' (HTTP '+response.getResponseCode()+'). Volvé a intentarlo.');
   return JSON.parse(response.getContentText());
 }
 
@@ -72,6 +73,57 @@ function actualizarPlanillasUGI(){
  console.log('PLANILLAS_HORIZONTALES_UGI '+JSON.stringify({verificadas:verified,plantillas:targets.length}));
  return {ok:true,verificadas:verified,plantillas:targets.length};
  }finally{lock.releaseLock();}
+}
+
+// Explicit provisioning from the authorized institutional project.
+function prepararLibrosInstitucionalesUGI(){
+  var context=contextoPlantillasUGI(),lock=LockService.getScriptLock();
+  if(!lock.tryLock(1000))throw Error('Hay una sincronización en curso. Volvé a intentarlo en un momento.');
+  try{
+    var targets=rpcPlantillasUGI('mc_worker_targets',{},context);
+    var madre=obtenerLibroInstitucionalUGI(context,'UGI_MADRE_SHEETS_V2','Muni360 · Planilla madre');
+    var general=obtenerLibroInstitucionalUGI(context,'UGI_PADRON_GENERAL_V1','Muni360 · Padrón general');
+    prepararCabeceraInstitucionalUGI(general,'Personas',['ID persona','Apellido','Nombre','DNI']);
+    prepararCabeceraInstitucionalUGI(general,'Inscripciones',['ID inscripción','ID persona','Actividad','ID grupo','Estado']);
+    var links=prepararCabeceraInstitucionalUGI(madre,'Resumen',['Recurso','Abrir']);
+    links.getRange(2,1,1,2).setValues([['Padrón general',general.getUrl()]]);
+    var index=prepararCabeceraInstitucionalUGI(madre,'Actividades',['Actividad','Abrir planilla']);
+    var size=Math.max(index.getLastRow()-1,targets.length);
+    if(size){
+      if(index.getMaxRows()<size+1)index.insertRowsAfter(index.getMaxRows(),size+1-index.getMaxRows());
+      var dest=index.getRange(2,1,size,2);
+      var rows=targets.map(function(t){return [t.activity,t.sheet_id?'https://docs.google.com/spreadsheets/d/'+t.sheet_id+'/edit':'Pendiente'];});
+      while(rows.length<size)rows.push(['','']);
+      dest.setValues(rows);
+    }
+    SpreadsheetApp.flush();
+    var link=SpreadsheetApp.newRichTextValue().setText('Abrir nueva planilla madre').setLinkUrl(madre.getUrl()).build();
+    var control=context.ss.getSheetByName('PlantillasMuni360');
+    if(control&&control.getRange('A1').getValue()==='MUNI360_INDICE_PLANTILLAS_V1')control.getRange('A8').setRichTextValue(link);
+    context.ss.toast('La planilla madre y el padrón general están disponibles en el índice.','Muni360',10);
+    return {madre:madre.getUrl(),padronGeneral:general.getUrl()};
+  }finally{lock.releaseLock();}
+}
+
+function obtenerLibroInstitucionalUGI(context,property,title){
+  var id=context.props.getProperty(property);
+  if(id)return SpreadsheetApp.openById(id);
+  var book=SpreadsheetApp.create(title);
+  context.props.setProperty(property,book.getId());
+  return book;
+}
+
+function prepararCabeceraInstitucionalUGI(book,title,headers){
+  var sheet=book.getSheetByName(title);
+  if(!sheet){
+    var tabs=book.getSheets();
+    sheet=tabs.length===1&&tabs[0].getLastRow()===0?tabs[0].setName(title):book.insertSheet(title);
+  }
+  var head=sheet.getRange(1,1,1,headers.length), current=head.getValues()[0];
+  if(current.some(function(cell){return cell!=='';})&&JSON.stringify(current)!==JSON.stringify(headers))throw Error('Revisá los encabezados de '+title+' en '+book.getName()+'.');
+  head.setValues([headers]).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  return sheet;
 }
 
 function recuperarPlanillasVigentesUGI(targets){
