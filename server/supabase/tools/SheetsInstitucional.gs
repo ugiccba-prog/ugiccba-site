@@ -365,13 +365,17 @@ function actualizarStagingPadronUGI(t,rpc,props){
 function procesarBorradoPruebasUGI(rpc,props){
  function call(action,job,activity,report){return rpc('mc_reset_worker',{p_action:action,p_job:job||null,p_activity:activity||null,p_report:report||null});}
  var job=call('list');
- if(!job.pending)return false;
+ var folder,owner;
  try{
- var owner=Session.getEffectiveUser().getEmail().toLowerCase();
- var folderId=props.getProperty('UGI_SUPABASE_BACKUP_FOLDER'),folder=folderId?DriveApp.getFolderById(folderId):DriveApp.createFolder('Muni360 - Respaldos privados Supabase');
+ owner=Session.getEffectiveUser().getEmail().toLowerCase();
+ var folderId=props.getProperty('UGI_SUPABASE_RESET_BACKUP_FOLDER');folder=folderId?DriveApp.getFolderById(folderId):DriveApp.createFolder('Muni360 - Respaldos exclusivos de borrado de pruebas');
  function privateFile(f){return f.getSharingAccess()===DriveApp.Access.PRIVATE&&f.getOwner().getEmail().toLowerCase()===owner&&f.getEditors().concat(f.getViewers()).every(function(u){return u.getEmail().toLowerCase()===owner;});}
  if(!privateFile(folder))throw Error('El respaldo del borrado debe quedar en una carpeta privada del propietario.');
- if(!folderId)props.setProperty('UGI_SUPABASE_BACKUP_FOLDER',folder.getId());
+ if(!folderId)props.setProperty('UGI_SUPABASE_RESET_BACKUP_FOLDER',folder.getId());
+ call('preflight',null,null,{private:true});
+ }catch(e){try{call('preflight',null,null,{private:false});if(job.pending)call('failed',job.id);}catch(ignore){}console.error('MUNI360_RESET: carpeta exclusiva de respaldo no verificada.');return Boolean(job.pending);}
+ if(!job.pending)return false;
+ try{
  function digest(raw){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,raw,Utilities.Charset.UTF_8).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');}
  function readFile(file){if(!privateFile(file))throw Error('Respaldo no privado.');return Utilities.ungzip(file.getBlob()).getDataAsString('UTF-8');}
  function save(name,raw){
