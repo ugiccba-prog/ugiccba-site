@@ -6,7 +6,7 @@ insert into mc_private.reset_control default values;
 create table mc_private.reset_jobs(
  id uuid primary key default gen_random_uuid(), uid text not null, activity text, targets jsonb not null,
  status text not null default 'pending' check(status in('pending','complete')),
- created_at timestamptz not null default now(), finished_at timestamptz,
+ created_at timestamptz not null default now(), finished_at timestamptz, last_error_at timestamptz,
  db_backup jsonb, sheet_backups jsonb not null default '{}'::jsonb,
  cleared jsonb not null default '{}'::jsonb, result jsonb);
 create unique index reset_one_pending on mc_private.reset_jobs((true)) where status='pending';
@@ -74,7 +74,7 @@ create function mc_private.reset_status(p_uid text) returns jsonb language plpgs
 declare j mc_private.reset_jobs%rowtype;begin
  perform mc_private.reset_assert_owner(p_uid);
  select * into j from mc_private.reset_jobs order by created_at desc limit 1;
- return jsonb_build_object('enabled',(select enabled from mc_private.reset_control where id),'jobId',j.id,'status',j.status,'alcance',coalesce(j.activity,'Todas las actividades'),'total',jsonb_array_length(j.targets),'cleared',(select count(*) from jsonb_object_keys(j.cleared)),'backup',j.db_backup is not null,'conteos',j.result->'conteos');
+ return jsonb_build_object('enabled',(select enabled from mc_private.reset_control where id),'jobId',j.id,'status',j.status,'alcance',coalesce(j.activity,'Todas las actividades'),'total',jsonb_array_length(j.targets),'cleared',(select count(*) from jsonb_object_keys(j.cleared)),'backup',j.db_backup is not null,'errorAt',j.last_error_at,'projectionPending',(select count(*) from mc_private.outbox o where j.id is not null and (j.activity is null or o.activity=j.activity)),'conteos',j.result->'conteos');
 end$$;
 revoke all on function mc_private.reset_status(text) from public,anon,authenticated;
 grant execute on function mc_private.reset_status(text) to service_role;
@@ -142,6 +142,9 @@ begin
  perform pg_advisory_xact_lock(3602027);
  select * into j from mc_private.reset_jobs where id=p_job and status='pending' for update;
  if not found then raise exception using errcode='PT409',message='El borrado ya no está pendiente.';end if;
+ if p_action='failed' then
+  update mc_private.reset_jobs set last_error_at=now() where id=j.id;return jsonb_build_object('ok',true);
+ end if;
  if p_action='backup' then
   b:=mc_private.backup(p_secret);
   -- Include optional module records and all staged data for manual recovery.
@@ -158,23 +161,25 @@ begin
   if jsonb_typeof(p_report) is distinct from 'object' or coalesce(p_report->>'sha256','') !~ '^[0-9a-f]{64}$' or coalesce(p_report->>'fileId','')='' then raise exception 'Falta comprobante de respaldo.';end if;
   if p_action='database_saved' then
    if j.db_backup is not null and j.db_backup is distinct from p_report then raise exception 'El respaldo ya fue registrado.';end if;
-   update mc_private.reset_jobs set db_backup=p_report where id=j.id;
+   update mc_private.reset_jobs set db_backup=p_report,last_error_at=null where id=j.id;
   else
    if j.db_backup is null or not exists(select 1 from jsonb_array_elements(j.targets) x where x->>'activity'=p_activity) then raise exception 'Destino o respaldo inválido.';end if;
    if j.sheet_backups?p_activity and j.sheet_backups->p_activity is distinct from p_report then raise exception 'El respaldo de la planilla ya fue registrado.';end if;
-   update mc_private.reset_jobs set sheet_backups=sheet_backups||jsonb_build_object(p_activity,p_report) where id=j.id;
+   update mc_private.reset_jobs set sheet_backups=sheet_backups||jsonb_build_object(p_activity,p_report),last_error_at=null where id=j.id;
   end if;
   return jsonb_build_object('ok',true);
  end if;
  if p_action='sheet_cleared' then
   if j.db_backup is null or not(j.sheet_backups?p_activity) or p_report->>'empty' is distinct from 'true' then raise exception 'No se verificó el respaldo y vaciado de la planilla.';end if;
-  update mc_private.reset_jobs set cleared=cleared||jsonb_build_object(p_activity,true) where id=j.id;
+  update mc_private.reset_jobs set cleared=cleared||jsonb_build_object(p_activity,true),last_error_at=null where id=j.id;
   return jsonb_build_object('ok',true);
  end if;
  if p_action='finish' then
   if j.db_backup is null or exists(select 1 from jsonb_array_elements(j.targets) x where not(j.cleared?(x->>'activity')) or not(j.sheet_backups?(x->>'activity'))) then raise exception 'No se verificaron todas las planillas y respaldos.';end if;
+  -- The completion flag is visible only within this transaction until commit.
+  update mc_private.reset_jobs set status='complete' where id=j.id;
   r:=mc_private.reset_pruebas_execute(j.uid,'BORRAR TODO',j.activity);
-  update mc_private.reset_jobs set status='complete',finished_at=now(),result=r where id=j.id;
+  update mc_private.reset_jobs set finished_at=now(),result=r,last_error_at=null where id=j.id;
   return r;
  end if;
  raise exception 'Acción de borrado inválida.';
@@ -185,4 +190,22 @@ create function public.mc_reset_worker(p_secret text,p_action text,p_job uuid de
 returns jsonb language sql security invoker set search_path='' as $$select mc_private.reset_worker(p_secret,p_action,p_job,p_activity,p_report);$$;
 revoke all on function public.mc_reset_worker(text,text,uuid,text,jsonb) from public;
 grant execute on function public.mc_reset_worker(text,text,uuid,text,jsonb) to anon,authenticated;
+-- Optional modules use separate write RPCs; freeze those writes while the
+-- backup/clear process is pending, to prevent new records after the backup.
+create function mc_private.reset_guard_optional() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ perform pg_advisory_xact_lock_shared(3602027);
+ if exists(select 1 from mc_private.reset_jobs where status='pending') then
+  raise exception using errcode='PT409',message='Hay un borrado de prueba en curso. No se guardó la operación.';
+ end if;
+ return null;
+end$$;
+revoke all on function mc_private.reset_guard_optional() from public,anon,authenticated;
+do $$declare t text;begin
+ foreach t in array array['inteligencia_cases','mc_competitions','mc_competition_events','mc_competition_roster'] loop
+  if to_regclass('mc_private.'||t) is not null then
+   execute format('create trigger reset_guard_optional before insert or update or delete or truncate on mc_private.%I for each statement execute function mc_private.reset_guard_optional()',t);
+  end if;
+ end loop;
+end$$;
 commit;
