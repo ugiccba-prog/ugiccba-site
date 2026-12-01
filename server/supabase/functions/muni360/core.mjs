@@ -106,6 +106,10 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
    if(actor.id!==owner)throw new AccessError('PERMISOS','Solo la cuenta propietaria puede consultar el borrado.');
    return {ok:true,...await rpc('mc_reset_status',{p_uid:actor.id})};
   }
+  if(input.path==='/api/admin/reset-cancelar'){
+   if(actor.id!==owner)throw new AccessError('PERMISOS','Solo la cuenta propietaria puede cancelar el borrado.');
+   return {ok:true,...await rpc('mc_reset_cancel',{p_uid:actor.id})};
+  }
   if(input.path==='/api/admin/reset-pruebas'){
    if(actor.id!==owner)throw new AccessError('PERMISOS','Solo la cuenta propietaria puede borrar los datos de prueba.');
    if(d.deporte!=null&&(typeof d.deporte!=='string'||!areas.includes(d.deporte)))throw new AccessError('VALIDACION','Actividad inválida.',400);

@@ -16,7 +16,7 @@ await importUnit('global',{config:{owner:'owner',project:'muni360-ugi-ensayo',id
 const seeded=name=>{const s=empty();s.padron=[{id:name+'-1',categoria:'Mini',equipo:'A',jugador:'Uno ficticio',dni:name==='a'?'12345678':'87654321'},{id:name+'-2',categoria:'Mini',equipo:'A',jugador:'Dos ficticio',dni:''}];s.asistencia=[{fecha:'2026-11-20',categoria:'Mini',equipo:'A',jugador:'Uno ficticio',jugadorId:name+'-1',estado:'P | Sem:N'}];s.evaluaciones=[{fecha:'2026-11-20',categoria:'Mini',equipo:'A',jugador:'Uno ficticio',jugadorId:name+'-1',notas:{Tiro:7}}];s.gestos=['Tiro'];return s;};
 await importUnit(areas[0],{name:areas[0],state:seeded('a'),meta:{temporada:1,version:0},versions:{},receipts:[],audit:{},archives:{}});
 await importUnit(areas[1],{name:areas[1],state:seeded('b'),meta:{temporada:1,version:0},versions:{},receipts:[],audit:{},archives:{}});
-for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','027_reset_pruebas.sql','028_reset_pruebas_seguro.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
+for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','027_reset_pruebas.sql','028_reset_pruebas_seguro.sql','029_reset_cancelar.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
 await db.exec("update mc_private.activities set enabled=true;update mc_private.settings set mode='ready',import_hash=null,import_expires=null;");
 await db.query("insert into mc_private.identities values($1,'a-1','activo') on conflict do nothing",[sha(idSecret+':12345678')]);
 await db.query("insert into mc_private.staging(activity,rows,ready,updated_at) values($1,'[{\"apellido\":\"Uno\",\"nombre\":\"ficticio\"}]',true,now()) on conflict(activity) do update set rows=excluded.rows,ready=true",[areas[0]]);
@@ -68,6 +68,22 @@ await test('borrado de una actividad: la otra queda intacta y no borra identidad
  assert.equal(b.padron.length,0);assert.equal(b.asistencia.length,0);assert.equal(b.evaluaciones.length,0);assert.deepEqual(b.gestos,['Tiro']);
  assert.equal(a.padron.length,2);assert.equal(a.asistencia.length,1);
  assert.equal(await count('personas'),2);assert.equal(await count('inscripciones'),2);assert.equal(await count('identities'),2);
+});
+await test('cancelar borrado: solo propietaria, no borra la base y libera la escritura',async()=>{
+ const cancel=uid=>call(uid,{},'/api/admin/reset-cancelar');
+ await assert.rejects(()=>cancel('owner'),/ningún borrado pendiente/);
+ const j=await prepareReset(areas[0]);
+ await worker('sheet_saved',j.id,areas[0],report(2));await worker('sheet_cleared',j.id,areas[0],{empty:true});
+ await assert.rejects(()=>rpc('mc_commit',{p:{activity:areas[0],operation:{tipo:'ASISTENCIA'}}}),/borrado/);
+ await assert.rejects(()=>cancel('coord'),/propietaria/);
+ const r=await cancel('owner');assert.equal(r.status,'cancelled');assert.equal(r.cleared,1);assert.equal(r.alcance,areas[0]);
+ assert.equal((await status()).status,'cancelled');
+ assert.equal((await worker('list')).pending,false);
+ await assert.rejects(()=>worker('finish',j.id),/ya no está pendiente/);
+ await assert.rejects(()=>cancel('owner'),/ningún borrado pendiente/);
+ await rpc('mc_commit',{p:{activity:areas[0],operation:{tipo:'ASISTENCIA'}}}).catch(e=>assert.doesNotMatch(String(e.message),/borrado/));
+ assert.equal(await count('personas'),2);assert.equal((await read(areas[0])).padron.length,2);
+ const grants=(await db.query("select has_function_privilege('anon','public.mc_reset_cancel(text)','execute') as anon,has_function_privilege('authenticated','mc_private.reset_cancel(text)','execute') as auth")).rows[0];assert.equal(grants.anon,false);assert.equal(grants.auth,false);
 });
 await test('borrado total: espera todos los respaldos, limpia ids y mantiene usuarios/configuración',async()=>{
  const j=await prepareReset();assert.equal(await count('personas'),2);
