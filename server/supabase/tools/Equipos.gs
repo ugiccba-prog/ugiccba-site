@@ -60,13 +60,14 @@ function filasEquiposUGI(values,catalogo){
 // Crea o completa la pestaña Equipos, la hoja oculta de listas y los desplegables dependientes de
 // CargaPadron (Equipo/Grupo → Tira/Subgrupo). Sólo escribe si falta algo.
 function prepararEquiposUGI(sheet){
- var info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges)'}).sheets,tab=function(t){return info.filter(function(x){return x.properties.title===t;})[0];};
+ var libro=Sheets.Spreadsheets.get(sheet,{fields:'properties.locale,sheets(properties,protectedRanges,conditionalFormats)'});
+ var info=libro.sheets,tab=function(t){return info.filter(function(x){return x.properties.title===t;})[0];};
  var marca=tab(EQUIPOS_LISTAS_UGI)?(Sheets.Spreadsheets.Values.get(sheet,"'"+EQUIPOS_LISTAS_UGI+"'!B1").values||[[]])[0][0]:'';
- if(tab('Equipos')&&marca==='muni360-listas-v1')return false;
+ if(tab('Equipos')&&marca==='muni360-listas-v2')return false;
  var add=[];
  if(!tab('Equipos'))add.push({addSheet:{properties:{title:'Equipos',gridProperties:{rowCount:EQUIPOS_FILAS_UGI+1,columnCount:5,frozenRowCount:1}}}});
  if(!tab(EQUIPOS_LISTAS_UGI))add.push({addSheet:{properties:{title:EQUIPOS_LISTAS_UGI,hidden:true,gridProperties:{rowCount:EQUIPOS_FILAS_UGI+1,columnCount:26}}}});
- if(add.length){Sheets.Spreadsheets.batchUpdate({requests:add},sheet);info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges)'}).sheets;}
+ if(add.length){Sheets.Spreadsheets.batchUpdate({requests:add},sheet);info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges,conditionalFormats)'}).sheets;}
  var eq=tab('Equipos').properties.sheetId,li=tab(EQUIPOS_LISTAS_UGI).properties.sheetId,carga=tab('CargaPadron');
  var yo=Session.getEffectiveUser().getEmail(),protegido=function(t,d){return (tab(t).protectedRanges||[]).some(function(p){return p.description===d;});};
  var req=[
@@ -79,6 +80,19 @@ function prepararEquiposUGI(sheet){
  if(!protegido(EQUIPOS_LISTAS_UGI,'Muni360 listas - no editar'))req.push({addProtectedRange:{protectedRange:{range:{sheetId:li},description:'Muni360 listas - no editar',warningOnly:false,editors:{users:[yo]}}}});
  if(carga){
   var cp=carga.properties.sheetId;
+  var dni='=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)';
+  var formula=dni.replace(/,/g,separadorFormulasUGI((libro.properties||{}).locale));
+  var reglas=carga.conditionalFormats||[];
+  var indice=reglas.findIndex(function(regla){
+   var condicion=regla.booleanRule&&regla.booleanRule.condition;
+   return condicion&&condicion.type==='CUSTOM_FORMULA'&&condicion.values[0].userEnteredValue.replace(/;/g,',')===dni&&regla.ranges.length===1&&regla.ranges[0].startColumnIndex===2&&regla.ranges[0].endColumnIndex===3;
+  });
+  if(indice<0){
+   req.push({addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:cp,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:formula}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}});
+  }else if(reglas[indice].booleanRule.condition.values[0].userEnteredValue!==formula){
+   reglas[indice].booleanRule.condition.values[0].userEnteredValue=formula;
+   req.push({updateConditionalFormatRule:{index:indice,sheetId:cp,rule:reglas[indice]}});
+  }
   // Equipo/Grupo: grupos activos. Tira/Subgrupo: sólo las tiras activas del grupo elegido en esa fila.
   req.push({setDataValidation:{range:{sheetId:cp,startRowIndex:1,endRowIndex:EQUIPOS_FILAS_UGI+1,startColumnIndex:3,endColumnIndex:4},rule:{condition:{type:'ONE_OF_RANGE',values:[{userEnteredValue:"='"+EQUIPOS_LISTAS_UGI+"'!$A$2:$A$"+(EQUIPOS_FILAS_UGI+1)}]},strict:true,showCustomUi:true,inputMessage:'Elegí un equipo/grupo de la pestaña Equipos.'}}});
   for(var r=2;r<=EQUIPOS_FILAS_UGI+1;r++)req.push({setDataValidation:{range:{sheetId:cp,startRowIndex:r-1,endRowIndex:r,startColumnIndex:4,endColumnIndex:5},rule:{condition:{type:'ONE_OF_RANGE',values:[{userEnteredValue:"='"+EQUIPOS_LISTAS_UGI+"'!$C$"+r+":$Z$"+r}]},strict:true,showCustomUi:true,inputMessage:'Elegí la tira/subgrupo del equipo/grupo de esta fila.'}}});
@@ -98,7 +112,7 @@ function prepararEquiposUGI(sheet){
 // CargaPadron!D r. Son fórmulas: los desplegables siguen los cambios de Equipos sin esperar al puente.
 function separadorFormulasUGI(locale){return /^(en|ja|ko|zh|th|he|iw|hi|ms|fil|es_(MX|US|PR|DO|GT|HN|NI|PA|SV|PE))(_|$)/i.test(String(locale||'en_US'))?',':';';}
 function formulasListasEquiposUGI(sep){
- var s=sep||',',f=function(t){return t.replace(/¦/g,s);},out=[['Grupos activos','muni360-listas-v1','Tiras de la fila de CargaPadron']];
+ var s=sep||',',f=function(t){return t.replace(/¦/g,s);},out=[['Grupos activos','muni360-listas-v2','Tiras de la fila de CargaPadron']];
  for(var r=2;r<=EQUIPOS_FILAS_UGI+1;r++)out.push([r===2?f('=IFERROR(SORT(UNIQUE(FILTER(Equipos!$A$2:$A¦Equipos!$A$2:$A<>""¦Equipos!$C$2:$C<>"Archivado")))¦"")'):'','',
   f('=IF(CargaPadron!$D'+r+'=""¦""¦IFERROR(TRANSPOSE(SORT(UNIQUE(FILTER(IF(Equipos!$B$2:$B=""¦"General"¦Equipos!$B$2:$B)¦Equipos!$A$2:$A=CargaPadron!$D'+r+'¦Equipos!$C$2:$C<>"Archivado"))))¦""))')]);
  return out;

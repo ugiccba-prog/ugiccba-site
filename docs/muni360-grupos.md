@@ -107,7 +107,7 @@ Prueba: `grupos.test.mjs` → «renombre «Sub-13 · A» → «Sub-13 · Azul» 
 
 En la planilla real, con configuración regional es_AR, las fórmulas con `,` dan `#ERROR!`: Sheets usa `;` como separador de argumentos. El puente ahora elige el separador según la configuración regional de la planilla, comprueba el resultado y, si da error, reescribe con el otro.
 
-**Pendiente de verificar (anterior a este cambio):** la regla de formato condicional de DNI repetido en `CargaPadron.gs` usa `,` (`=AND($C2<>"",COUNTIF(...))`). Puede no estar funcionando en las planillas es_AR. No se tocó.
+**Verificado el 01/12/2026 en Google Sheets con configuración es_AR.** En la [pestaña ficticia de prueba](https://docs.google.com/spreadsheets/d/1t5t4SmM-FTRb2B268qJOQucaPrjKzhQlFURoJff2L8U/edit#gid=141207), Google rechazó la regla con comas (HTTP 400). Con punto y coma resaltó ambas filas con el mismo DNI y dejó en blanco el fondo del DNI único. El puente elige el separador según la región. Al preparar la planilla del piloto instala o actualiza la regla.
 
 ## Vista previa
 
@@ -166,7 +166,7 @@ En la planilla real, con configuración regional es_AR, las fórmulas con `,` da
 2. Confirmar que no haya un borrado de prueba pendiente.
 3. Aplicar `031_grupos.sql` (una transacción; si la revisión bloquea, no cambia nada).
 4. Desplegar la Edge Function `muni360` (v31) con el procedimiento de `AGENTS.md`.
-5. Actualizar Apps Script institucional con `SheetsInstitucional.gs`. En la primera pasada crea Equipos con los grupos existentes y los desplegables.
+5. Actualizar Apps Script institucional con `SheetsInstitucional.gs`. La preparación de Equipos y los desplegables se habilita únicamente para Colonia. Las otras actividades siguen enviando su padrón. La migración 031 y la publicación del portal tienen alcance general. Antes de ampliar a un deporte, revisar el resultado del piloto real y habilitar esa actividad expresamente.
 6. Publicar el portal (integrar a `main`).
 7. Piloto con Colonia y después con un deporte con varias categorías y tiras.
 

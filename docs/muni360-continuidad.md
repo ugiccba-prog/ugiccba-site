@@ -2,6 +2,10 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
+## Piloto de Equipos en Colonia · 01/12/2026 · PR #25 en borrador
+
+El puente prepara Equipos y los desplegables únicamente en Colonia. La prueba compara Colonia con Básquet y verifica que Básquet sigue enviando su padrón. El ensayo de DNI repetidos en Google Sheets es_AR confirmó y corrigió un error de separador regional. Resultado local: 13 pruebas de Equipos y CargaPadron aprobadas. La migración, el despliegue y el piloto con la planilla oficial esperan autorización de Dirección UGI. [Resultados y procedimiento](muni360-grupos.md).
+
 ## Equipos/grupos: identidad permanente, pestaña Equipos y revisión conjunta (01/12/2026, PR #25 en borrador)
 
 Rama `claude/muni360-permanent-group-identity-sxeg1j`, [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25) en borrador. **No se integró, no se aplicó 031 y no se desplegó.** Detalle, resultados de cada punto de revisión, capturas y despliegue en [muni360-grupos.md](muni360-grupos.md).

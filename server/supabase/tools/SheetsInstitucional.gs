@@ -271,7 +271,9 @@ function migrarCargaPadronUGI(head,rows){
 function prepararCargaPadronUGI(sheet,head,rows){
  var want=CARGA_PADRON_ENCABEZADO_UGI;
  if(head&&want.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return false;
- var tab=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges)'}).sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
+ var libro=Sheets.Spreadsheets.get(sheet,{fields:'properties.locale,sheets(properties,protectedRanges,conditionalFormats)'});
+ var separador=separadorFormulasUGI(libro.properties.locale);
+ var tab=libro.sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
  var gid=tab&&tab.properties;
  if(!gid)throw Error('Falta la pestaña CargaPadron.');
  var migrated=migrarCargaPadronUGI(head,rows||[]);
@@ -283,8 +285,13 @@ function prepararCargaPadronUGI(sheet,head,rows){
   {repeatCell:{range:{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
   {repeatCell:{range:{sheetId:id,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:6},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:0.86,green:0.92,blue:0.97}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
   {updateSheetProperties:{properties:{sheetId:id,gridProperties:{frozenRowCount:1}},fields:'gridProperties.frozenRowCount'}},
-  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)'}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
+  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)'.replace(/,/g,separador)}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
  ].concat(widths.map(function(w,i){return {updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:i,endIndex:i+1},properties:{pixelSize:w},fields:'pixelSize'}};}));
+ var formulaDni=requests.find(function(r){return r.addConditionalFormatRule;}).addConditionalFormatRule.rule.booleanRule.condition.values[0].userEnteredValue;
+ if((tab.conditionalFormats||[]).some(function(r){
+  var c=r.booleanRule&&r.booleanRule.condition;
+  return c&&c.type==='CUSTOM_FORMULA'&&c.values[0].userEnteredValue===formulaDni&&r.ranges.length===1&&r.ranges[0].startColumnIndex===2&&r.ranges[0].endColumnIndex===3;
+ }))requests=requests.filter(function(r){return !r.addConditionalFormatRule;});
  if((tab.protectedRanges||[]).some(function(p){return p.description==='Muni360 ID fila - no editar';}))requests=requests.filter(function(r){return !r.addProtectedRange;});
  Sheets.Spreadsheets.batchUpdate({requests:requests},sheet);
  Sheets.Spreadsheets.Values.update({values:[want].concat(migrated)},sheet,"'CargaPadron'!A1:G"+(migrated.length+1),{valueInputOption:'RAW'});
@@ -390,7 +397,7 @@ function actualizarStagingPadronUGI(t,rpc,props){
  try{
   // Primero la pestaña Equipos (si la base ya tiene la migración 031); después CargaPadron con sus avisos.
   var catalogo=null,equipos=null;
-  try{catalogo=rpc('mc_worker_grupos',common);}catch(sinGrupos){catalogo=null;}
+  try{if(t.activity==='Colonia')catalogo=rpc('mc_worker_grupos',common);}catch(sinGrupos){catalogo=null;}
   if(Array.isArray(catalogo)&&typeof leerEquiposUGI==='function'){
    equipos=leerEquiposUGI(t.sheet_id,catalogo);
    var eq=rpc('mc_worker_equipos',Object.assign({},common,{p_rows:equipos}));if(eq.ok!==true)throw Error('No se confirmó Equipos');
@@ -464,13 +471,14 @@ function filasEquiposUGI(values,catalogo){
 // Crea o completa la pestaña Equipos, la hoja oculta de listas y los desplegables dependientes de
 // CargaPadron (Equipo/Grupo → Tira/Subgrupo). Sólo escribe si falta algo.
 function prepararEquiposUGI(sheet){
- var info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges)'}).sheets,tab=function(t){return info.filter(function(x){return x.properties.title===t;})[0];};
+ var libro=Sheets.Spreadsheets.get(sheet,{fields:'properties.locale,sheets(properties,protectedRanges,conditionalFormats)'});
+ var info=libro.sheets,tab=function(t){return info.filter(function(x){return x.properties.title===t;})[0];};
  var marca=tab(EQUIPOS_LISTAS_UGI)?(Sheets.Spreadsheets.Values.get(sheet,"'"+EQUIPOS_LISTAS_UGI+"'!B1").values||[[]])[0][0]:'';
- if(tab('Equipos')&&marca==='muni360-listas-v1')return false;
+ if(tab('Equipos')&&marca==='muni360-listas-v2')return false;
  var add=[];
  if(!tab('Equipos'))add.push({addSheet:{properties:{title:'Equipos',gridProperties:{rowCount:EQUIPOS_FILAS_UGI+1,columnCount:5,frozenRowCount:1}}}});
  if(!tab(EQUIPOS_LISTAS_UGI))add.push({addSheet:{properties:{title:EQUIPOS_LISTAS_UGI,hidden:true,gridProperties:{rowCount:EQUIPOS_FILAS_UGI+1,columnCount:26}}}});
- if(add.length){Sheets.Spreadsheets.batchUpdate({requests:add},sheet);info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges)'}).sheets;}
+ if(add.length){Sheets.Spreadsheets.batchUpdate({requests:add},sheet);info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges,conditionalFormats)'}).sheets;}
  var eq=tab('Equipos').properties.sheetId,li=tab(EQUIPOS_LISTAS_UGI).properties.sheetId,carga=tab('CargaPadron');
  var yo=Session.getEffectiveUser().getEmail(),protegido=function(t,d){return (tab(t).protectedRanges||[]).some(function(p){return p.description===d;});};
  var req=[
@@ -483,6 +491,19 @@ function prepararEquiposUGI(sheet){
  if(!protegido(EQUIPOS_LISTAS_UGI,'Muni360 listas - no editar'))req.push({addProtectedRange:{protectedRange:{range:{sheetId:li},description:'Muni360 listas - no editar',warningOnly:false,editors:{users:[yo]}}}});
  if(carga){
   var cp=carga.properties.sheetId;
+  var dni='=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)';
+  var formula=dni.replace(/,/g,separadorFormulasUGI((libro.properties||{}).locale));
+  var reglas=carga.conditionalFormats||[];
+  var indice=reglas.findIndex(function(regla){
+   var condicion=regla.booleanRule&&regla.booleanRule.condition;
+   return condicion&&condicion.type==='CUSTOM_FORMULA'&&condicion.values[0].userEnteredValue.replace(/;/g,',')===dni&&regla.ranges.length===1&&regla.ranges[0].startColumnIndex===2&&regla.ranges[0].endColumnIndex===3;
+  });
+  if(indice<0){
+   req.push({addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:cp,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:formula}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}});
+  }else if(reglas[indice].booleanRule.condition.values[0].userEnteredValue!==formula){
+   reglas[indice].booleanRule.condition.values[0].userEnteredValue=formula;
+   req.push({updateConditionalFormatRule:{index:indice,sheetId:cp,rule:reglas[indice]}});
+  }
   // Equipo/Grupo: grupos activos. Tira/Subgrupo: sólo las tiras activas del grupo elegido en esa fila.
   req.push({setDataValidation:{range:{sheetId:cp,startRowIndex:1,endRowIndex:EQUIPOS_FILAS_UGI+1,startColumnIndex:3,endColumnIndex:4},rule:{condition:{type:'ONE_OF_RANGE',values:[{userEnteredValue:"='"+EQUIPOS_LISTAS_UGI+"'!$A$2:$A$"+(EQUIPOS_FILAS_UGI+1)}]},strict:true,showCustomUi:true,inputMessage:'Elegí un equipo/grupo de la pestaña Equipos.'}}});
   for(var r=2;r<=EQUIPOS_FILAS_UGI+1;r++)req.push({setDataValidation:{range:{sheetId:cp,startRowIndex:r-1,endRowIndex:r,startColumnIndex:4,endColumnIndex:5},rule:{condition:{type:'ONE_OF_RANGE',values:[{userEnteredValue:"='"+EQUIPOS_LISTAS_UGI+"'!$C$"+r+":$Z$"+r}]},strict:true,showCustomUi:true,inputMessage:'Elegí la tira/subgrupo del equipo/grupo de esta fila.'}}});
@@ -502,7 +523,7 @@ function prepararEquiposUGI(sheet){
 // CargaPadron!D r. Son fórmulas: los desplegables siguen los cambios de Equipos sin esperar al puente.
 function separadorFormulasUGI(locale){return /^(en|ja|ko|zh|th|he|iw|hi|ms|fil|es_(MX|US|PR|DO|GT|HN|NI|PA|SV|PE))(_|$)/i.test(String(locale||'en_US'))?',':';';}
 function formulasListasEquiposUGI(sep){
- var s=sep||',',f=function(t){return t.replace(/¦/g,s);},out=[['Grupos activos','muni360-listas-v1','Tiras de la fila de CargaPadron']];
+ var s=sep||',',f=function(t){return t.replace(/¦/g,s);},out=[['Grupos activos','muni360-listas-v2','Tiras de la fila de CargaPadron']];
  for(var r=2;r<=EQUIPOS_FILAS_UGI+1;r++)out.push([r===2?f('=IFERROR(SORT(UNIQUE(FILTER(Equipos!$A$2:$A¦Equipos!$A$2:$A<>""¦Equipos!$C$2:$C<>"Archivado")))¦"")'):'','',
   f('=IF(CargaPadron!$D'+r+'=""¦""¦IFERROR(TRANSPOSE(SORT(UNIQUE(FILTER(IF(Equipos!$B$2:$B=""¦"General"¦Equipos!$B$2:$B)¦Equipos!$A$2:$A=CargaPadron!$D'+r+'¦Equipos!$C$2:$C<>"Archivado"))))¦""))')]);
  return out;
