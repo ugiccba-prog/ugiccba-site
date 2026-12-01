@@ -157,17 +157,31 @@
     }catch(err){$('form-error').textContent=err.message;$('form-error').classList.remove('hidden');}finally{$('save').disabled=false;$('cancel').disabled=false;}
   };
   function renderReset(){$('reset-area').innerHTML='<option value="">Todas las actividades</option>'+(catalog.areas||[]).map(a=>`<option>${esc(a)}</option>`).join('');}
+  function mostrarEstadoReset(r){
+    const out=$('reset-result');out.classList.remove('hidden');
+    $('reset-go').disabled=!r.enabled||r.status==='pending';
+    if(!r.enabled){out.textContent='Borrado de pruebas deshabilitado.';return;}
+    if(r.status==='pending'){out.textContent='Borrado en curso · respaldo de base '+(r.backup?'verificado':'pendiente')+' · '+r.cleared+'/'+r.total+' planillas de entrada verificadas. '+(r.errorAt?'Se detectó un error; revisar respaldo o planillas. ':'')+'No edites las planillas hasta finalizar.';return;}
+    if(r.status==='complete'){out.textContent='Borrado finalizado: '+r.alcance+' · '+(r.conteos?.personas??0)+' identidades eliminadas · '+r.cleared+'/'+r.total+' entradas de Sheets vaciadas. '+(r.projectionPending?r.projectionPending+' proyecciones de resultados pendientes.':'Proyecciones de resultados actualizadas.');return;}
+    out.textContent='No hay borrados pendientes.';
+  }
+  async function consultarReset(){
+    if(demo)return;
+    try{mostrarEstadoReset(await MuniGoogle.call('/api/admin/reset-status'));}
+    catch(e){$('reset-go').disabled=true;$('reset-result').classList.remove('hidden');$('reset-result').textContent=e.message;}
+  }
+  $('reset-check').onclick=consultarReset;
   $('reset-form').onsubmit=async e=>{
     e.preventDefault();const out=$('reset-result'),area=$('reset-area').value,frase=$('reset-confirm').value.trim();
     out.classList.remove('hidden');
     if(demo){out.textContent='Demostración: no se borra nada.';return;}
     if(frase!=='BORRAR TODO'){out.textContent='Escribí BORRAR TODO, en mayúsculas, para confirmar.';return;}
     if(!confirm(`Se van a borrar todos los datos de personas de ${area||'TODAS las actividades'}. No se puede deshacer. ¿Confirmás?`))return;
-    $('reset-go').disabled=true;out.textContent='Borrando…';
+    $('reset-go').disabled=true;out.textContent='Solicitando borrado seguro…';
     try{const r=await MuniGoogle.call('/api/admin/reset-pruebas',{confirmacion:frase,...(area?{deporte:area}:{})});
-      const personas=r.conteos?.personas??0;out.textContent=`Listo: se borraron los datos de ${r.alcance} (${personas} persona(s) del registro). Las planillas de Sheets se actualizan solas en unos minutos.`;$('reset-confirm').value='';}
-    catch(err){out.textContent=err.message;}finally{$('reset-go').disabled=false;}
+      mostrarEstadoReset(r);$('reset-confirm').value='';}
+    catch(err){out.textContent=err.message;await consultarReset();}
   };
   if(demo){$('back-portal').href='../deportes/?demo=1';catalog={roles:['Profe','Coordinación','Dirección UGI','Consulta','Reemplazante'],areas:['Hockey sobre Patines Caballeros','Hockey sobre Patines Damas','Colonia','COYFD','Básquet Caballeros']};users=[{uid:'demo-pending',nombre:'Profe de ejemplo',email:'profe@example.invalid',rol:'Profe',status:'pendiente',areas:[],revision:0},{uid:'demo-active',nombre:'Coordinación de ejemplo',email:'coordinacion@example.invalid',rol:'Coordinación',status:'activo',areas:catalog.areas.slice(0,2),revision:0}];$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('status').textContent='DEMOSTRACIÓN · Usuarios ficticios · Ningún cambio se envía a Google.';render();renderHistory();renderReset();}
-  else MuniGoogle.observe(async(user,error)=>{listRequest++;$('panel').classList.add('hidden');$('login').classList.remove('hidden');users=[];$('users').textContent='';$('history').textContent='';if(error){$('status').textContent=error.message;return;}if(!user){$('status').textContent='Ingresá con Google para verificar permisos.';return;}try{const me=await MuniGoogle.call('/api/me');if(!me.profile.canManageUsers||me.profile.status!=='activo')throw Error('Esta cuenta no puede administrar permisos.');catalog=me.catalog;if(Array.isArray(catalog.capabilities)&&!catalog.capabilities.includes('publicarComunidad'))catalog.capabilities=[...catalog.capabilities,'publicarComunidad'];$('login').classList.add('hidden');$('panel').classList.remove('hidden');renderReset();await load();}catch(e){$('status').textContent=e.message;}});
+  else MuniGoogle.observe(async(user,error)=>{listRequest++;$('panel').classList.add('hidden');$('login').classList.remove('hidden');users=[];$('users').textContent='';$('history').textContent='';if(error){$('status').textContent=error.message;return;}if(!user){$('status').textContent='Ingresá con Google para verificar permisos.';return;}try{const me=await MuniGoogle.call('/api/me');if(!me.profile.canManageUsers||me.profile.status!=='activo')throw Error('Esta cuenta no puede administrar permisos.');catalog=me.catalog;if(Array.isArray(catalog.capabilities)&&!catalog.capabilities.includes('publicarComunidad'))catalog.capabilities=[...catalog.capabilities,'publicarComunidad'];$('login').classList.add('hidden');$('panel').classList.remove('hidden');renderReset();await load();await consultarReset();}catch(e){$('status').textContent=e.message;}});
 })();
