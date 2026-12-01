@@ -2,6 +2,27 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
+## Cierre del 01/12/2026 · todo publicado
+
+Estado comprobado a las 15:51 ART. Código, función, puente y portal publicados coinciden con `main`.
+
+- **Código:** `main` en `2e73248` ([PR #29](https://github.com/ugiccba-prog/ugiccba-site/pull/29)). Los cuatro controles de GitHub Actions de ese commit terminaron en verde. GitHub Pages sirve `/muni360/`, Colonia y `muni360-portal-comun.js` iguales al repositorio (SHA-256).
+- **Edge Function:** `muni360` **v33**, publicada a las 15:29 ART con `verify_jwt: false`. La descarga coincide byte a byte con los 11 archivos de `main`, incluidos los finales de línea.
+- **Puente institucional:** `SheetsInstitucional.gs` de `main` publicado con clasp. La descarga coincide byte a byte (SHA-256 `bbbe69d26f1b01fba68cad76ddd5d3dc3277a6035d54253ea944b2fb726a7b3a`). La copia privada local de Apps Script, que había quedado en `b321f9a`, se actualizó con esa versión para que un `clasp push` desde ahí no publique código viejo.
+- **Base:** migraciones hasta la 032. 25/25 lecturas listas y recientes; cola de proyección, avisos pendientes y borrados de prueba vacíos; 295 personas y 18 grupos; Equipos habilitado sólo en Colonia. Sin errores en los registros de la función, la API ni Postgres desde la publicación.
+- **Pruebas sobre `main` en Windows:** pasaron las 224 de Muni360, las 162 del servidor, las 15 del Gimnasio Mental, los tres recorridos en Edge (general, grupos y deporte), los controles de JavaScript y CSS y la comprobación de los 39 archivos públicos.
+- **Función `muni360-verificacion`:** se conserva a propósito (v7, `verify_jwt: true`, responde 410). Es la función de prueba que pide `AGENTS.md` para un despliegue transcripto a mano.
+- **Limpieza:** quedó sólo la rama `main` en GitHub y en esta PC. Se borraron las ramas ya integradas, las copias de trabajo temporales, los stashes, los registros de prueba de `scratch/` y la rama de formato de septiembre (PR #2, cerrado sin integrar). La vista previa de estadísticas de competencia (`feature/estadisticas-competencia`, sin PR), el respaldo del 30/11 y los stashes se archivaron en `C:\Users\Juan Machado\Repo\Muni360-Respaldos\ramas-y-stashes-20261201.bundle`, junto al archivo del 29/11; ahí mismo, un `LEEME.md` explica cómo recuperarlos. La carpeta `Muni360-Pendientes-Limpieza` se retiró: sus decisiones quedaron resueltas o pasaron a la lista de abajo. Para recuperar algo: `git bundle list-heads <archivo>` y `git fetch <archivo> <ref>:<rama>`.
+
+**Pendiente (no requiere cambios de código):**
+
+1. Seguir el uso real de la v33: revisar `function_logs` cuando Profes y Coordinación tomen asistencia, evalúen y revisen el padrón.
+2. Colonia en uso real: un renombre, un archivo y una asistencia sin conexión con la pestaña Equipos.
+3. Primer deporte: su Coordinación confirma categorías y tiras (sin datos de jugadores) y se habilita con el [procedimiento](muni360-grupos.md#habilitar-equipos-en-otra-actividad-migración-032). Después, las demás actividades.
+4. Probar con una cuenta Profe de Colonia la lista completa y una evaluación con observación, y verificar la notificación push con el primer aviso real de Comunidad.
+5. Al terminar la etapa de pruebas, deshabilitar el borrado de datos de prueba de Administración.
+6. Opcionales: migración que quite la acción `player` sin uso, Code scanning de GitHub y los avisos informativos de RLS del asesor de Supabase.
+
 ## Correcciones del padrón y del puente institucional · 01/12/2026
 
 Al corregir una asistencia, Muni360 conserva las marcas de quienes dejaron el grupo. En los registros antiguos sin identificador sólo reemplaza una marca si el nombre identifica a una única persona, incluidas las bajas. El Profe puede volver a editar por identificador las evaluaciones de sus equipos después de recargar el portal. La ruta antigua de filas crudas de Sheets devuelve HTTP 410. Coordinación y Dirección siguen usando la revisión de padrón.
@@ -252,7 +273,7 @@ Detalle pendiente en el archivo: en la pantalla 3 las barras de 90% y 72% se ven
 ### Pendiente
 
 - **Aviso de Comunidad con notificación push:** no se probó para no notificar a familias reales; se verifica con el primer aviso real (si falla, revisar `function_logs` en Supabase y la consola del navegador).
-- **Función `muni360-verificacion` en Supabase.** El stub de prueba se eliminó el 29/11/2026.
+- **Función `muni360-verificacion` en Supabase.** Se eliminó el 29/11/2026 y se volvió a crear el 30/11/2026 como función de prueba de los despliegues (responde 410). Se conserva.
 - **Mejoras opcionales:** workflow que despliegue la Edge Function al integrar en `main` (requiere un token de Supabase como secreto de GitHub); sacar los scripts en línea de Muni360 para quitar `'unsafe-inline'` de la CSP. (La unificación de Deportes y Colonia se hizo el 28/11/2026; ver arriba.)
 
 ## Repositorio y computadoras

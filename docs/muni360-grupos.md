@@ -214,6 +214,7 @@ Total: `test:server` 156/156 y los dos recorridos en navegador.
 - **Primer uso verificado a las 14:50 ART.** Una consulta pública de sólo lectura a la cartelera respondió HTTP 200 con `ok: true`. Supabase registró el arranque y el HTTP 200 de la v32, sin errores en esa ventana. Después se comprobaron 25/25 lecturas recientes, cero proyecciones pendientes y sólo Colonia habilitada.
 - **Pruebas de la versión publicada.** GitHub Actions aprobó la suite del servidor y los recorridos de navegador general, de grupos y de deporte. El código probado en `1b4ee9b` es el mismo que se publicó desde `bd10c9a`. Los cambios entre ambos commits son de documentación. [Ejecución de CI](https://github.com/ugiccba-prog/ugiccba-site/actions/runs/46677897319).
 - **Pruebas sobre `main` en Windows:** `test:server` 155/156; la restante («la revisión previa generada está al día») falla porque arma la ruta con `URL.pathname`, y `build-grupos-revision.cjs --check` corrido directo pasa. `grupos-browser.cjs` y `deporte-browser.cjs` pasan. `browser-flow.cjs` falla en la línea 156 (comprueba que el diálogo de alta esté cerrado antes de que termine de cerrarse).
+- **Después, con el [PR #29](https://github.com/ugiccba-prog/ugiccba-site/pull/29):** se corrigieron esas dos fallas de Windows. La v33 de `muni360` (15:29 ART, `2e73248`) y el puente con el mismo commit están publicados y verificados. [Estado final](muni360-continuidad.md#cierre-del-01122026--todo-publicado).
 
 No se habilitó ningún deporte.
 
