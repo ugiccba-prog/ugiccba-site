@@ -159,11 +159,11 @@
   function renderReset(){$('reset-area').innerHTML='<option value="">Todas las actividades</option>'+(catalog.areas||[]).map(a=>`<option>${esc(a)}</option>`).join('');}
   function mostrarEstadoReset(r){
     const out=$('reset-result');out.classList.remove('hidden');
-    $('reset-go').disabled=!r.enabled||r.status==='pending';
+    $('reset-go').disabled=!r.enabled||!r.backupReady||r.status==='pending';
     if(!r.enabled){out.textContent='Borrado de pruebas deshabilitado.';return;}
     if(r.status==='pending'){out.textContent='Borrado en curso · respaldo de base '+(r.backup?'verificado':'pendiente')+' · '+r.cleared+'/'+r.total+' planillas de entrada verificadas. '+(r.errorAt?'Se detectó un error; revisar respaldo o planillas. ':'')+'No edites las planillas hasta finalizar.';return;}
     if(r.status==='complete'){out.textContent='Borrado finalizado: '+r.alcance+' · '+(r.conteos?.personas??0)+' identidades eliminadas · '+r.cleared+'/'+r.total+' entradas de Sheets vaciadas. '+(r.projectionPending?r.projectionPending+' proyecciones de resultados pendientes.':'Proyecciones de resultados actualizadas.');return;}
-    out.textContent='No hay borrados pendientes.';
+    out.textContent=r.backupReady?'No hay borrados pendientes. Respaldo privado verificado.':'El puente todavía no verificó la carpeta exclusiva de respaldo. Consultá nuevamente después de la próxima sincronización.';
   }
   async function consultarReset(){
     if(demo)return;
