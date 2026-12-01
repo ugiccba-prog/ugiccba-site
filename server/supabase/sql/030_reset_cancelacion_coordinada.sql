@@ -43,6 +43,9 @@ begin
  if not found then raise exception using errcode='PT409',message='El borrado ya no está pendiente.';end if;
  if p_action='cancel_ack' then
   if j.cancel_requested_at is null or j.clearing_activity is not null then raise exception using errcode='PT409',message='La cancelación espera la confirmación del vaciado en curso.';end if;
+  -- Force a fresh source read after cancellation; previous previews cannot be applied.
+  delete from mc_private.padron_parts where j.activity is null or activity=j.activity;
+  update mc_private.staging set ready=false,batch_id=null,expected_rows=null,source_hash=null,pending_hash=null,snapshot_revision=snapshot_revision+1,updated_at=now() where j.activity is null or activity=j.activity;
   update mc_private.reset_jobs set status='cancelled',finished_at=now(),result=jsonb_build_object('canceladoPor',j.uid) where id=j.id;
   return jsonb_build_object('ok',true);
  end if;
