@@ -99,3 +99,35 @@ No se aplicó nada en producción. Orden propuesto:
 6. Comprobar en Colonia: lectura, asistencia de un Profe, revisión del padrón y `function_logs`.
 
 No hace falta actualizar Apps Script ni el portal, ni pasar a modo de sólo lectura: la base con 031 acepta la Edge Function anterior y la nueva funciona sin 031.
+
+## Guía para revisar la etapa 1 (personas o IA)
+
+Leer antes [AGENTS.md](../AGENTS.md) y este documento. Archivos a revisar, en este orden:
+
+1. `server/supabase/sql/031_grupos.sql`: tablas, `grupos_migrar`, `commit_snapshot` (envoltorio), `mc_grupos`, `mc_team_access`, respaldo y restauración.
+2. `server/supabase/functions/muni360/domain.mjs` (`grupoClave`, `grupoDelCatalogo`, cambios en `planPadron` y `previewPadron`), `core.mjs` (`catalogoGrupos`, `grupoCanonico`, rutas `/api/grupos/*`) y `policy.mjs` (`equipoAsignado`).
+3. `server/supabase/tests/grupos.test.mjs` y los cambios en `core.test.mjs`, `reset-pruebas.test.mjs`, `maintenance.test.mjs` y `browser-flow.cjs` (solo agregan 031 a la cadena de migraciones).
+
+Preguntas concretas para la revisión:
+
+- **Diseño:** ¿alcanza con "ID como identidad + nombre único como etiqueta" para cumplir las definiciones 1 y 4 (renombrar sin crear otra entidad; el historial apunta al grupo de su momento)? La alternativa descartada era reescribir todas las claves de `records`/`versions` con el ID.
+- **Migración:** ¿hay datos que `grupos_migrar` pueda clasificar mal (activo/archivado, grafía elegida, documentos de padrón unificados)? ¿El corte ante asistencias o evaluaciones del mismo día con dos grafías es suficiente?
+- **Normalización:** `grupo_fold` (SQL) y `fold` (JS) deben dar la misma clave. Revisar caracteres no latinos y la diferencia entre `[:alnum:]` y `\p{L}\p{N}`.
+- **Concurrencia:** `mc_grupos` toma el bloqueo exclusivo 3602027, el mismo del padrón. Las escrituras normales toman el compartido. ¿Puede un renombre cruzarse con una asistencia en curso? (El `commit` compara documento antes/después y reintenta.)
+- **Permisos:** Coordinación fuera de su actividad, Profe y Consulta no pueden escribir; el Profe solo ve lo asignado y activo. ¿Falta algún camino?
+- **Compatibilidad:** la Edge Function v30 con 031 y la v31 sin 031 funcionan (probado). ¿Queda algún caso sin cubrir, por ejemplo colas sin conexión de los navegadores?
+- **Respaldos:** cada actividad incluye `grupos` y `gruposHistorial`; un respaldo anterior a 031 se migra al restaurar.
+- **Limitaciones aceptadas** (ver arriba): pestaña `Asist · …` duplicada al renombrar hasta la etapa 2; versiones viejas sin uso; carga sin conexión con nombre anterior rechazada.
+
+Comandos para reproducir (ver `AGENTS.md`):
+
+```bash
+npm ci && npm ci --prefix pilots/supabase
+export MUNI_PGLITE_MODULE=$PWD/pilots/supabase/node_modules/@electric-sql/pglite
+node --test server/supabase/tests/grupos.test.mjs   # 8 pruebas de esta etapa
+npm run test:server                                  # 141
+MUNI360_PLAYWRIGHT_MODULE=$PWD/pilots/supabase/node_modules/playwright npm run check:server:browser
+npm run test:muni360 && npm run test:mental && npm run lint:js && npm run lint:css && npm run check:muni360-public
+```
+
+Nada de esto toca producción: no aplicar 031 ni desplegar la Edge Function sin aprobación de Dirección UGI.
