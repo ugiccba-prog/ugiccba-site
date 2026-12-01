@@ -10,6 +10,8 @@ El 01/12/2026, a las 10:56 de Buenos Aires, la planilla oficial de Colonia tení
 
 **Próximo paso:** elegir el primer deporte con su estructura vigente (categorías y tiras, sin datos de jugadores) y habilitarlo expresamente. En producción la habilitación está fija en el puente (`t.activity==='Colonia'` en `CargaPadron.gs`, copiado en los dos puentes).
 
+**Ensayo con datos inventados de un deporte con 5 categorías y 8 tiras (01/12/2026):** circuito completo aprobado en `deporte-browser.cjs`: habilitación, primera carga, renombre, tira nueva, archivo con baja, alta, error corregido, asistencia sin conexión recuperada y vistas de Sheets. [Detalle](muni360-grupos.md#ensayo-completo-de-un-deporte-con-datos-inventados--01122026).
+
 **Preparado en la rama `claude/muni360-permanent-group-identity-sxeg1j` (sin desplegar):** migración `032_equipos_habilitados.sql` y puente que lee la habilitación desde la base. Con eso, sumar un deporte es un `update` de una fila, sin volver a publicar Apps Script. Compatible en cualquier orden con lo publicado. Pruebas: `test:server` 156/156, recorridos en navegador, `test:muni360` 223, lint. [Procedimiento](muni360-grupos.md#habilitar-equipos-en-otra-actividad-migración-032-sin-desplegar).
 
 ## Equipos/grupos: identidad permanente, pestaña Equipos y revisión conjunta (01/12/2026, publicado)

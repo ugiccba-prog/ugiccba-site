@@ -119,7 +119,7 @@ function planRevision(state,rawRows,decisiones={},registry={}){
       const restantes=state2.padron.filter(p=>activo(p)&&p.grupoId===a.id&&!movidos.has(p.id));
       if(!restantes.length)continue;
       if(restantes.every(p=>bajas.has(p.id))){a.requiereBajas=restantes.map(p=>p.id);continue;}
-      descartados.set(a.id,'«'+a.equipoGrupo+' · '+a.tira+'» tiene '+restantes.length+' persona(s) activa(s). Pasalas a otro equipo/grupo en CargaPadron antes de archivarlo.');nuevos++;
+      descartados.set(a.id,'«'+a.equipoGrupo+' · '+a.tira+'» tiene '+restantes.length+' persona(s) activa(s). Pasalas a otro equipo/grupo en CargaPadron antes de archivarlo'+(plan.sinBajas?'. Si dejaron de figurar en la planilla, primero corregí las filas con errores: así se pueden confirmar sus bajas.':'.'));nuevos++;
     }
     if(!nuevos){
       const resumen={altas:g2.altas.map(a=>[a.id,a.equipoGrupo,a.tira]),renombres:g2.renombres.map(r=>[r.id,r.a.equipoGrupo,r.a.tira]),archivos:g2.archivos.map(a=>[a.id,a.requiereBajas||[]]),reactivaciones:g2.reactivaciones.map(a=>a.id),errores:g2.errores.map(e=>[e.fila,e.motivo])};

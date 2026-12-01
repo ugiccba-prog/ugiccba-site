@@ -157,6 +157,26 @@ En la [planilla independiente de ensayo](https://docs.google.com/spreadsheets/d/
 
 En el código publicado pasaron las 13 pruebas de Equipos y CargaPadron y las 14 del servidor específicas de grupos. La consulta agregada de las planillas oficiales encontró cero filas de CargaPadron en las actividades deportivas. Hockey sobre Patines Caballeros tenía un grupo activo registrado. Para comprobar un deporte en producción con múltiples categorías y tiras hace falta una estructura vigente confirmada por su Coordinación. Colonia continúa como única actividad habilitada.
 
+## Ensayo completo de un deporte con datos inventados · 01/12/2026
+
+Recorrido reproducible: `server/supabase/tests/deporte-browser.cjs`. Forma parte de `npm run check:server:browser` y del CI.
+
+Usa el portal real de Deportes, la base en memoria con las migraciones 001–032, Google simulado y el código publicado del puente (`SheetsInstitucional.gs`: `filasEquiposUGI`, `filasCargaPadronUGI`, `tablasAsistenciaHorizontalUGI`, `pestanasAsistPorGrupoUGI`) más las RPC reales del trabajador. Todas las personas son inventadas («Ficticio Abril», «Ensayo Gael»…), sin DNI.
+
+| Paso | Qué se hizo | Resultado |
+|---|---|---|
+| 0 | Deporte sin Equipos habilitado | El puente sólo envía el padrón; no crea la pestaña |
+| 1 | Dirección habilita Equipos (032) | La pestaña aparece con los grupos que ya existían (Mini · A, Mini · B) |
+| 2 | Coordinación arma 5 categorías y 8 tiras y carga 42 personas; Dirección revisa, vincula 3 identidades existentes desde la misma ventana y aplica | 8 grupos, 45 personas activas en el grupo correcto |
+| 3 | El Profe (Mini · A/B + Infantil · Roja) toma lista sin conexión en Infantil · Roja | Queda pendiente en el dispositivo |
+| 4 | Temporada: Roja → Verde (una fila de CargaPadron queda con el nombre anterior), tira nueva Mini · C con 3 pases, Primera archivada (un pase a Juveniles · A y una baja), un alta y una fila con «Sub 20», que no existe | Primera revisión: la fila «Sub 20» es error y el archivo de Primera se frena con un mensaje que indica corregir esa fila para poder confirmar la baja. Con la fila corregida: 1 grupo nuevo, 1 renombre, 1 archivo con baja confirmada, 4 pases y 2 altas. Roja y Verde tienen el mismo ID; la baja queda inactiva y conserva su historial; 46 personas activas en 8 grupos activos |
+| 5 | El Profe vuelve a tener conexión | La lista se guardó sola en Infantil · Verde (mismo grupoId), con «nombre al registrar» Infantil · Roja; el Profe ve Infantil → Verde |
+| 6 | Vistas de Sheets | La pestaña «Asist · Infantil · Roja» se renombra en el lugar a «Asist · Infantil · Verde»; la columna «Nombre al registrar» muestra «Infantil · Roja». Historial de grupos: 9 altas, 1 renombre, 1 archivo |
+
+Mejora que salió del ensayo: cuando una fila con error impide proponer bajas, el archivo de una categoría ahora explica que hay que corregir esa fila para poder confirmar la baja. Antes sólo decía «pasalas a otro equipo/grupo».
+
+Capturas en [`docs/muni360-grupos/`](muni360-grupos/): `deporte-01` a `deporte-05`.
+
 ## Habilitar Equipos en otra actividad (migración 032, sin desplegar)
 
 Hoy el puente publicado prepara Equipos sólo en Colonia porque el nombre está fijo en `CargaPadron.gs`. La rama `claude/muni360-permanent-group-identity-sxeg1j` deja la habilitación como un dato de la base:

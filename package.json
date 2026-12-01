@@ -12,7 +12,7 @@
     "build:muni360-public": "node scripts/build-muni360-public.cjs",
     "check:muni360-public": "node scripts/build-muni360-public.cjs --check",
     "test:server": "node --test server/supabase/tests/*.test.*",
-    "check:server:browser": "node server/supabase/tests/browser-flow.cjs && node server/supabase/tests/grupos-browser.cjs",
+    "check:server:browser": "node server/supabase/tests/browser-flow.cjs && node server/supabase/tests/grupos-browser.cjs && node server/supabase/tests/deporte-browser.cjs",
     "check:muni360-visual": "node scripts/check-muni360-visual.cjs"
   },
   "devDependencies": {
