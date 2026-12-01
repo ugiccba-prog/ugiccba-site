@@ -1,0 +1,173 @@
+# Muni360 · Equipos y grupos con identidad permanente
+
+Objetivo: que cada Coordinación organice los equipos/grupos y tiras de sus actividades desde el Google Sheets oficial, y que los cambios se revisen y apliquen en Muni360. Dirección UGI administra todas las actividades. Los profes siguen tomando asistencia y evaluando sólo en sus grupos activos asignados.
+
+Estado: **PR #25 en borrador.** No se integró a `main`, no se aplicó la migración 031 y no se desplegó la Edge Function. Todo lo de abajo se probó con datos ficticios, en este entorno, sin Google ni Supabase reales (salvo la planilla de vista previa, que es un archivo nuevo con datos ficticios).
+
+## Decisiones vigentes
+
+| Tema | Decisión |
+|---|---|
+| Identidad | Cada par **Equipo/Grupo + Tira/Subgrupo** de una actividad es un grupo con ID permanente (`mc_private.grupos.id`). Renombrar no crea otro grupo. |
+| Nombres | Únicos dentro de la actividad, sin distinguir mayúsculas, tildes, espacios ni signos (`Sub-13` = `sub 13`). Incluye los archivados. Actividades distintas son independientes. Tira vacía = `General`. |
+| Dónde se organizan | En la pestaña **Equipos** de la planilla oficial. Los cambios se ven y se aplican en Muni360 con **Revisar padrón desde Sheets**, junto con el padrón, en una sola confirmación. No hay API ni botones nuevos para crear, renombrar o archivar. |
+| Borrado | Nunca. Se archivan. Una fila borrada de Equipos se restaura con un aviso. |
+| Archivar | Sólo si no quedan personas activas: se descarta con error, o pide confirmar las bajas si las personas salieron de CargaPadron. |
+| Asignaciones de profes | Guardan el ID. Al archivar quedan en pausa; al reactivar vuelven. |
+| Historial | Cada fila guarda `grupoId`. Las listas de trabajo muestran el nombre vigente. Cada asistencia o evaluación guarda en `nombreRegistro` el nombre con que se tomó, si después se renombró el grupo. |
+| Grupos durante el año | Duran entre temporadas; se archivan y se reactivan. |
+| Unir grupos | Más adelante (columna `unido_a` reservada). |
+
+## Circuito
+
+1. **Equipos** (Coordinación). Columnas `Equipo/Grupo | Tira/Subgrupo | Estado | Avisos | ID`:
+   - `Estado` (Activo/Archivado) es un desplegable.
+   - `Avisos` e `ID` (oculta) los escribe el puente y están protegidas.
+   - Una fila nueva recibe un ID nuevo.
+   - Una fila copiada con su ID oculto se toma como grupo nuevo, salvo la que conserva el nombre registrado.
+   - Una fila reescrita a mano con el nombre de un grupo que falta en la hoja recupera su ID.
+2. **CargaPadron** (Coordinación). `Equipo/Grupo` es un desplegable con los grupos activos de Equipos. `Tira/Subgrupo` es un desplegable con las tiras activas del grupo elegido en esa fila.
+   - Las listas salen de una hoja oculta y protegida (`_ListasMuni360`) con fórmulas, así que siguen los cambios de Equipos sin esperar al puente.
+   - La columna `Estado` avisa:
+     - si la fila usa un nombre anterior (se toma como el mismo grupo);
+     - si el grupo está archivado;
+     - si el grupo no está en Equipos.
+3. **Puente** (cada 5 minutos):
+   - Lee el catálogo (`mc_worker_grupos`).
+   - Lee Equipos (escribe IDs y avisos, restaura filas) y la envía (`mc_worker_equipos`).
+   - Después lee CargaPadron. Un cambio en Equipos invalida la revisión que estuviera abierta.
+4. **Revisar padrón desde Sheets** (Coordinación de esa actividad o Dirección UGI). Muestra en una sola ventana:
+   - grupos nuevos, cambios de nombre, archivos, reactivaciones y errores de Equipos;
+   - filas con nombre anterior, altas, cambios de grupo, reactivaciones, correcciones, errores y bajas propuestas.
+5. **Aplicar.** Una transacción aplica primero los grupos y después el padrón:
+   - renombra y actualiza las etiquetas de la temporada vigente;
+   - traslada las versiones del nombre anterior al nuevo;
+   - actualiza asignaciones, inscripciones, alertas y cuestionarios;
+   - aplica el padrón y comprueba los archivos.
+
+   Si algo falla, no se aplica nada.
+
+## Resultados de los puntos de revisión del PR #25
+
+### 1. Renombre con CargaPadron en el nombre anterior
+
+Prueba: `grupos.test.mjs` → «renombre «Sub-13 · A» → «Sub-13 · Azul» con CargaPadron todavía en el nombre anterior».
+
+- Antes CargaPadron podía tomar el nombre anterior como un grupo nuevo. Ahora el nombre anterior se resuelve al **mismo grupoId**:
+  - la revisión lo lista en «Filas con el nombre anterior» y la planilla pide actualizar la fila;
+  - no se crea otro grupo (la cantidad de grupos no cambia);
+  - no hay movimientos ni altas, y no se registran `MOVIMIENTO` en las inscripciones.
+- Con la planilla todavía en el nombre anterior, una segunda revisión no propone cambios.
+- **Intercambio de nombres en la misma revisión** (A↔B). Una fila que, si no se actualiza, movería a la persona al otro grupo se frena con «cambió de equipo/grupo en esta revisión. Elegí de nuevo…». Con las filas actualizadas, se aplica sin mover a nadie y con los IDs intactos.
+- Con la pestaña Equipos activa, un nombre que no está en Equipos es un error de fila. Ya no se crea un grupo implícito.
+
+### 2. Asistencia pendiente sin conexión
+
+- **Renombre sin cambios de plantel** (prueba de servidor «cargas sin conexión hechas con el nombre anterior…»):
+  - la asistencia y la evaluación hechas con «Sub-13 · A» se guardan solas al reconectar, en el mismo grupo;
+  - el reintento con el mismo identificador devuelve el mismo comprobante;
+  - las versiones se trasladaron al nombre nuevo, así que no hay conflicto de revisión.
+- **Renombre + una persona movida en la misma revisión** (recorrido en navegador `grupos-browser.cjs`, Colonia):
+  - el primer reintento automático se frena por el control existente «El plantel cambió»;
+  - **Revisar pendiente** adapta la lista al grupo vigente: conserva las marcas de quienes siguen y saca a quien se fue;
+  - se guarda sin volver a cargarla.
+
+  Si llegara alguien nuevo al grupo, el mensaje dice a quién falta marcar.
+- Las cargas nuevas incluyen `grupoId`. Las que no lo tienen (hechas con la versión anterior del portal) se resuelven por el nombre anterior o por las personas de la lista.
+
+### 3. Historial
+
+- Las listas de trabajo (padrón, asistencia, evaluaciones, asignaciones, alertas, cuestionarios) muestran el nombre nuevo.
+- Cada asistencia o evaluación previa al renombre guarda `nombreRegistro: {categoria, equipo}`.
+- En Sheets, `Asistencia`, `Evaluaciones`, `HistorialAsistencia` e `HistorialEvaluaciones` suman la columna **Nombre al registrar**.
+- Las temporadas archivadas conservan el nombre de su momento.
+- Cambios registra cada revisión con el detalle de grupos (`despues.grupos`).
+- Las pestañas `Asist · …` se identifican con el metadato `muni360.grupoId`:
+  - un renombre cambia el título de la misma pestaña, en el lugar;
+  - las pestañas existentes sin ID se marcan en la primera pasada;
+  - si el título nuevo lo ocupa una pestaña vieja sin ID, esa se aparta como «… · anterior».
+
+  Prueba: `equipos-bridge.test.cjs`.
+
+### 4. Migración y revisión previa con la misma regla
+
+- `031_grupos.sql` tiene un bloque `<revision>` con las funciones de normalización, `grupos_pares()` y `grupos_revision()`.
+- `scripts/build-grupos-revision.cjs` genera `server/supabase/tools/grupos-031-revision.sql`, que crea esas mismas funciones como temporales (`pg_temp`) y no modifica nada. Una prueba falla si el archivo queda desactualizado.
+- La revisión muestra:
+  - `uniones`: nombres que se juntan, con personas activas por grafía;
+  - `conflictos`: asistencias o evaluaciones del mismo día que chocarían;
+  - `personasRepetidas`: la misma persona en dos grafías;
+  - `posiblesDuplicados`: el mismo nombre con IDs distintos;
+  - `grupos`: lo que se va a crear, con su estado;
+  - `bloquea`: si la migración se detendría.
+- La migración llama a la misma revisión y se detiene si `bloquea` es verdadero.
+- Prueba: la revisión previa detecta `«Sub-13 · A»` = `«sub 13 · a»` = `«Sub_13 · A»` (la consulta anterior con `lower(btrim())` no lo hacía). Los grupos creados por la migración coinciden exactamente con lo que mostró la revisión.
+
+### 5. Hallazgo durante la vista previa: fórmulas en planillas es_AR
+
+En la planilla real, con configuración regional es_AR, las fórmulas con `,` dan `#ERROR!`: Sheets usa `;` como separador de argumentos. El puente ahora elige el separador según la configuración regional de la planilla, comprueba el resultado y, si da error, reescribe con el otro.
+
+**Verificado el 01/12/2026 en Google Sheets con configuración es_AR.** En la [pestaña ficticia de prueba](https://docs.google.com/spreadsheets/d/1t5t4SmM-FTRb2B268qJOQucaPrjKzhQlFURoJff2L8U/edit#gid=141207), Google rechazó la regla con comas (HTTP 400). Con punto y coma resaltó ambas filas con el mismo DNI y dejó en blanco el fondo del DNI único. El puente elige el separador según la región. Al preparar la planilla del piloto instala o actualiza la regla.
+
+## Vista previa
+
+- **Planilla ficticia de Colonia** (en la cuenta propietaria, sólo datos ficticios): [Muni360 · Vista previa Colonia · Equipos](https://docs.google.com/spreadsheets/d/1t5t4SmM-FTRb2B268qJOQucaPrjKzhQlFURoJff2L8U/edit).
+  - Pestañas Equipos, CargaPadron y `_ListasMuni360` (oculta), con desplegables, protecciones, IDs y avisos generados por el código del puente (`Equipos.gs`, `CargaPadron.gs`).
+  - Tiene 20 filas con validación en lugar de 500 para poder crearla desde el conector.
+  - El conector no acepta máscaras de campos con paréntesis, así que se envió la máscara equivalente.
+- **Muni360** (portal real, base en memoria, Google simulado): `server/supabase/tests/grupos-browser.cjs`. Capturas en [`docs/muni360-grupos/`](muni360-grupos/):
+
+| Captura | Qué muestra |
+|---|---|
+| `01-profe-sin-conexion-mini-a.png` | Profe sin conexión toma lista en «Mini · A» |
+| `02-revision-padron-y-equipos.png` | Revisión: grupo nuevo, dos renombres, fila con nombre anterior, alta y cambio de grupo |
+| `03-padron-aplicado.png` | Dirección después de aplicar |
+| `04-profe-pendiente-plantel-cambio.png` | Al reconectar: «El plantel cambió» (Pedro pasó a otro grupo) |
+| `05-profe-reconectado.png` | Después de «Revisar pendiente»: lista guardada; el Profe ve «6 y 7 años · A/B» |
+
+## Qué cambió en el código
+
+| Archivo | Cambio |
+|---|---|
+| `server/supabase/sql/031_grupos.sql` | Bloque `<revision>`; tablas `grupos` y `grupos_historial` (sin borrado); migración idempotente que usa la revisión; catálogo con nombres anteriores; `mc_grupos` sólo consulta; `staging.equipos`, `mc_worker_equipos` y `mc_worker_grupos`; `grupos_aplicar` (altas, renombres en dos pasos, archivos, reactivaciones, traslado de versiones) dentro de `commit_snapshot`; asignaciones por ID; respaldos y restauración con grupos |
+| `functions/muni360/domain.mjs` | `planGrupos`, `planRevision`, `aplicarRenombres`, `catalogoResolver`; nombres anteriores, grupos fuera de Equipos, intercambio ambiguo, archivos inviables; `nombreRegistro` |
+| `functions/muni360/core.mjs` | Equipos en la revisión y en la aplicación; operaciones de grupos y traslado de versiones; cargas con nombre anterior o `grupoId`; `/api/grupos/list` |
+| `functions/muni360/policy.mjs` | Asignaciones por ID; en pausa si el grupo está archivado |
+| `tools/Equipos.gs` (nuevo), `CargaPadron.gs`, `AsistenciaHorizontal.gs`, `SheetsInstitucional.gs`, `SheetsCompleto.gs` | Pestaña Equipos, listas dependientes, avisos, pestañas `Asist · …` por ID, columna «Nombre al registrar» |
+| `assets/scripts/muni360-sync.js`, `muni360-portal-comun.js`, `apps/muni360/source/portal/index.html` | `grupoId` en la asistencia; «Revisar pendiente» adapta la lista al grupo vigente; la revisión del padrón muestra los cambios de Equipos |
+| `scripts/build-grupos-revision.cjs`, `tools/grupos-031-revision.sql` | Revisión previa generada desde la migración |
+| Pruebas | `grupos.test.mjs` (14), `equipos-bridge.test.cjs` (7), `grupos-browser.cjs` (recorrido), ajustes en `carga-padron.test.cjs` y `maintenance.test.mjs`; CI corre `grupos-browser.cjs` |
+
+## Verificación (01/12/2026)
+
+- `test:server`: **154/154**.
+- `check:server:browser`: `browser-flow.cjs` y `grupos-browser.cjs` aprobados.
+- `test:muni360`: **223/223**.
+- `test:mental`: **15/15**.
+- `lint:js` y `lint:css`: sin errores.
+- `check:muni360-public`: 39 archivos.
+- `build-grupos-revision.cjs --check`: aprobado.
+- No se corrió `check:muni360-visual`. Cambió el contenido de la ventana de revisión del padrón, y esa ventana no está en las capturas de referencia.
+
+## Etapas
+
+| # | Etapa | Estado |
+|---|---|---|
+| 1 | Identidad permanente, estructura, permisos e historial | Hecha (PR #25, borrador) |
+| 2 | Pestaña Equipos y desplegables dependientes | Hecha (PR #25, borrador); vista previa en planilla ficticia |
+| 3 | Integración con la revisión y aplicación del padrón | Hecha (PR #25, borrador) |
+| 4 | Pruebas completas con Colonia | Simulado con datos ficticios; falta la prueba real con la planilla oficial |
+| 5 | Deporte con varias categorías y tiras | Pruebas de servidor con Sub-13 A/B, Sub-15 A/B y Sub-17; falta la prueba real |
+| 6 | Las 25 actividades | Pendiente |
+
+## Despliegue (pendiente, requiere aprobación)
+
+1. Correr `server/supabase/tools/grupos-031-revision.sql` en el editor SQL de Supabase (sólo lectura) y revisar `bloquea`, `conflictos`, `personasRepetidas` y `uniones`.
+2. Confirmar que no haya un borrado de prueba pendiente.
+3. Aplicar `031_grupos.sql` (una transacción; si la revisión bloquea, no cambia nada).
+4. Desplegar la Edge Function `muni360` (v31) con el procedimiento de `AGENTS.md`.
+5. Actualizar Apps Script institucional con `SheetsInstitucional.gs`. La preparación de Equipos y los desplegables se habilita únicamente para Colonia. Las otras actividades siguen enviando su padrón. La migración 031 y la publicación del portal tienen alcance general. Antes de ampliar a un deporte, revisar el resultado del piloto real y habilitar esa actividad expresamente.
+6. Publicar el portal (integrar a `main`).
+7. Piloto con Colonia y después con un deporte con varias categorías y tiras.
+
+Compatibilidad comprobada en la etapa 1: la Edge Function v30 funciona con 031 y la v31 funciona sin 031. El puente nuevo sin 031 no crea la pestaña Equipos.

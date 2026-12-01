@@ -381,6 +381,17 @@ El archivo `server/supabase/tools/SheetsInstitucional.gs` organiza en `estilosYO
 - El fallo de GitHub Actions [46535338391](https://github.com/ugiccba-prog/ugiccba-site/actions/runs/46535338391) fue de la prueba de navegador, no de la migración SQL: el fixture no cargaba las migraciones 021–026 ni certificaba el staging; además esperaba bajas con filas inválidas. Los tests de servidor del workflow sí habían pasado. Corregido en `0e8d17da0d5c181176de5c552d52a3947a3c17db` (sólo prueba): Chrome local aislado pasó en los tres portales, 99 llamadas de ensayo; prueba explícita de bloqueo de bajas ante errores y baja autorizada posterior. Nuevo workflow [46536856941](https://github.com/ugiccba-prog/ugiccba-site/actions/runs/46536856941) iniciado. No se modificó producción para ejecutar las pruebas.
 - No se pudo consultar directamente el buzón institucional ni Cloud Logging de Apps Script (clasp no tiene GCP project ID configurado); no atribuir todos los correos al mismo incidente sin verlos. El respaldo registrado era anterior al despliegue; comprobar el siguiente respaldo institucional.
 
+## Pendiente · Migración 031, Edge Function v31, Apps Script y portal (equipos/grupos)
+
+Sin aplicar. Orden:
+1. Revisión previa de sólo lectura (`tools/grupos-031-revision.sql`).
+2. Aplicar `031_grupos.sql`.
+3. Desplegar la Edge Function v31.
+4. Actualizar `SheetsInstitucional.gs` (crea la pestaña Equipos y los desplegables).
+5. Integrar el portal.
+
+Detalle en [muni360-grupos.md](muni360-grupos.md#despliegue-pendiente-requiere-aprobación).
+
 ## Actualización 01/12/2026 · Cancelar borrado de prueba
 
 - Migración `029_reset_cancelar.sql` (`muni360_reset_cancelar_029`): agrega el estado `cancelled` a `mc_private.reset_jobs` y `mc_private.reset_cancel` / `public.mc_reset_cancel` (solo `service_role`; la Edge Function exige la cuenta propietaria). Edge Function `muni360` con la ruta `/api/admin/reset-cancelar`. No cambia el Apps Script.

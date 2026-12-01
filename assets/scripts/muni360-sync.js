@@ -8,6 +8,29 @@
     constructor(message, code) { super(message); this.code = code; }
   }
   const normalized = v => String(v||'').trim().toLowerCase();
+  // Grupo vigente de una carga pendiente: por su grupoId o por su nombre; si el grupo se
+  // renombró y la carga no trae ID, por las personas de la lista.
+  const grupoActual = (snapshot,payload) => {
+    const padron=snapshot.padron||[],porNombre=r=>normalized(r.categoria)===normalized(payload.categoria)&&normalized(r.equipo)===normalized(payload.equipo);
+    let filas=payload.grupoId?padron.filter(p=>p.grupoId===payload.grupoId):[];
+    if(!filas.length)filas=padron.filter(porNombre);
+    if(!filas.length&&payload.datos){
+      const claves=Object.keys(payload.datos).map(k=>k.startsWith('@id:')?k.slice(4):normalized(k)),cuenta={};
+      padron.filter(p=>p.grupoId&&(claves.includes(p.id)||claves.includes(normalized(p.jugador)))).forEach(p=>{cuenta[p.grupoId]=(cuenta[p.grupoId]||0)+1;});
+      const id=Object.keys(cuenta).sort((a,b)=>cuenta[b]-cuenta[a])[0];if(id)filas=padron.filter(p=>p.grupoId===id);
+    }
+    return filas.length?{categoria:filas[0].categoria,equipo:filas[0].equipo,filas}:null;
+  };
+  // Conserva las marcas de quienes siguen en el grupo; quien ya no está, sale de la lista.
+  const adaptarAsistencia = (payload,filas) => {
+    const porId={},porNombre={},repetidos={};
+    Object.entries(payload.datos||{}).forEach(([k,v])=>{if(k.startsWith('@id:'))porId[k.slice(4)]=v;else porNombre[normalized(k)]=v;});
+    filas.forEach(p=>{repetidos[normalized(p.jugador)]=(repetidos[normalized(p.jugador)]||0)+1;});
+    const datos={},faltan=[];
+    filas.forEach(p=>{const v=porId[p.id]??(repetidos[normalized(p.jugador)]===1?porNombre[normalized(p.jugador)]:undefined);if(v===undefined)faltan.push(p.jugador);else datos[repetidos[normalized(p.jugador)]>1?'@id:'+p.id:p.jugador]=v;});
+    if(faltan.length)throw new ApiError('La lista pendiente se adaptó al grupo actual, pero falta marcar a: '+faltan.join(', ')+'. Abrí la lista de esa fecha, completala y guardá.','CONFLICTO');
+    payload.datos=datos;
+  };
   const rosterFor = (snapshot,payload) => (snapshot.padron||[]).filter(p=>normalized(p.categoria)===normalized(payload.categoria) && normalized(p.equipo)===normalized(payload.equipo)).map(p=>[p.id,p.jugador]);
   const keyFor = d => ['DUA','LEGAJO','RECONOCIMIENTO'].includes(d.tipo) ? JSON.stringify([d.tipo==='DUA'?'DUA':'LEGAJO',d.subjectId]) : JSON.stringify([d.tipo, normalized(d.categoria), normalized(d.equipo), d.fecha || '', normalized(d.tipo==='EVALUACION'&&d.subjectId?d.subjectId:d.jugador)]);
   const splitAverage = (evaluaciones, comunes) => {
@@ -142,8 +165,14 @@
       }
       const snapshot = await this.read(entry.payload.deporte);
       if (entry.payload.temporada !== snapshot.temporada) throw new ApiError('La carga pertenece a una temporada anterior. Descartala después de copiar los datos que necesites.', 'CONFLICTO');
-      if(['apps-script','supabase'].includes(this.transport)){entry.payload.roster=rosterFor(snapshot,entry.payload);entry.payload.rosterRevision=snapshot.versiones[keyFor({tipo:'PADRON',categoria:entry.payload.categoria,equipo:entry.payload.equipo})]||0;}
-      entry.payload.revision = snapshot.versiones[keyFor(entry.payload)] || 0;
+      // Si el grupo cambió de nombre o de plantel, la carga se adapta al grupo vigente. El nombre
+      // con que se tomó queda en la carga: el servidor lo guarda como «nombre al registrar».
+      const actual=['ASISTENCIA','EVALUACION','RECONOCIMIENTO'].includes(entry.payload.tipo)?grupoActual(snapshot,entry.payload):null;
+      if(actual&&entry.payload.tipo==='ASISTENCIA')adaptarAsistencia(entry.payload,actual.filas);
+      if(actual&&actual.filas[0].grupoId)entry.payload.grupoId=actual.filas[0].grupoId;
+      const ref=actual?{...entry.payload,categoria:actual.categoria,equipo:actual.equipo}:entry.payload;
+      if(['apps-script','supabase'].includes(this.transport)){entry.payload.roster=actual?actual.filas.map(p=>[p.id,p.jugador]):rosterFor(snapshot,entry.payload);entry.payload.rosterRevision=snapshot.versiones[keyFor({tipo:'PADRON',categoria:ref.categoria,equipo:ref.equipo})]||0;}
+      entry.payload.revision = snapshot.versiones[keyFor(ref)] || 0;
       entry.payload.requestId = this.id(); entry.usuarioVersion = this.session.versionUsuario;
       delete entry.error; delete entry.code;
       // Mantener la secuencia de las siguientes operaciones sobre el mismo recurso.

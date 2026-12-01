@@ -2,6 +2,28 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
+## Piloto de Equipos en Colonia · 01/12/2026 · PR #25 en borrador
+
+El puente prepara Equipos y los desplegables únicamente en Colonia. La prueba compara Colonia con Básquet y verifica que Básquet sigue enviando su padrón. El ensayo de DNI repetidos en Google Sheets es_AR confirmó y corrigió un error de separador regional. Resultado local: 13 pruebas de Equipos y CargaPadron aprobadas. La migración, el despliegue y el piloto con la planilla oficial esperan autorización de Dirección UGI. [Resultados y procedimiento](muni360-grupos.md).
+
+## Equipos/grupos: identidad permanente, pestaña Equipos y revisión conjunta (01/12/2026, PR #25 en borrador)
+
+Rama `claude/muni360-permanent-group-identity-sxeg1j`, [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25) en borrador. **No se integró, no se aplicó 031 y no se desplegó.** Detalle, resultados de cada punto de revisión, capturas y despliegue en [muni360-grupos.md](muni360-grupos.md).
+
+- **Qué:**
+  - Cada grupo (Equipo/Grupo + Tira) tiene un ID permanente.
+  - Coordinación lo organiza en la pestaña **Equipos** de la planilla oficial, con desplegables dependientes en CargaPadron.
+  - Los cambios (altas, renombres, archivos, reactivaciones) se ven y se aplican con **Revisar padrón desde Sheets**, junto con el padrón, en una sola transacción.
+  - Renombrar conserva el ID, las asignaciones y el historial. Cada registro guarda el nombre con que se tomó, y las pestañas `Asist · …` se renombran en el lugar.
+- **Puntos de la revisión:**
+  - Un nombre anterior en CargaPadron se toma como el mismo grupo y se avisa.
+  - Las cargas sin conexión con el nombre anterior se recuperan solas, o con «Revisar pendiente» si además cambió el plantel.
+  - La revisión previa de la migración usa la misma regla que la migración.
+- **Hallazgo:** en planillas es_AR las fórmulas usan `;`. El puente lo detecta. Queda por verificar la regla de formato condicional de DNI repetido de CargaPadron, que es anterior.
+- **Verificación:** `test:server` 154; `check:server:browser` (incluye `grupos-browser.cjs`); `test:muni360` 223; `test:mental` 15; lint sin errores; `check:muni360-public` 39 archivos. La Edge Function v30 con la nueva 031 pasa core, borrado, respaldo y recorrido en navegador.
+- **Vista previa:** planilla ficticia de Colonia en la cuenta propietaria y capturas en `docs/muni360-grupos/`.
+- **Pendiente:** aprobación del PR; revisión previa en producción; aplicar 031; Edge Function v31; Apps Script; portal; piloto real con Colonia y después con un deporte con varias categorías y tiras.
+
 ## Borrado seguro y cancelación coordinada (01/12/2026)
 
 Producción: rama `main`, Edge Function `muni360` v30, migraciones 027–030 aplicadas y puente institucional protocolo 2. Release de código `3d8b464222cc74806e53861aa458bf89cf9d34b2`.

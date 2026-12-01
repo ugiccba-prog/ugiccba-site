@@ -2,7 +2,8 @@
 // Formato (igual en todas las planillas): Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado | ID fila (oculto)
 // La columna Estado la escribe el puente. Nada de esto borra personas: las bajas se autorizan en Muni360.
 var CARGA_PADRON_ENCABEZADO_UGI=['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado','ID fila'];
-function filasCargaPadronUGI(values){
+// opciones (opcional): {equipos, catalogo} para avisar nombres anteriores o grupos fuera de Equipos.
+function filasCargaPadronUGI(values,opciones){
  var staging=[],estados=[],ids=[],dnis={},nombres={},seenIds={};
  function txt(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
  function clave(a,n){return (a+' '+n).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').split(/[^a-z0-9ñ]+/).filter(Boolean).sort().join(' ');}
@@ -19,6 +20,7 @@ function filasCargaPadronUGI(values){
   else if(dni&&!/^\d{7,8}$/.test(dni))estado='DNI inválido: 7 u 8 números';
   else if(dni&&dnis[dni])estado='DNI repetido (fila '+dnis[dni]+')';
   else if(nombres[k]&&(!dni||!nombres[k].dni))estado='Nombre repetido (fila '+nombres[k].fila+'): agregá el DNI';
+  else if(opciones&&typeof avisoGrupoCargaUGI==='function')estado=avisoGrupoCargaUGI(categoria,tira,opciones.equipos,opciones.catalogo)||estado;
   if(dni&&!dnis[dni])dnis[dni]=fila;
   if(k&&!nombres[k])nombres[k]={fila:fila,dni:dni};
   seenIds[filaId]=true;estados.push(estado);
@@ -34,7 +36,9 @@ function migrarCargaPadronUGI(head,rows){
 function prepararCargaPadronUGI(sheet,head,rows){
  var want=CARGA_PADRON_ENCABEZADO_UGI;
  if(head&&want.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return false;
- var tab=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges)'}).sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
+ var libro=Sheets.Spreadsheets.get(sheet,{fields:'properties.locale,sheets(properties,protectedRanges,conditionalFormats)'});
+ var separador=separadorFormulasUGI(libro.properties.locale);
+ var tab=libro.sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
  var gid=tab&&tab.properties;
  if(!gid)throw Error('Falta la pestaña CargaPadron.');
  var migrated=migrarCargaPadronUGI(head,rows||[]);
@@ -46,22 +50,27 @@ function prepararCargaPadronUGI(sheet,head,rows){
   {repeatCell:{range:{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
   {repeatCell:{range:{sheetId:id,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:6},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:0.86,green:0.92,blue:0.97}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
   {updateSheetProperties:{properties:{sheetId:id,gridProperties:{frozenRowCount:1}},fields:'gridProperties.frozenRowCount'}},
-  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)'}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
+  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)'.replace(/,/g,separador)}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
  ].concat(widths.map(function(w,i){return {updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:i,endIndex:i+1},properties:{pixelSize:w},fields:'pixelSize'}};}));
+ var formulaDni=requests.find(function(r){return r.addConditionalFormatRule;}).addConditionalFormatRule.rule.booleanRule.condition.values[0].userEnteredValue;
+ if((tab.conditionalFormats||[]).some(function(r){
+  var c=r.booleanRule&&r.booleanRule.condition;
+  return c&&c.type==='CUSTOM_FORMULA'&&c.values[0].userEnteredValue===formulaDni&&r.ranges.length===1&&r.ranges[0].startColumnIndex===2&&r.ranges[0].endColumnIndex===3;
+ }))requests=requests.filter(function(r){return !r.addConditionalFormatRule;});
  if((tab.protectedRanges||[]).some(function(p){return p.description==='Muni360 ID fila - no editar';}))requests=requests.filter(function(r){return !r.addProtectedRange;});
  Sheets.Spreadsheets.batchUpdate({requests:requests},sheet);
  Sheets.Spreadsheets.Values.update({values:[want].concat(migrated)},sheet,"'CargaPadron'!A1:G"+(migrated.length+1),{valueInputOption:'RAW'});
  return true;
 }
 // Devuelve las filas para revisar en Muni360 (rango completo) y deja el Estado de cada fila al día.
-function leerCargaPadronUGI(sheet){
+function leerCargaPadronUGI(sheet,opciones){
  var ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A1:G1","'CargaPadron'!A2:G"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
  var head=(ranges[0].values||[])[0]||[],rows=ranges[1].values||[];
  if(prepararCargaPadronUGI(sheet,head,rows)){
   ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A2:G"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;rows=ranges[0].values||[];
  }
 
- var carga=filasCargaPadronUGI(rows),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
+ var carga=filasCargaPadronUGI(rows,opciones),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
  var oldIds=rows.map(function(r){return String((r&&r[6])==null?'':r[6]);});
  if(JSON.stringify(carga.ids)!==JSON.stringify(oldIds)&&carga.ids.length)Sheets.Spreadsheets.Values.update({values:carga.ids.map(function(id){return [id];})},sheet,"'CargaPadron'!G2:G"+(carga.ids.length+1),{valueInputOption:'RAW'});
  if(JSON.stringify(carga.estados)!==JSON.stringify(actual)){
@@ -77,7 +86,14 @@ function actualizarStagingPadronUGI(t,rpc,props){
  var common={p_activity:t.activity,p_sheet:t.sheet_id};
  function send(action,args){var result=rpc('mc_worker_padron_batch',Object.assign({},common,{p_action:action},args||{}));if(result.ok!==true)throw Error('No se confirmó '+action);return result;}
  try{
-  var rows=leerCargaPadronUGI(t.sheet_id),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows))),batch=Utilities.getUuid();
+  // Primero la pestaña Equipos (si la base ya tiene la migración 031); después CargaPadron con sus avisos.
+  var catalogo=null,equipos=null;
+  try{if(t.activity==='Colonia')catalogo=rpc('mc_worker_grupos',common);}catch(sinGrupos){catalogo=null;}
+  if(Array.isArray(catalogo)&&typeof leerEquiposUGI==='function'){
+   equipos=leerEquiposUGI(t.sheet_id,catalogo);
+   var eq=rpc('mc_worker_equipos',Object.assign({},common,{p_rows:equipos}));if(eq.ok!==true)throw Error('No se confirmó Equipos');
+  }
+  var rows=leerCargaPadronUGI(t.sheet_id,equipos?{equipos:equipos,catalogo:catalogo}:null),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows))),batch=Utilities.getUuid();
   var begin=send('begin',{p_batch:batch,p_total:rows.length,p_hash:hash});
   if(begin.unchanged)return;
   for(var i=0;i<rows.length;i+=500){var part=rows.slice(i,i+500),ack=send('part',{p_batch:batch,p_offset:i,p_rows:part});if(ack.rows!==part.length)throw Error('Parte incompleta');}

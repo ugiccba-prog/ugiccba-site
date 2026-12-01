@@ -19,6 +19,7 @@ Punto de partida: [../AGENTS.md](../AGENTS.md) (reglas y comandos para personas 
 - [muni360-presentes-diarios.md](muni360-presentes-diarios.md): presentes diarios de Colonia y COYFD.
 - [muni360-portales-separados.md](muni360-portales-separados.md): accesos de Colonia y COYFD.
 - [muni360-competencia.md](muni360-competencia.md): módulo privado de Competencia.
+- [muni360-grupos.md](muni360-grupos.md): equipos/grupos con identidad permanente (decisiones y etapas).
 - [muni360-demo-inteligencia.md](muni360-demo-inteligencia.md): modo demo e Inteligencia.
 - [muni360-estetica.md](muni360-estetica.md) y [muni360-portal-visual.md](muni360-portal-visual.md): criterios visuales.
 - [muni360-pruebas-aceptacion.md](muni360-pruebas-aceptacion.md): matriz de aceptación en producción.

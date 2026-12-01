@@ -1,5 +1,7 @@
 // Add to the separate authorized Supabase bridge project. Never embed a key.
 function fechaHoraSupabaseUGI(value){return Utilities.formatDate(new Date(value),'America/Argentina/Buenos_Aires','dd/MM/yyyy HH:mm:ss');}
+// Nombre del equipo/grupo con que se tomó el registro (antes de un renombre) o el vigente.
+function nombreRegistroUGI(r){var n=r&&r.nombreRegistro;return n&&n.categoria?n.categoria+' · '+(n.equipo||'General'):String(r.categoria||'')+' · '+String(r.equipo||'General');}
 function tablasSupabaseUGI(job){
  var s=job.state||{},name=job.activity,hs=job.archives||[],surveys=Array.isArray(job.surveys)?job.surveys:[],p={};
  var padron=(Array.isArray(s.padron)?s.padron:[]).filter(function(p){return p.activo!==false;}),asistencia=Array.isArray(s.asistencia)?s.asistencia:[],evaluaciones=Array.isArray(s.evaluaciones)?s.evaluaciones:[],gestos=Array.isArray(s.gestos)?s.gestos:[],fichas=s.fichas||{},audit=Array.isArray(job.audit)?job.audit:[];
@@ -104,30 +106,32 @@ function tablasSupabaseUGI(job){
  var asistSorted=asistencia.slice().sort(function(a,b){return String(b.fecha||'').localeCompare(String(a.fecha||''));});
  var codeLabel={P:'Presente',T:'Tarde',A:'Ausente'};
  var semLabel={V:'🟢 Verde',A:'🟡 Amarillo',R:'🔴 Rojo'};
- p.Asistencia=[['Fecha','Deporte','Categoría','Equipo','Jugador','Estado','Clima','Puntos Ciudad','Asistencia (lectura)','Semáforo (lectura)'].concat(name==='Colonia'?['Almuerzo (lectura)']:[])].concat(asistSorted.map(function(r){
+ p.Asistencia=[['Fecha','Deporte','Categoría','Equipo','Jugador','Estado','Clima','Puntos Ciudad','Asistencia (lectura)','Semáforo (lectura)'].concat(name==='Colonia'?['Almuerzo (lectura)']:[],['Nombre al registrar'])].concat(asistSorted.map(function(r){
   var est=String(r.estado||''),code=est.charAt(0),mSem=est.match(/Sem:([VAR])/),conComedor=(code==='P'||code==='T')&&/(?:^|\|)\s*(?:🍴\s*)?(?:Comida|Comedor)\s*(?:\||$)/i.test(est);
   var row=[r.fecha,name,r.categoria,r.equipo,r.jugador,r.estado,r.clima||'',r.puntosCiudad??'',codeLabel[code]||'Sin registrar',mSem?(semLabel[mSem[1]]||'Sin observar'):'Sin observar'];
   if(name==='Colonia')row.push((code==='P'||code==='T')?(conComedor?'🍴 Comedor':'🍱 Vianda'):'-');
+  row.push(nombreRegistroUGI(r));
   return row;
  }));
 
  var evalSorted=evaluaciones.slice().sort(function(a,b){return String(b.fecha||'').localeCompare(String(a.fecha||''));});
- p.Evaluaciones=[['Fecha','Deporte','Categoría','Equipo','Jugador','Notas','Promedio']].concat(evalSorted.map(function(r){
+ p.Evaluaciones=[['Fecha','Deporte','Categoría','Equipo','Jugador','Notas','Promedio','Nombre al registrar']].concat(evalSorted.map(function(r){
   var vals=Object.values(r.notas||{}).filter(function(n){return typeof n==='number'&&isFinite(n);});
   var avg=vals.length?round2(vals.reduce(function(a,b){return a+b;},0)/vals.length):'';
-  return [r.fecha,name,r.categoria,r.equipo,r.jugador,Object.entries(r.notas||{}).map(function(x){return x[0]+': '+x[1];}).join(' | '),avg];
+  return [r.fecha,name,r.categoria,r.equipo,r.jugador,Object.entries(r.notas||{}).map(function(x){return x[0]+': '+x[1];}).join(' | '),avg,nombreRegistroUGI(r)];
  }));
 
  p.ApoyosDUA=[['ID','Categoría','Equipo','Jugador','Comunicación','Evitar','Apoyos']].concat(padron.filter(function(r){return fichas[r.id]?.dua;}).map(function(r){var f=fichas[r.id].dua;return [r.id,r.categoria||'',r.equipo||'',r.jugador,f.comunicacion||'',f.desborda||'',f.regula||''];}));
  p.Gestos=[['Variable']].concat(gestos.map(function(g){return [g];}));
  p.Cambios=[['Fecha y hora (Argentina)','Autor','Tipo','Categoría','Equipo','Jugador','ID']].concat(audit.slice().reverse().map(function(e){return [fechaHoraSupabaseUGI(e.fecha),e.autor,e.tipo,e.categoria,e.equipo,e.jugador,e.id];}));
- p.HistorialAsistencia=[['Temporada','Fecha','Categoría','Equipo','Jugador','Estado']].concat(hs.flatMap(function(h){return h.state.asistencia.map(function(r){return [h.id,r.fecha,r.categoria,r.equipo,r.jugador,r.estado];});}));
- p.HistorialEvaluaciones=[['Temporada','Fecha','Categoría','Equipo','Jugador','Notas JSON']].concat(hs.flatMap(function(h){return h.state.evaluaciones.map(function(r){return [h.id,r.fecha,r.categoria,r.equipo,r.jugador,JSON.stringify(r.notas)];});}));
+ p.HistorialAsistencia=[['Temporada','Fecha','Categoría','Equipo','Jugador','Estado','Nombre al registrar']].concat(hs.flatMap(function(h){return h.state.asistencia.map(function(r){return [h.id,r.fecha,r.categoria,r.equipo,r.jugador,r.estado,nombreRegistroUGI(r)];});}));
+ p.HistorialEvaluaciones=[['Temporada','Fecha','Categoría','Equipo','Jugador','Notas JSON','Nombre al registrar']].concat(hs.flatMap(function(h){return h.state.evaluaciones.map(function(r){return [h.id,r.fecha,r.categoria,r.equipo,r.jugador,JSON.stringify(r.notas),nombreRegistroUGI(r)];});}));
  p.HistorialPadron=[['Temporada','Categoría','Equipo','Jugador','ID']].concat(hs.flatMap(function(h){return h.state.padron.map(function(r){return [h.id,r.categoria,r.equipo,r.jugador,r.id];});}));
  p.EstadoSync=[['Campo','Valor'],['Actividad',name],['Versión',job.version],['Cuestionarios activos',surveys.filter(function(sv){return sv.status==='active';}).length],['Respuestas anónimas',totalSurveyResp],['Actualizado (Argentina)',fechaHoraSupabaseUGI(new Date())],['Uso','Las primeras pestañas resumen el deporte y cuestionarios. Para cargar altas desde Sheets usá CargaPadron.']];
  var matrices=tablasAsistenciaHorizontalUGI(s,name),grupos=Object.keys(matrices);
  p.AsistenciaPorGrupo=[['Asistencia por grupo','Formato'],['Organización','Una pestaña por grupo y tira/subgrupo'],['Lectura','Nombres en filas; fechas en columnas'],['Marcas','P = Presente · T = Tarde · A = Ausente · vacío = Sin registrar'+(name==='Colonia'?' · 🍴 = Comedor · P/T sin 🍴 = Vianda':'')],['Grupos disponibles',grupos.length]].concat(grupos.length?grupos.map(function(t){return [t,'Asistencia día por día'];}):[['Sin grupos cargados','Al cargar el padrón en Muni360 se crean las pestañas de cada grupo.']]);
  Object.assign(p,matrices);
+ Object.defineProperty(p,'gruposAsist',{value:matrices.gruposAsist||{},enumerable:false});
  return p;
 }
 function estilosYOrdenSheetsUGI(sheet,meta,tables){
@@ -179,6 +183,8 @@ function sincronizarMuni360Supabase(){
     prepararCargaPadronUGI(sheet,[],[]);
    }
    var check=Sheets.Spreadsheets.Values.get(sheet,"'ControlMuni360'!A1:A2").values||[];if(check[0]?.[0]!==marker||check[1]?.[0]!==job.activity)throw Error('Destino rechazado: no es una vista nueva de la migración.');
+   // Las pestañas Asist · … siguen al grupo por ID: un renombre cambia el título en el lugar.
+   pestanasAsistPorGrupoUGI(sheet,tables.gruposAsist);
    var meta=Sheets.Spreadsheets.get(sheet,{fields:'sheets.properties'}).sheets.map(function(x){return x.properties;});
    meta.filter(function(t){return t.title.indexOf('Asist · ')===0&&!tables[t.title];}).forEach(function(t){tables[t.title]=[['Jugador'],['Sin registros de esta temporada']];});
    var missing=Object.keys(tables).filter(function(title){return !meta.some(function(t){return t.title===title;});});
@@ -188,6 +194,7 @@ function sincronizarMuni360Supabase(){
      return {addSheet:{properties:{title:title,gridProperties:{rowCount:Math.max(100,tables[title].length+20),columnCount:cols}}}};
     })},sheet);
     meta=Sheets.Spreadsheets.get(sheet,{fields:'sheets.properties'}).sheets.map(function(x){return x.properties;});
+    pestanasAsistPorGrupoUGI(sheet,tables.gruposAsist);
    }
    var requests=[];
    Object.keys(tables).forEach(function(title){var tab=meta.find(function(t){return t.title===title;}),rows=tables[title],cols=Math.max.apply(null,rows.map(function(r){return r.length;}));if(tab&&title.indexOf('Asist · ')===0)cols=Math.max(cols,tab.gridProperties.columnCount||0);if(!tab)throw Error('Se modificó la estructura del destino.');
@@ -218,7 +225,8 @@ function activarMuni360Supabase(){
 // Formato (igual en todas las planillas): Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado | ID fila (oculto)
 // La columna Estado la escribe el puente. Nada de esto borra personas: las bajas se autorizan en Muni360.
 var CARGA_PADRON_ENCABEZADO_UGI=['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado','ID fila'];
-function filasCargaPadronUGI(values){
+// opciones (opcional): {equipos, catalogo} para avisar nombres anteriores o grupos fuera de Equipos.
+function filasCargaPadronUGI(values,opciones){
  var staging=[],estados=[],ids=[],dnis={},nombres={},seenIds={};
  function txt(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
  function clave(a,n){return (a+' '+n).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').split(/[^a-z0-9ñ]+/).filter(Boolean).sort().join(' ');}
@@ -235,6 +243,7 @@ function filasCargaPadronUGI(values){
   else if(dni&&!/^\d{7,8}$/.test(dni))estado='DNI inválido: 7 u 8 números';
   else if(dni&&dnis[dni])estado='DNI repetido (fila '+dnis[dni]+')';
   else if(nombres[k]&&(!dni||!nombres[k].dni))estado='Nombre repetido (fila '+nombres[k].fila+'): agregá el DNI';
+  else if(opciones&&typeof avisoGrupoCargaUGI==='function')estado=avisoGrupoCargaUGI(categoria,tira,opciones.equipos,opciones.catalogo)||estado;
   if(dni&&!dnis[dni])dnis[dni]=fila;
   if(k&&!nombres[k])nombres[k]={fila:fila,dni:dni};
   seenIds[filaId]=true;estados.push(estado);
@@ -250,7 +259,9 @@ function migrarCargaPadronUGI(head,rows){
 function prepararCargaPadronUGI(sheet,head,rows){
  var want=CARGA_PADRON_ENCABEZADO_UGI;
  if(head&&want.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return false;
- var tab=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges)'}).sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
+ var libro=Sheets.Spreadsheets.get(sheet,{fields:'properties.locale,sheets(properties,protectedRanges,conditionalFormats)'});
+ var separador=separadorFormulasUGI(libro.properties.locale);
+ var tab=libro.sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
  var gid=tab&&tab.properties;
  if(!gid)throw Error('Falta la pestaña CargaPadron.');
  var migrated=migrarCargaPadronUGI(head,rows||[]);
@@ -262,22 +273,27 @@ function prepararCargaPadronUGI(sheet,head,rows){
   {repeatCell:{range:{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3},cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
   {repeatCell:{range:{sheetId:id,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:6},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:0.86,green:0.92,blue:0.97}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
   {updateSheetProperties:{properties:{sheetId:id,gridProperties:{frozenRowCount:1}},fields:'gridProperties.frozenRowCount'}},
-  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)'}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
+  {addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:id,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:'=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)'.replace(/,/g,separador)}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}}
  ].concat(widths.map(function(w,i){return {updateDimensionProperties:{range:{sheetId:id,dimension:'COLUMNS',startIndex:i,endIndex:i+1},properties:{pixelSize:w},fields:'pixelSize'}};}));
+ var formulaDni=requests.find(function(r){return r.addConditionalFormatRule;}).addConditionalFormatRule.rule.booleanRule.condition.values[0].userEnteredValue;
+ if((tab.conditionalFormats||[]).some(function(r){
+  var c=r.booleanRule&&r.booleanRule.condition;
+  return c&&c.type==='CUSTOM_FORMULA'&&c.values[0].userEnteredValue===formulaDni&&r.ranges.length===1&&r.ranges[0].startColumnIndex===2&&r.ranges[0].endColumnIndex===3;
+ }))requests=requests.filter(function(r){return !r.addConditionalFormatRule;});
  if((tab.protectedRanges||[]).some(function(p){return p.description==='Muni360 ID fila - no editar';}))requests=requests.filter(function(r){return !r.addProtectedRange;});
  Sheets.Spreadsheets.batchUpdate({requests:requests},sheet);
  Sheets.Spreadsheets.Values.update({values:[want].concat(migrated)},sheet,"'CargaPadron'!A1:G"+(migrated.length+1),{valueInputOption:'RAW'});
  return true;
 }
 // Devuelve las filas para revisar en Muni360 (rango completo) y deja el Estado de cada fila al día.
-function leerCargaPadronUGI(sheet){
+function leerCargaPadronUGI(sheet,opciones){
  var ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A1:G1","'CargaPadron'!A2:G"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
  var head=(ranges[0].values||[])[0]||[],rows=ranges[1].values||[];
  if(prepararCargaPadronUGI(sheet,head,rows)){
   ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A2:G"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;rows=ranges[0].values||[];
  }
 
- var carga=filasCargaPadronUGI(rows),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
+ var carga=filasCargaPadronUGI(rows,opciones),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
  var oldIds=rows.map(function(r){return String((r&&r[6])==null?'':r[6]);});
  if(JSON.stringify(carga.ids)!==JSON.stringify(oldIds)&&carga.ids.length)Sheets.Spreadsheets.Values.update({values:carga.ids.map(function(id){return [id];})},sheet,"'CargaPadron'!G2:G"+(carga.ids.length+1),{valueInputOption:'RAW'});
  if(JSON.stringify(carga.estados)!==JSON.stringify(actual)){
@@ -290,9 +306,13 @@ function leerCargaPadronUGI(sheet){
 function tablasAsistenciaHorizontalUGI(state,activity){
  var groups=new Map(),out={},activityDates=new Set(),food=activity==='Colonia',inactive=new Set();
  var norm=function(v){return String(v||'').trim().toLocaleLowerCase('es');};
+ // Cada pestaña sigue a un grupo por su ID (grupoId); sin ID, por el nombre.
+ var porNombre=new Map(),porGrupo={};
  function ensure(r){
-  var cat=String(r.categoria||'Sin categoría').trim(),eq=String(r.equipo||'General').trim()||'General',key=JSON.stringify([cat,eq]);
-  if(!groups.has(key))groups.set(key,{cat:cat,eq:eq,people:new Map(),aliases:new Map(),dates:new Set(),rows:[]});
+  var cat=String(r.categoria||'Sin categoría').trim(),eq=String(r.equipo||'General').trim()||'General',nombre=JSON.stringify([cat,eq]);
+  var key=r.grupoId?'id:'+r.grupoId:(porNombre.get(nombre)||nombre);
+  if(!groups.has(key))groups.set(key,{cat:cat,eq:eq,grupoId:r.grupoId||'',people:new Map(),aliases:new Map(),dates:new Set(),rows:[]});
+  if(!porNombre.has(nombre))porNombre.set(nombre,key);
   return groups.get(key);
  }
  (state.padron||[]).forEach(function(p){
@@ -329,9 +349,33 @@ function tablasAsistenciaHorizontalUGI(state,activity){
   function totalRow(label,key){return [label].concat(totals.map(function(t){return t.conflict?'Revisar':t.valid?t[key]:'Sin registros';}));}
   rows.push(totalRow('Total presentes','present'));
   if(food){rows.push(totalRow('Total comedor','meals'));rows.push(totalRow('Total vianda','without'));}
-  out[title]=rows;
+  out[title]=rows;if(g.grupoId)porGrupo[g.grupoId]=title;
  });
+ Object.defineProperty(out,'gruposAsist',{value:porGrupo,enumerable:false});
  return out;
+}
+// Renombra en el lugar la pestaña de un grupo (identificada por el metadato muni360.grupoId) y marca
+// con su ID las pestañas que todavía no lo tienen. Devuelve la cantidad de cambios.
+function pestanasAsistPorGrupoUGI(sheet,porGrupo){
+ var ids=Object.keys(porGrupo||{});if(!ids.length)return 0;
+ var info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties(sheetId,title),developerMetadata(metadataId,metadataKey,metadataValue))'}).sheets||[];
+ var porId={},porTitulo={},req=[];
+ info.forEach(function(s){porTitulo[s.properties.title]=s;(s.developerMetadata||[]).forEach(function(m){if(m.metadataKey==='muni360.grupoId')porId[m.metadataValue]=s;});});
+ function marcada(s){return (s.developerMetadata||[]).some(function(m){return m.metadataKey==='muni360.grupoId';});}
+ ids.forEach(function(id){
+  var title=porGrupo[id],tab=porId[id],ocupada=porTitulo[title];
+  if(tab){
+   if(tab.properties.title===title)return;
+   // Una pestaña vieja sin ID con el nombre nuevo se aparta para no perder datos.
+   if(ocupada&&ocupada!==tab){if(marcada(ocupada))return;req.push({updateSheetProperties:{properties:{sheetId:ocupada.properties.sheetId,title:(title.slice(0,85)+' · anterior')},fields:'title'}});}
+   req.push({updateSheetProperties:{properties:{sheetId:tab.properties.sheetId,title:title},fields:'title'}});
+   porTitulo[title]=tab;
+  }else if(ocupada&&!marcada(ocupada)){
+   req.push({createDeveloperMetadata:{developerMetadata:{metadataKey:'muni360.grupoId',metadataValue:id,location:{sheetId:ocupada.properties.sheetId},visibility:'DOCUMENT'}}});
+  }
+ });
+ if(req.length)Sheets.Spreadsheets.batchUpdate({requests:req},sheet);
+ return req.length;
 }
 
 // Un fallo de lectura no debe dejar un padrón parcial listo para aplicar.
@@ -339,10 +383,158 @@ function actualizarStagingPadronUGI(t,rpc,props){
  var common={p_activity:t.activity,p_sheet:t.sheet_id};
  function send(action,args){var result=rpc('mc_worker_padron_batch',Object.assign({},common,{p_action:action},args||{}));if(result.ok!==true)throw Error('No se confirmó '+action);return result;}
  try{
-  var rows=leerCargaPadronUGI(t.sheet_id),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows))),batch=Utilities.getUuid();
+  // Primero la pestaña Equipos (si la base ya tiene la migración 031); después CargaPadron con sus avisos.
+  var catalogo=null,equipos=null;
+  try{if(t.activity==='Colonia')catalogo=rpc('mc_worker_grupos',common);}catch(sinGrupos){catalogo=null;}
+  if(Array.isArray(catalogo)&&typeof leerEquiposUGI==='function'){
+   equipos=leerEquiposUGI(t.sheet_id,catalogo);
+   var eq=rpc('mc_worker_equipos',Object.assign({},common,{p_rows:equipos}));if(eq.ok!==true)throw Error('No se confirmó Equipos');
+  }
+  var rows=leerCargaPadronUGI(t.sheet_id,equipos?{equipos:equipos,catalogo:catalogo}:null),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows))),batch=Utilities.getUuid();
   var begin=send('begin',{p_batch:batch,p_total:rows.length,p_hash:hash});
   if(begin.unchanged)return;
   for(var i=0;i<rows.length;i+=500){var part=rows.slice(i,i+500),ack=send('part',{p_batch:batch,p_offset:i,p_rows:part});if(ack.rows!==part.length)throw Error('Parte incompleta');}
   var end=send('finish',{p_batch:batch});if(end.rows!==rows.length)throw Error('Padrón incompleto');
  }catch(e){try{send('invalidate');}catch(ignore){}console.error('CargaPadron no disponible; revisar sincronización de '+t.activity);}
+}
+// Equipos: la pestaña donde Coordinación organiza los equipos/grupos y tiras de la actividad. Included in both bridge variants.
+// Formato: Equipo/Grupo | Tira/Subgrupo | Estado | Avisos | ID (oculto). Avisos e ID los escribe el puente y están protegidos.
+// Nada de esto aplica cambios: altas, renombres, archivos y reactivaciones se revisan y aplican en Muni360
+// con «Revisar padrón desde Sheets». Los grupos no se borran: una fila borrada se restaura.
+var EQUIPOS_ENCABEZADO_UGI=['Equipo/Grupo','Tira/Subgrupo','Estado','Avisos','ID'];
+var EQUIPOS_LISTAS_UGI='_ListasMuni360',EQUIPOS_FILAS_UGI=500;
+function textoEquipoUGI(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
+// Misma clave que grupoClave (domain.mjs) y mc_private.grupo_clave: sin mayúsculas, tildes ni signos.
+function claveGrupoUGI(grupo,tira){
+ function f(v){return String(v==null?'':v).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').replace(/[^\p{L}\p{N}]+/gu,' ').trim();}
+ return f(grupo)+'|'+f(textoEquipoUGI(tira)||'General');
+}
+// Compara la pestaña con el catálogo de Muni360. Devuelve las filas para la revisión, el ID y el aviso
+// de cada fila y las filas que hay que restaurar. Una fila copiada (mismo ID) se trata como grupo nuevo
+// salvo la que conserva el nombre registrado.
+function filasEquiposUGI(values,catalogo){
+ var rows=Array.isArray(values)?values:[],cat=Array.isArray(catalogo)?catalogo:[],porId={},porClave={},usados={};
+ cat.forEach(function(g){porId[g.id]=g;porClave[claveGrupoUGI(g.equipoGrupo,g.tira)]=g;});
+ var datos=rows.map(function(r,i){r=r||[];return {i:i,fila:i+2,equipoGrupo:textoEquipoUGI(r[0]),tira:textoEquipoUGI(r[1]),estado:textoEquipoUGI(r[2]),id:textoEquipoUGI(r[4]).toLowerCase()};});
+ var porIdHoja={};datos.forEach(function(d){if(d.id){(porIdHoja[d.id]=porIdHoja[d.id]||[]).push(d);}});
+ // Filas con el mismo ID: conserva el ID la única fila con el nombre registrado; las demás son grupos nuevos.
+ Object.keys(porIdHoja).forEach(function(id){
+  var lista=porIdHoja[id];if(lista.length<2)return;
+  var g=porId[id],registradas=g?lista.filter(function(d){return claveGrupoUGI(d.equipoGrupo,d.tira)===claveGrupoUGI(g.equipoGrupo,g.tira);}):[lista[0]];
+  if(registradas.length!==1){lista.forEach(function(d){d.error='Filas con el mismo identificador: dejá una sola con el nombre registrado o consultá a Dirección.';});return;}
+  lista.forEach(function(d){if(d!==registradas[0]){d.id='';d.copiada=true;}});
+ });
+ datos.forEach(function(d){if(d.id)usados[d.id]=true;});
+ var ids=[],avisos=[],staging=[],claves={};
+ datos.forEach(function(d){
+  if(!d.equipoGrupo&&!d.tira&&!d.estado&&!d.id){ids.push('');avisos.push('');return;}
+  if(!d.id&&d.equipoGrupo){
+   // Una fila escrita a mano con el nombre de un grupo que no está en la hoja recupera su ID.
+   var previo=porClave[claveGrupoUGI(d.equipoGrupo,d.tira)];
+   d.id=previo&&!usados[previo.id]?previo.id:Utilities.getUuid();usados[d.id]=true;
+  }
+  ids.push(d.id);
+  var g=porId[d.id],estado=d.estado?d.estado.toLowerCase():'activo',clave=claveGrupoUGI(d.equipoGrupo,d.tira),aviso;
+  if(d.error)aviso=d.error;
+  else if(!d.equipoGrupo)aviso='Falta el nombre del equipo/grupo.';
+  else if(estado!=='activo'&&estado!=='archivado')aviso='Estado: elegí Activo o Archivado.';
+  else if(claves[clave])aviso='Nombre repetido (fila '+claves[clave]+').';
+  else if(!g)aviso=(d.copiada?'Nuevo (copiado de otra fila)':'Nuevo')+': se crea al aplicar «Revisar padrón desde Sheets» en Muni360.';
+  else{
+   var cambios=[];
+   if(g.equipoGrupo!==d.equipoGrupo||g.tira!==(d.tira||'General'))cambios.push('renombre (antes «'+g.equipoGrupo+' · '+g.tira+'»)');
+   if(estado!==g.estado)cambios.push(estado==='archivado'?'archivo':'reactivación');
+   aviso=cambios.length?'Pendiente: '+cambios.join(' y ')+'. Se aplica al revisar el padrón en Muni360.':(g.estado==='archivado'?'Archivado.':'Al día.');
+  }
+  if(d.equipoGrupo&&!claves[clave])claves[clave]=d.fila;
+  avisos.push(aviso);
+  if(d.equipoGrupo)staging.push({fila:d.fila,grupoId:d.id,equipoGrupo:d.equipoGrupo,tira:d.tira||'General',estado:d.estado||'Activo'});
+ });
+ var agregar=cat.filter(function(g){return !usados[g.id];}).map(function(g){
+  return [g.equipoGrupo,g.tira,g.estado==='archivado'?'Archivado':'Activo','Fila restaurada: los equipos/grupos no se borran. Para dejar de usarlo, poné Estado Archivado.',g.id];
+ });
+ agregar.forEach(function(r,k){staging.push({fila:rows.length+2+k,grupoId:r[4],equipoGrupo:r[0],tira:r[1],estado:r[2]});});
+ return {staging:staging,ids:ids,avisos:avisos,agregar:agregar};
+}
+// Crea o completa la pestaña Equipos, la hoja oculta de listas y los desplegables dependientes de
+// CargaPadron (Equipo/Grupo → Tira/Subgrupo). Sólo escribe si falta algo.
+function prepararEquiposUGI(sheet){
+ var libro=Sheets.Spreadsheets.get(sheet,{fields:'properties.locale,sheets(properties,protectedRanges,conditionalFormats)'});
+ var info=libro.sheets,tab=function(t){return info.filter(function(x){return x.properties.title===t;})[0];};
+ var marca=tab(EQUIPOS_LISTAS_UGI)?(Sheets.Spreadsheets.Values.get(sheet,"'"+EQUIPOS_LISTAS_UGI+"'!B1").values||[[]])[0][0]:'';
+ if(tab('Equipos')&&marca==='muni360-listas-v2')return false;
+ var add=[];
+ if(!tab('Equipos'))add.push({addSheet:{properties:{title:'Equipos',gridProperties:{rowCount:EQUIPOS_FILAS_UGI+1,columnCount:5,frozenRowCount:1}}}});
+ if(!tab(EQUIPOS_LISTAS_UGI))add.push({addSheet:{properties:{title:EQUIPOS_LISTAS_UGI,hidden:true,gridProperties:{rowCount:EQUIPOS_FILAS_UGI+1,columnCount:26}}}});
+ if(add.length){Sheets.Spreadsheets.batchUpdate({requests:add},sheet);info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties,protectedRanges,conditionalFormats)'}).sheets;}
+ var eq=tab('Equipos').properties.sheetId,li=tab(EQUIPOS_LISTAS_UGI).properties.sheetId,carga=tab('CargaPadron');
+ var yo=Session.getEffectiveUser().getEmail(),protegido=function(t,d){return (tab(t).protectedRanges||[]).some(function(p){return p.description===d;});};
+ var req=[
+  {updateDimensionProperties:{range:{sheetId:eq,dimension:'COLUMNS',startIndex:4,endIndex:5},properties:{hiddenByUser:true},fields:'hiddenByUser'}},
+  {repeatCell:{range:{sheetId:eq,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:4},cell:{userEnteredFormat:{textFormat:{bold:true},backgroundColor:{red:0.86,green:0.92,blue:0.97}}},fields:'userEnteredFormat(textFormat,backgroundColor)'}},
+  {setDataValidation:{range:{sheetId:eq,startRowIndex:1,endRowIndex:EQUIPOS_FILAS_UGI+1,startColumnIndex:2,endColumnIndex:3},rule:{condition:{type:'ONE_OF_LIST',values:[{userEnteredValue:'Activo'},{userEnteredValue:'Archivado'}]},strict:true,showCustomUi:true}}},
+  {repeatCell:{range:{sheetId:eq,startRowIndex:1,startColumnIndex:3,endColumnIndex:4},cell:{userEnteredFormat:{textFormat:{italic:true,foregroundColor:{red:0.35,green:0.35,blue:0.35}}}},fields:'userEnteredFormat.textFormat'}}
+ ].concat([200,160,110,420].map(function(w,i){return {updateDimensionProperties:{range:{sheetId:eq,dimension:'COLUMNS',startIndex:i,endIndex:i+1},properties:{pixelSize:w},fields:'pixelSize'}};}));
+ if(!protegido('Equipos','Muni360 Avisos e ID - no editar'))req.push({addProtectedRange:{protectedRange:{range:{sheetId:eq,startColumnIndex:3,endColumnIndex:5},description:'Muni360 Avisos e ID - no editar',warningOnly:false,editors:{users:[yo]}}}});
+ if(!protegido(EQUIPOS_LISTAS_UGI,'Muni360 listas - no editar'))req.push({addProtectedRange:{protectedRange:{range:{sheetId:li},description:'Muni360 listas - no editar',warningOnly:false,editors:{users:[yo]}}}});
+ if(carga){
+  var cp=carga.properties.sheetId;
+  var dni='=AND($C2<>"",COUNTIF($C$2:$C,$C2)>1)';
+  var formula=dni.replace(/,/g,separadorFormulasUGI((libro.properties||{}).locale));
+  var reglas=carga.conditionalFormats||[];
+  var indice=reglas.findIndex(function(regla){
+   var condicion=regla.booleanRule&&regla.booleanRule.condition;
+   return condicion&&condicion.type==='CUSTOM_FORMULA'&&condicion.values[0].userEnteredValue.replace(/;/g,',')===dni&&regla.ranges.length===1&&regla.ranges[0].startColumnIndex===2&&regla.ranges[0].endColumnIndex===3;
+  });
+  if(indice<0){
+   req.push({addConditionalFormatRule:{index:0,rule:{ranges:[{sheetId:cp,startRowIndex:1,startColumnIndex:2,endColumnIndex:3}],booleanRule:{condition:{type:'CUSTOM_FORMULA',values:[{userEnteredValue:formula}]},format:{backgroundColor:{red:1,green:0.8,blue:0.8}}}}}});
+  }else if(reglas[indice].booleanRule.condition.values[0].userEnteredValue!==formula){
+   reglas[indice].booleanRule.condition.values[0].userEnteredValue=formula;
+   req.push({updateConditionalFormatRule:{index:indice,sheetId:cp,rule:reglas[indice]}});
+  }
+  // Equipo/Grupo: grupos activos. Tira/Subgrupo: sólo las tiras activas del grupo elegido en esa fila.
+  req.push({setDataValidation:{range:{sheetId:cp,startRowIndex:1,endRowIndex:EQUIPOS_FILAS_UGI+1,startColumnIndex:3,endColumnIndex:4},rule:{condition:{type:'ONE_OF_RANGE',values:[{userEnteredValue:"='"+EQUIPOS_LISTAS_UGI+"'!$A$2:$A$"+(EQUIPOS_FILAS_UGI+1)}]},strict:true,showCustomUi:true,inputMessage:'Elegí un equipo/grupo de la pestaña Equipos.'}}});
+  for(var r=2;r<=EQUIPOS_FILAS_UGI+1;r++)req.push({setDataValidation:{range:{sheetId:cp,startRowIndex:r-1,endRowIndex:r,startColumnIndex:4,endColumnIndex:5},rule:{condition:{type:'ONE_OF_RANGE',values:[{userEnteredValue:"='"+EQUIPOS_LISTAS_UGI+"'!$C$"+r+":$Z$"+r}]},strict:true,showCustomUi:true,inputMessage:'Elegí la tira/subgrupo del equipo/grupo de esta fila.'}}});
+ }
+ Sheets.Spreadsheets.batchUpdate({requests:req},sheet);
+ var head=(Sheets.Spreadsheets.Values.get(sheet,"'Equipos'!A1:E1").values||[[]])[0];
+ if(EQUIPOS_ENCABEZADO_UGI.some(function(v,i){return head[i]!==v;}))Sheets.Spreadsheets.Values.update({values:[EQUIPOS_ENCABEZADO_UGI]},sheet,"'Equipos'!A1:E1",{valueInputOption:'RAW'});
+ // Las fórmulas se interpretan con la configuración regional de la planilla: en es_AR el
+ // separador de argumentos es «;». Se elige por la configuración y se comprueba el resultado.
+ var locale=(Sheets.Spreadsheets.get(sheet,{fields:'properties.locale'}).properties||{}).locale,sep=separadorFormulasUGI(locale),rango="'"+EQUIPOS_LISTAS_UGI+"'!A1:C"+(EQUIPOS_FILAS_UGI+1);
+ Sheets.Spreadsheets.Values.update({values:formulasListasEquiposUGI(sep)},sheet,rango,{valueInputOption:'USER_ENTERED'});
+ var prueba=(Sheets.Spreadsheets.Values.get(sheet,"'"+EQUIPOS_LISTAS_UGI+"'!A2").values||[[]])[0][0];
+ if(String(prueba)==='#ERROR!')Sheets.Spreadsheets.Values.update({values:formulasListasEquiposUGI(sep===';'?',':';')},sheet,rango,{valueInputOption:'USER_ENTERED'});
+ return true;
+}
+// Columna A: grupos activos (sin repetir). Fila r, columnas C:Z: tiras activas del grupo elegido en
+// CargaPadron!D r. Son fórmulas: los desplegables siguen los cambios de Equipos sin esperar al puente.
+function separadorFormulasUGI(locale){return /^(en|ja|ko|zh|th|he|iw|hi|ms|fil|es_(MX|US|PR|DO|GT|HN|NI|PA|SV|PE))(_|$)/i.test(String(locale||'en_US'))?',':';';}
+function formulasListasEquiposUGI(sep){
+ var s=sep||',',f=function(t){return t.replace(/¦/g,s);},out=[['Grupos activos','muni360-listas-v2','Tiras de la fila de CargaPadron']];
+ for(var r=2;r<=EQUIPOS_FILAS_UGI+1;r++)out.push([r===2?f('=IFERROR(SORT(UNIQUE(FILTER(Equipos!$A$2:$A¦Equipos!$A$2:$A<>""¦Equipos!$C$2:$C<>"Archivado")))¦"")'):'','',
+  f('=IF(CargaPadron!$D'+r+'=""¦""¦IFERROR(TRANSPOSE(SORT(UNIQUE(FILTER(IF(Equipos!$B$2:$B=""¦"General"¦Equipos!$B$2:$B)¦Equipos!$A$2:$A=CargaPadron!$D'+r+'¦Equipos!$C$2:$C<>"Archivado"))))¦""))')]);
+ return out;
+}
+// Lee Equipos, escribe ID y Avisos, restaura filas borradas y devuelve las filas para Muni360.
+function leerEquiposUGI(sheet,catalogo){
+ prepararEquiposUGI(sheet);
+ var values=(Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'Equipos'!A2:E"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges[0].values)||[];
+ var r=filasEquiposUGI(values,catalogo),n=values.length;
+ var oldIds=values.map(function(v){return String((v&&v[4])==null?'':v[4]);}),oldAvisos=values.map(function(v){return String((v&&v[3])==null?'':v[3]);});
+ if(n&&JSON.stringify(r.avisos)!==JSON.stringify(oldAvisos))Sheets.Spreadsheets.Values.update({values:r.avisos.map(function(a){return [a];})},sheet,"'Equipos'!D2:D"+(n+1),{valueInputOption:'RAW'});
+ if(n&&JSON.stringify(r.ids)!==JSON.stringify(oldIds))Sheets.Spreadsheets.Values.update({values:r.ids.map(function(a){return [a];})},sheet,"'Equipos'!E2:E"+(n+1),{valueInputOption:'RAW'});
+ if(r.agregar.length)Sheets.Spreadsheets.Values.update({values:r.agregar},sheet,"'Equipos'!A"+(n+2)+":E"+(n+1+r.agregar.length),{valueInputOption:'RAW'});
+ return r.staging;
+}
+// Avisos de CargaPadron según Equipos: nombre anterior (se toma como el mismo grupo), grupo archivado o
+// grupo que no está en Equipos. Devuelve el texto o '' si la fila está bien.
+function avisoGrupoCargaUGI(categoria,tira,equipos,catalogo){
+ if(!Array.isArray(equipos)||!categoria)return '';
+ var k=claveGrupoUGI(categoria,tira),fila=equipos.filter(function(e){return claveGrupoUGI(e.equipoGrupo,e.tira)===k;})[0];
+ if(fila)return String(fila.estado||'').toLowerCase()==='archivado'?'Equipo/grupo archivado: elegí otro en Equipo/Grupo':'';
+ // También cuenta el nombre registrado de un grupo que en Equipos ya tiene un renombre pendiente.
+ var previos=(catalogo||[]).filter(function(g){return claveGrupoUGI(g.equipoGrupo,g.tira)===k||(g.anteriores||[]).some(function(a){return claveGrupoUGI(a.equipoGrupo,a.tira)===k;});});
+ if(previos.length===1){var e=equipos.filter(function(x){return x.grupoId===previos[0].id;})[0]||previos[0];return 'Nombre anterior: elegí «'+e.equipoGrupo+' · '+(e.tira||'General')+'» (se toma como el mismo grupo)';}
+ return 'Elegí un equipo/grupo de la pestaña Equipos';
 }
