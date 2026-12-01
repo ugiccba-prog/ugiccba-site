@@ -8,15 +8,15 @@ El puente prepara Equipos y los desplegables únicamente en Colonia. La prueba c
 
 El 01/12/2026, a las 10:56 de Buenos Aires, la planilla oficial de Colonia tenía 500 filas con los dos desplegables activos. Supabase recibió los 16 grupos con sus identificadores y nombres correspondientes, y leyó 286 filas de padrón. Las otras actividades tenían cero listas de Equipos recibidas. Las 25 lecturas de padrón estaban vigentes y la cola de proyección estaba vacía. La validación en producción cubrió la sincronización y las listas. Los cambios de grupo y la recuperación de asistencia se probaron con datos ficticios. [Resultados y procedimiento](muni360-grupos.md).
 
-**Próximo paso:** elegir el primer deporte con su estructura vigente (categorías y tiras, sin datos de jugadores) y habilitarlo. Primero hay que publicar el puente nuevo (ver «Pendiente para la PC con acceso»).
+**Próximo paso:** elegir el primer deporte con su estructura vigente (categorías y tiras, sin datos de jugadores) y habilitarlo. El puente nuevo ya está publicado.
 
 **Ensayo con datos inventados de un deporte con 5 categorías y 8 tiras (01/12/2026):** circuito completo aprobado en `deporte-browser.cjs`: habilitación, primera carga, renombre, tira nueva, archivo con baja, alta, error corregido, asistencia sin conexión recuperada y vistas de Sheets. [Detalle](muni360-grupos.md#ensayo-completo-de-un-deporte-con-datos-inventados--01122026).
 
-**Migración 032 aplicada en producción (01/12/2026, [PR #26](https://github.com/ugiccba-prog/ugiccba-site/pull/26)):** la habilitación de Equipos es un dato de la base (`mc_private.activities.equipos_habilitado`). Colonia está habilitada y las otras 24 actividades no. Edge Function en producción: v31, compatible. El puente publicado siguió sincronizando bien después de la migración.
+**Migración 032 aplicada en producción (01/12/2026, [PR #26](https://github.com/ugiccba-prog/ugiccba-site/pull/26)):** la habilitación de Equipos es un dato de la base (`mc_private.activities.equipos_habilitado`). Colonia está habilitada y las otras 24 actividades no. En el momento de aplicar la migración estaba activa la v31, compatible. El puente publicado siguió sincronizando bien después de la migración.
 
-**Pendiente para la PC con acceso (2 comandos):**
-1. Edge Function v32 (sólo cambia un mensaje de `domain.mjs`): `npx supabase functions deploy muni360 --project-ref kaalffshnrkxviqaymhv --no-verify-jwt`, desde `main`. Después descargarla y comparar con el repositorio. No se hizo con el conector MCP: obliga a transcribir 116 KB, y `core.mjs`, `dashboard.mjs`, `index.ts` y `policy.mjs` mezclan CRLF y LF, así que la copia no saldría idéntica byte a byte.
-2. Puente: `clasp push` de `SheetsInstitucional.gs` (la versión de `main` lee `mc_worker_grupos_config`). Hasta entonces, el puente publicado sigue preparando Equipos sólo en Colonia. Con el puente nuevo, habilitar un deporte es sólo el `update`.
+**Puente publicado (01/12/2026, 14:28 ART):** `clasp push` de `SheetsInstitucional.gs` de `main`, verificado por SHA-256. A las 14:43 ART: 25/25 lecturas listas y Colonia con 16 equipos. Básquet Damas figuró no lista a las 14:35 y se recuperó sola; causa sin confirmar. [Verificación](muni360-grupos.md#puente-publicado--01122026-1428-art).
+
+**Función publicada el 01/12/2026 a las 14:49 ART.** La versión 32 de `muni360` contiene los 11 archivos de `main` (`bd10c9a`). La descarga de producción coincidió byte a byte. A las 14:50 ART, una lectura pública respondió HTTP 200 y los registros de la v32 confirmaron el arranque y la respuesta. La verificación posterior encontró 25/25 lecturas recientes, cero proyecciones pendientes y Equipos habilitado únicamente en Colonia.
 
 [Procedimiento y verificación](muni360-grupos.md#habilitar-equipos-en-otra-actividad-migración-032).
 

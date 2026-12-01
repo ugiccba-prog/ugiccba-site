@@ -188,9 +188,7 @@ Capturas en [`docs/muni360-grupos/`](muni360-grupos/): `deporte-01` a `deporte-0
   - Colonia conserva sus 16 grupos.
   - La primera pasada del puente publicado después de la migración (15:26 UTC) sincronizó Colonia (286 filas, 16 grupos) y Hockey sobre Patines Caballeros sin Equipos.
 
-**Pendiente para la PC con acceso (2 comandos):**
-1. Edge Function v32 (sólo cambia un mensaje de `domain.mjs`): `npx supabase functions deploy muni360 --project-ref kaalffshnrkxviqaymhv --no-verify-jwt`, desde `main`. Después descargarla y comparar con el repositorio. No se hizo con el conector MCP: obliga a transcribir 116 KB, y `core.mjs`, `dashboard.mjs`, `index.ts` y `policy.mjs` mezclan CRLF y LF, así que la copia no saldría idéntica byte a byte.
-2. Puente: `clasp push` de `SheetsInstitucional.gs` (la versión de `main` lee `mc_worker_grupos_config`). Hasta entonces, el puente publicado sigue preparando Equipos sólo en Colonia. Con el puente nuevo, habilitar un deporte es sólo el `update`.
+La publicación del puente y de la función se completó el 01/12/2026. La verificación de ambos componentes se detalla más abajo.
 
 La habilitación quedó como un dato de la base:
 
@@ -205,6 +203,19 @@ Pruebas:
 - `maintenance.test.mjs`: la habilitación pasa por el respaldo y la restauración.
 
 Total: `test:server` 156/156 y los dos recorridos en navegador.
+
+### Puente publicado · 01/12/2026, 14:28 ART
+
+- **Puente:** `clasp push` de `SheetsInstitucional.gs` de `main` (`bd10c9a`). Antes se descargó el proyecto: la versión publicada era la de `5fb7758` y la única diferencia con `main` era la lectura de `mc_worker_grupos_config`. Se cambió sólo ese archivo (los otros 10 quedaron iguales). La descarga posterior coincide byte a byte con `main` (SHA-256 `06b2a90fd1446ed0c419fa2cd3d97fe248abbc20370bb87efc1d6e99d0779026`).
+- **Sincronización (14:43 ART):** 25/25 lecturas listas y recientes, proyección sin pendientes. Colonia: `ready=true`, 286 filas, 16 equipos, única actividad habilitada.
+- **Observación:** a las 14:35 Básquet Damas (sin filas) figuraba `ready=false` y sin refrescar desde antes de publicar el puente, estado compatible con un error de lectura en una pasada. A las 14:43 estaba otra vez lista. No se pudo leer el registro de Apps Script, así que la causa no está confirmada.
+- **Registros de la función:** sin errores después de la publicación, pero tampoco hubo llamadas desde las 12:38 ART. Los últimos errores (3, con HTTP 401) son de las 07:50 ART. El puente consulta la base directamente, no la función.
+- **Función publicada a las 14:49 ART.** Supabase recibió directamente los 11 archivos del commit `bd10c9a` por el conector autenticado. La descarga de `muni360` v32, activa con `verify_jwt: false` y autenticación propia de Firebase, coincidió byte a byte con los 11 archivos de Git, incluidos los finales de línea. El único cambio respecto de la v31 es un mensaje de revisión en `domain.mjs`.
+- **Primer uso verificado a las 14:50 ART.** Una consulta pública de sólo lectura a la cartelera respondió HTTP 200 con `ok: true`. Supabase registró el arranque y el HTTP 200 de la v32, sin errores en esa ventana. Después se comprobaron 25/25 lecturas recientes, cero proyecciones pendientes y sólo Colonia habilitada.
+- **Pruebas de la versión publicada.** GitHub Actions aprobó la suite del servidor y los recorridos de navegador general, de grupos y de deporte. El código probado en `1b4ee9b` es el mismo que se publicó desde `bd10c9a`. Los cambios entre ambos commits son de documentación. [Ejecución de CI](https://github.com/ugiccba-prog/ugiccba-site/actions/runs/46677897319).
+- **Pruebas sobre `main` en Windows:** `test:server` 155/156; la restante («la revisión previa generada está al día») falla porque arma la ruta con `URL.pathname`, y `build-grupos-revision.cjs --check` corrido directo pasa. `grupos-browser.cjs` y `deporte-browser.cjs` pasan. `browser-flow.cjs` falla en la línea 156 (comprueba que el diálogo de alta esté cerrado antes de que termine de cerrarse).
+
+No se habilitó ningún deporte.
 
 Para sumar un deporte, una vez aplicada 032 y publicado el puente nuevo:
 
