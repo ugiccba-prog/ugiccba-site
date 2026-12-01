@@ -168,6 +168,8 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
   var props=PropertiesService.getScriptProperties(),key='sb_publishable_TbXCJ2YSkmPcNDjio7kgAg_Kzzz1lSs',secret=props.getProperty('UGI_SUPABASE_MAINTENANCE_KEY')||props.getProperty('UGI_SUPABASE_IMPORT_KEY'),url='https://kaalffshnrkxviqaymhv.supabase.co';
   if(!secret)throw Error('Falta la credencial privada institucional.');
   function rpc(name,args){var r=UrlFetchApp.fetch(url+'/rest/v1/rpc/'+name,{method:'post',contentType:'application/json',headers:{apikey:key},payload:JSON.stringify(Object.assign({},args,{p_secret:secret})),muteHttpExceptions:true});if(r.getResponseCode()!==200)throw Error('El puente no confirmó '+name);return JSON.parse(r.getContentText());}
+  // Process a queued owner reset under the same script lock as normal projections.
+  if(!(opciones&&opciones.soloPlantillas)&&procesarBorradoPruebasUGI(rpc,props))return {resetPending:true,verified:0};
   var jobs=rpc('mc_worker_jobs',{p_limit:5}),verified=0;
   jobs.forEach(function(job){
    var prop='MC_DESTINO_'+Utilities.base64EncodeWebSafe(job.activity),sheet=job.sheet_id||props.getProperty(prop),tables=tablasSupabaseUGI(job),marker='MUNI360_SUPABASE_MIGRATION_V1';
@@ -355,4 +357,73 @@ function actualizarStagingPadronUGI(t,rpc,props){
   for(var i=0;i<rows.length;i+=500){var part=rows.slice(i,i+500),ack=send('part',{p_batch:batch,p_offset:i,p_rows:part});if(ack.rows!==part.length)throw Error('Parte incompleta');}
   var end=send('finish',{p_batch:batch});if(end.rows!==rows.length)throw Error('Padrón incompleto');
  }catch(e){try{send('invalidate');}catch(ignore){}console.error('CargaPadron no disponible; revisar sincronización de '+t.activity);}
+}
+
+ 
+// The reset worker never clears the database until the private backups and all
+// official input sheets have been verified. Its steps survive timeouts/retries.
+function procesarBorradoPruebasUGI(rpc,props){
+ function call(action,job,activity,report){return rpc('mc_reset_worker',{p_action:action,p_job:job||null,p_activity:activity||null,p_report:report||null});}
+ var job=call('list');
+ if(!job.pending)return false;
+ var owner=Session.getEffectiveUser().getEmail().toLowerCase();
+ var folderId=props.getProperty('UGI_SUPABASE_BACKUP_FOLDER'),folder=folderId?DriveApp.getFolderById(folderId):DriveApp.createFolder('Muni360 - Respaldos privados Supabase');
+ function privateFile(f){return f.getSharingAccess()===DriveApp.Access.PRIVATE&&f.getOwner().getEmail().toLowerCase()===owner;}
+ if(!privateFile(folder))throw Error('El respaldo del borrado debe quedar en una carpeta privada del propietario.');
+ if(!folderId)props.setProperty('UGI_SUPABASE_BACKUP_FOLDER',folder.getId());
+ function digest(raw){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,raw,Utilities.Charset.UTF_8).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');}
+ function readFile(file){if(!privateFile(file))throw Error('Respaldo no privado.');return Utilities.ungzip(file.getBlob()).getDataAsString('UTF-8');}
+ function save(name,raw){
+  var files=folder.getFilesByName(name),file;
+  if(files.hasNext()){file=files.next();if(files.hasNext()||readFile(file)!==raw)throw Error('El respaldo existente no coincide; no se borraron datos adicionales.');}
+  else file=folder.createFile(Utilities.gzip(Utilities.newBlob(raw,'application/json',name.replace(/\.gz$/,'')),name));
+  if(readFile(file)!==raw)throw Error('El respaldo no superó la lectura de verificación.');
+  return {fileId:file.getId(),sha256:digest(raw)};
+ }
+ function recover(report){var file=DriveApp.getFileById(report.fileId),raw=readFile(file);if(digest(raw)!==report.sha256)throw Error('El respaldo registrado no coincide.');return raw;}
+ if(!job.backup){
+  var snapshot=call('backup',job.id);
+  if(snapshot.format!=='MUNI360_SUPABASE_BACKUP_V1'||snapshot.resetJob!==job.id||!Array.isArray(snapshot.units)||snapshot.units.length<2)throw Error('Respaldo de base incompleto.');
+  // Timestamp can differ on a retry after saving but before receipt: safely reuse
+  // only the saved file for this specific job, after checking its job identifier.
+  var dbName='Muni360-reset-'+job.id+'-base.json.gz',old=folder.getFilesByName(dbName),report;
+  if(old.hasNext()){var dbFile=old.next(),raw=readFile(dbFile),parsed=JSON.parse(raw);if(old.hasNext()||parsed.resetJob!==job.id||parsed.format!==snapshot.format)throw Error('Respaldo previo inválido.');report={fileId:dbFile.getId(),sha256:digest(raw)};}
+  else report=save(dbName,JSON.stringify(snapshot));
+  call('database_saved',job.id,null,report);job.backup=report;
+ }
+ recover(job.backup);
+ var range="'CargaPadron'!A2:G";
+ function sheetRead(target){
+  var marker=Sheets.Spreadsheets.Values.get(target.sheet_id,"'ControlMuni360'!A1:A2").values||[];
+  if(marker[0]?.[0]!=='MUNI360_SUPABASE_MIGRATION_V1'||marker[1]?.[0]!==target.activity)throw Error('Destino de borrado no autorizado.');
+  var head=Sheets.Spreadsheets.Values.get(target.sheet_id,"'CargaPadron'!A1:G1").values||[];
+  if(JSON.stringify(head[0])!==JSON.stringify(CARGA_PADRON_ENCABEZADO_UGI))throw Error('Encabezado de CargaPadron inesperado.');
+  return Sheets.Spreadsheets.Values.get(target.sheet_id,range,{valueRenderOption:'FORMULA'}).values||[];
+ }
+ function empty(rows){return rows.every(function(row){return row.every(function(v){return v===''||v===null;});});}
+ var processed=0;
+ for(var i=0;i<job.targets.length&&processed<5;i++){
+  var target=job.targets[i],name=target.activity;
+  if(job.cleared[name])continue;
+  var rows=sheetRead(target),backup=job.sheetBackups[name];
+  if(!backup){
+   var raw=JSON.stringify({resetJob:job.id,activity:name,sheet:target.sheet_id,range:range,rows:rows});
+   backup=save('Muni360-reset-'+job.id+'-planilla-'+i+'.json.gz',raw);
+   call('sheet_saved',job.id,name,backup);job.sheetBackups[name]=backup;
+  }
+  var saved=JSON.parse(recover(backup));
+  if(saved.resetJob!==job.id||saved.activity!==name||saved.sheet!==target.sheet_id||saved.range!==range)throw Error('El respaldo de entrada no corresponde a la planilla.');
+  // Do not wipe rows changed since backup; owner can inspect and resolve the mismatch.
+  var current=sheetRead(target);
+  if(!empty(current)&&JSON.stringify(current)!==JSON.stringify(saved.rows))throw Error('CargaPadron cambió durante el borrado. No se borraron filas adicionales.');
+  if(!empty(current))Sheets.Spreadsheets.Values.clear({},target.sheet_id,range);
+  if(!empty(sheetRead(target)))throw Error('No se verificó el vaciado de CargaPadron.');
+  call('sheet_cleared',job.id,name,{empty:true});job.cleared[name]=true;processed++;
+ }
+ if(job.targets.every(function(t){return job.cleared[t.activity];})){
+  // Recheck every official input and every recorded backup before final commit.
+  job.targets.forEach(function(t){recover(job.sheetBackups[t.activity]);if(!empty(sheetRead(t)))throw Error('Una planilla recibió nuevas filas durante el borrado; no se borró la base.');});
+  call('finish',job.id);
+ }
+ return true;
 }
