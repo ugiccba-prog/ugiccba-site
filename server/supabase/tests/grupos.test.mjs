@@ -271,7 +271,7 @@ await test('la base rechaza registros en grupos archivados o inexistentes aunque
 });
 
 await test('la revisión previa generada está al día con la migración',()=>{
- const r=require('node:child_process').spawnSync(process.execPath,['scripts/build-grupos-revision.cjs','--check'],{cwd:new URL('../../../',import.meta.url).pathname,encoding:'utf8'});
+ const r=require('node:child_process').spawnSync(process.execPath,['scripts/build-grupos-revision.cjs','--check'],{cwd:new URL('../../../',import.meta.url),encoding:'utf8'});
  assert.equal(r.status,0,r.stderr);
 });
 await db.close();

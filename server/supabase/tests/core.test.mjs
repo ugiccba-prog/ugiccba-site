@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createRequire} from 'node:module';import {randomUUID} from 'node:crypto';
-import {createHandler,prepare} from '../functions/muni360/core.mjs';import {sha,empty,resource} from '../functions/muni360/domain.mjs';
+import {createHandler,prepare} from '../functions/muni360/core.mjs';import {sha,empty,resource,applyOperation} from '../functions/muni360/domain.mjs';
 const require=createRequire(import.meta.url),{PGlite}=require(process.env.MUNI_PGLITE_MODULE||'@electric-sql/pglite');
 const db=new PGlite();await db.waitReady;
 await db.exec("create role anon;create role authenticated;create role service_role;create schema auth;create function auth.jwt() returns jsonb language sql stable as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb$$;grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.jwt() to anon,authenticated,service_role;");
@@ -194,5 +194,40 @@ await test('homónimos del mismo equipo: asistencia y evaluación independientes
  assert.equal(snapshot.asistencia.filter(r=>r.categoria==='Homónimos').length,2);
  assert.deepEqual(snapshot.evaluaciones.filter(r=>r.categoria==='Homónimos').map(r=>r.notas.Tiro).sort(),[5,6]);
  await assert.rejects(()=>call('owner',operation(snapshot,'ALTA_PADRON',{...args,jugadores:[{jugador:'Prohibido'}]})),/exclusivamente/);
+});
+await test('corregir la asistencia conserva la marca previa de un homónimo inactivo',async()=>{
+ const grupo={deporte:COL,categoria:'Homónimos',equipo:'A'};
+ let s=await call('owner',{tipo:'LECTURA',deporte:COL});
+ const [activo,baja]=s.padron.filter(p=>p.categoria===grupo.categoria);
+ await setStaging([{fila:2,filaId:activo.sheetRowId,apellido:'Prueba Homónima',nombre:'Ana',dni:'',categoria:grupo.categoria,equipo:'A'}]);
+ const plan=await preview('owner');
+ await call('owner',await syncOp('owner',plan,{bajas:[baja.id]}));
+ s=await call('owner',{tipo:'LECTURA',deporte:COL});
+ const anterior=s.asistencia.find(r=>r.jugadorId===baja.id);
+ await call('owner',operation(s,'ASISTENCIA',{...grupo,datos:{['@id:'+activo.id]:'T | Sem:V'}}));
+ const nuevo=await call('owner',{tipo:'LECTURA',deporte:COL});
+ assert.deepEqual(nuevo.asistencia.find(r=>r.jugadorId===baja.id),anterior);
+ assert.equal(nuevo.asistencia.find(r=>r.jugadorId===activo.id).estado,'T | Sem:V');
+});
+await test('Profe puede recargar y corregir una evaluación por ID en su grupo',async()=>{
+ const person=(await load()).padron.find(p=>p.categoria==='Mini'&&p.equipo==='A');
+ const values={jugador:person.jugador,subjectId:person.id,fecha:'2026-11-26',notas:{Tiro:7}};
+ await call('teacher',operation(await load(),'EVALUACION',values));
+ const again=operation(await load(),'EVALUACION',{...values,notas:{Tiro:9}});
+ assert.equal(again.revision,1);assert.equal((await call('teacher',again)).revision,2);
+});
+await test('la ruta retirada de filas crudas no devuelve datos a ninguna cuenta',async()=>{
+ for(const uid of ['owner','reader','teacher']){
+  await assert.rejects(()=>call(uid,{deporte:COL},'/api/sheets/staging'),e=>e.status===410);
+ }
+});
+await test('la asistencia por nombre conserva filas históricas ambiguas y reemplaza las unívocas',()=>{
+ const group={categoria:'Grupo',equipo:'A'},date='2026-11-28';
+ const state=empty();
+ state.padron=[['p1','Gemela',true],['p2','Gemela',false],['p3','Única',true]].map(([id,jugador,activo])=>({...group,id,jugador,activo}));
+ state.asistencia=['Gemela','Única','Anterior'].map(jugador=>({...group,fecha:date,jugador,estado:'A | Sem:N'}));
+ const attendance=applyOperation(state,{...group,tipo:'ASISTENCIA',fecha:date,deporte:COL,datos:{'@id:p1':'T | Sem:V','@id:p3':'P | Sem:V'}},{}).asistencia;
+ assert.deepEqual(attendance.filter(r=>!r.jugadorId).map(r=>r.jugador),['Gemela','Anterior']);
+ assert.deepEqual(attendance.filter(r=>r.jugadorId).map(r=>r.jugadorId),['p1','p3']);
 });
 await db.close();

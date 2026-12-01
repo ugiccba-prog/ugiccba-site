@@ -2,6 +2,14 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
+## Correcciones del padrón y del puente institucional · 01/12/2026
+
+Al corregir una asistencia, Muni360 conserva las marcas de quienes dejaron el grupo. En los registros antiguos sin identificador sólo reemplaza una marca si el nombre identifica a una única persona, incluidas las bajas. El Profe puede volver a editar por identificador las evaluaciones de sus equipos después de recargar el portal. La ruta antigua de filas crudas de Sheets devuelve HTTP 410. Coordinación y Dirección siguen usando la revisión de padrón.
+
+El puente atiende las demás actividades durante un borrado parcial. Para una planilla con datos, conserva una captura protegida en el mismo lote que vacía la entrada y la compara con el respaldo privado. Si encuentra una edición simultánea, repone las filas delante de las cargas posteriores y deja el borrado pendiente de revisión. La cancelación y los reintentos siguen el protocolo de la migración 030.
+
+En Windows pasaron las 224 pruebas de Muni360, las 162 del servidor, las 15 del Gimnasio Mental, los tres recorridos en Edge, los controles de JavaScript y CSS y la comprobación de los 39 archivos públicos. El recorrido de Administración espera que termine de cerrarse su diálogo. La prueba de revisión previa usa una ruta válida también en Windows.
+
 ## Piloto de Equipos en Colonia · 01/12/2026 · publicado
 
 El puente prepara Equipos y los desplegables únicamente en Colonia. La prueba compara Colonia con Básquet y verifica que Básquet sigue enviando su padrón. El ensayo de DNI repetidos en Google Sheets es_AR confirmó y corrigió un error de separador regional. Resultado local: 13 pruebas de Equipos y CargaPadron aprobadas. El [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25) se integró a `main` en `f28be7e`. La revisión previa encontró 18 grupos, cero conflictos, cero posibles duplicados y cero borrados pendientes. Se aplicó `muni360_grupos_031`. Los 11 archivos de la función `muni360` v31 coincidieron con la rama al descargarlos. La función temporal volvió a responder 410 desde su código. Se actualizó el puente institucional por clasp y se verificó por hash tras descargarlo. El HTML público de Colonia coincidió por SHA-256 con el repositorio.
@@ -102,6 +110,8 @@ No usar con datos reales sin revisar el alcance; deshabilitar el borrado al term
 - **Cambio aplicado.** En Google Cloud se cambió la restricción de aplicación de **Ninguno** a **Sitios web**, limitada a `https://ugiccba.com.ar/*` y `https://muni360-ugi-ensayo.firebaseapp.com/*`. El segundo dominio aloja el flujo de autenticación de Firebase. Se conservó la clave existente y la lista de 25 APIs permitidas, que incluye Identity Toolkit API y Token Service API y excluye Generative Language API (Gemini). [Configuración de la credencial](https://console.cloud.google.com/apis/credentials/key/3170af85-f603-4798-ad08-7fe475fb8057?authuser=1&project=muni360-ugi-ensayo).
 - **Verificación.** Después de guardar la restricción, se inició sesión con Google desde `https://ugiccba.com.ar/muni360/` con la cuenta institucional y se llegó al panel **Dirección UGI**.
 - **Alerta de GitHub.** La alerta #1 de Secret scanning («Google API Key · Public leak») correspondía a la misma clave pública de Firebase. GitHub la señaló en el archivo fuente, en la copia generada y en la copia histórica de `ensayo360muni/`. Se cerró como **Won't fix** después de verificar el ingreso. El comentario de cierre documenta el uso público previsto y la restricción aplicada. [Alerta #1](https://github.com/ugiccba-prog/ugiccba-site/security/secret-scanning/1).
+
+El trabajo del Gimnasio Mental del 28 y 29/11 incluyó la rutina de tres minutos, desafíos por enlace y tablas de posiciones. La publicación de su Apps Script quedó automatizada en GitHub Actions. [Historial del Gimnasio Mental](gimnasio-mental-continuidad.md) y [publicación de Apps Script](gimnasio-apps-script.md).
 
 ## Rediseño del sitio público · paso 6: portada institucional más suave (29/11/2026, `41e44c1`)
 

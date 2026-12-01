@@ -82,7 +82,7 @@ export function prepare(loaded,d,actor,now=()=>new Date().toISOString(),hashBase
 }
 function versionesEquipos(versions,actor,activity,state){
  const rosterIds=new Set(state.padron.map(p=>p.id));
- const eligible=new Set(state.padron.map(p=>JSON.stringify([norm(p.categoria),norm(p.equipo),norm(p.jugador)])));
+ const eligible=new Set(state.padron.flatMap(p=>[p.id,p.jugador].filter(Boolean).map(key=>JSON.stringify([norm(p.categoria),norm(p.equipo),norm(key)]))));
  const groups=new Set((actor.teams[activity]||[]).filter(p=>!p.archivado).map(p=>JSON.stringify([norm(p.categoria),norm(p.equipo)])));
  return Object.fromEntries(Object.entries(versions).filter(([key])=>{
   try{
@@ -173,8 +173,9 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
    return {ok:true,...previewPadron(l.state,rows,current,d.decisiones||{},registry),updatedAt:snapshot.updatedAt,revision:l.versions[resource({tipo:'PADRON_SYNC',deporte:d.deporte})]||0,temporada:l.meta.temporada};
   }
   if(input.path!=='/api/operations'&&!input.path.startsWith('/api/sheets/'))throw new AccessError('RUTA','Ruta inexistente.',404);
+  if(input.path==='/api/sheets/staging')throw new AccessError('RUTA','Usá la revisión del padrón desde Sheets.',410);
   if(d.tipo==='LOGOUT')return {ok:true};
-  try{authorize(actor,d.tipo==='RESULTADO'||input.path==='/api/sheets/sync'?{...d,tipo:'LECTURA'}:input.path==='/api/sheets/staging'?{...d,tipo:'ALTA_PADRON'}:d);}
+  try{authorize(actor,d.tipo==='RESULTADO'||input.path==='/api/sheets/sync'?{...d,tipo:'LECTURA'}:d);}
   catch(e){
    // Un Profe con una carga hecha antes de un renombre: se resuelve por el nombre anterior.
    if(!(input.path==='/api/operations'&&e.code==='PERMISOS'&&await probarNombreAnterior(actor)))throw e;
@@ -186,7 +187,6 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
    if(grupos&&d.tipo==='ALTA_PADRON_LOTE'&&Array.isArray(d.grupos))d.grupos=d.grupos.map(g=>g&&typeof g==='object'?{...g,...grupoCanonico(grupos,g.categoria,g.equipo)}:g);
   }
   if(input.path==='/api/sheets/sync'){const l=await service('load',{uid:actor.id,activity:d.deporte});if(l.meta.projectedVersion<l.meta.version)throw new AccessError('SINCRONIZACION','La copia se procesa en segundo plano. Actualizá en unos minutos.',409);return {ok:true,verified:true,actividad:d.deporte,version:l.meta.version};}
-  if(input.path==='/api/sheets/staging')return {ok:true,rows:await rpc('mc_staging',{p_uid:actor.id,p_activity:d.deporte})};
   if(d.tipo==='EXPORTAR')return {ok:true};
   if(d.tipo==='RESULTADO'){const r=await service('receipt',{uid:actor.id,activity:d.deporte,request:d.requestId});return {ok:true,committed:!!r&&r.actor===actor.id,result:r?.actor===actor.id?r.result:null};}
   if(d.tipo==='AUDITORIA'){

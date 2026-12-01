@@ -1,5 +1,11 @@
 # Muni360 · Despliegue de cambios en Supabase y Google Sheets
 
+## Padrón y puente institucional · 01/12/2026
+
+La función conserva las marcas históricas de asistencia y reconoce la revisión por ID al editar una evaluación asignada. La lectura cruda de staging se retiró del portal. El puente respeta las actividades reservadas por el borrado y comprueba una captura de la planilla antes de confirmar el vaciado. Un cambio simultáneo deja la operación pendiente, con las filas recuperadas delante de cualquier entrada posterior. El servidor mantiene el bloqueo de un vaciado incierto hasta que se reconcilia la planilla. Estas correcciones usan las migraciones existentes hasta la 032.
+
+## Guía de la revisión del 24/11/2026
+
 **Fecha de actualización:** 26/11/2026
 **Estado:** Pasos 1 (SQL) y 2 (Edge Function `muni360`, los 11 archivos incluyendo `competencia.mjs` y `competencia-config.mjs`) aplicados y verificados en `kaalffshnrkxviqaymhv` el 26/11/2026. El 27/11/2026 se redesplegó la Edge Function `muni360` (**versión 23**, `verify_jwt: false`) con `policy.mjs` actualizado para habilitar Evaluar sin requerir verificación previa de ficha jugador. Queda para aplicar manualmente en la carpeta privada externa de Apps Script el Paso 3 (`SheetsInstitucional.gs`) si aún no se subió.
 **Objetivo:** Guía paso a paso para aplicar en Supabase (SQL + Edge Function) y en el proyecto de Google Apps Script de mantenimiento (`SheetsInstitucional.gs`) los cambios de la revisión integral del 24/11/2026.

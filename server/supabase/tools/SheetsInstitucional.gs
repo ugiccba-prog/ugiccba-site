@@ -173,7 +173,13 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
   if(!secret)throw Error('Falta la credencial privada institucional.');
   function rpc(name,args){var r=UrlFetchApp.fetch(url+'/rest/v1/rpc/'+name,{method:'post',contentType:'application/json',headers:{apikey:key},payload:JSON.stringify(Object.assign({},args,{p_secret:secret})),muteHttpExceptions:true});if(r.getResponseCode()!==200)throw Error('El puente no confirmó '+name);return JSON.parse(r.getContentText());}
   // Process a queued owner reset under the same script lock as normal projections.
-  if(!(opciones&&opciones.soloPlantillas)&&procesarBorradoPruebasUGI(rpc,props))return {resetPending:true,verified:0};
+  var syncInputs=!(opciones&&opciones.soloPlantillas);
+  var reset=syncInputs?rpc('mc_reset_worker',{p_action:'list'}):null;
+  var reserved=new Set(reset&&reset.pending?reset.targets.map(function(t){return t.activity;}):[]);
+  if(syncInputs)procesarBorradoPruebasUGI(rpc,props,reset);
+  if(reset&&reset.pending)rpc('mc_worker_targets',{}).forEach(function(t){
+   if(!reserved.has(t.activity))actualizarStagingPadronUGI(t,rpc,props);
+  });
   var jobs=rpc('mc_worker_jobs',{p_limit:5}),verified=0;
   jobs.forEach(function(job){
    var prop='MC_DESTINO_'+Utilities.base64EncodeWebSafe(job.activity),sheet=job.sheet_id||props.getProperty(prop),tables=tablasSupabaseUGI(job),marker='MUNI360_SUPABASE_MIGRATION_V1';
@@ -229,7 +235,7 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
    var ack=rpc('mc_worker_projection_ack',{p_activity:job.activity,p_version:job.version,p_sheet:sheet});if(ack.verified!==true||ack.version!==job.version)throw Error('Confirmación incompleta.');verified++;
   });
   // La proyección no altera la entrada del padrón.
-  if(!(opciones&&opciones.soloPlantillas))rpc('mc_worker_targets',{}).forEach(function(t){actualizarStagingPadronUGI(t,rpc,props);});
+  if(syncInputs&&!reset.pending)rpc('mc_worker_targets',{}).forEach(function(t){actualizarStagingPadronUGI(t,rpc,props);});
   console.log('MUNI360_SUPABASE_SYNC '+JSON.stringify({verified:verified}));return {verified:verified};
  }finally{lock.releaseLock();}
 }
@@ -556,9 +562,9 @@ function avisoGrupoCargaUGI(categoria,tira,equipos,catalogo){
  
 // The reset worker never clears the database until the private backups and all
 // official input sheets have been verified. Its steps survive timeouts/retries.
-function procesarBorradoPruebasUGI(rpc,props){
+function procesarBorradoPruebasUGI(rpc,props,currentJob){
  function call(action,job,activity,report){return rpc('mc_reset_worker',{p_action:action,p_job:job||null,p_activity:activity||null,p_report:report||null});}
- var job=call('list');
+ var job=currentJob||call('list');
  // No clear is in flight: the fresh locked invocation can acknowledge even if Drive is unavailable.
  if(job.pending&&job.cancelRequested&&!job.clearing){call('cancel_ack',job.id);return true;}
  var folder,owner;
@@ -595,17 +601,67 @@ function procesarBorradoPruebasUGI(rpc,props){
  recover(job.backup);
  var range="'CargaPadron'!A2:G";
  function sheetRead(target){
-  var marker=Sheets.Spreadsheets.Values.get(target.sheet_id,"'ControlMuni360'!A1:A2").values||[];
+  var ranges=Sheets.Spreadsheets.Values.batchGet(target.sheet_id,{ranges:["'ControlMuni360'!A1:A2","'CargaPadron'!A1:G1",range],valueRenderOption:'FORMULA'}).valueRanges;
+  var marker=ranges[0].values||[];
   if(marker[0]?.[0]!=='MUNI360_SUPABASE_MIGRATION_V1'||marker[1]?.[0]!==target.activity)throw Error('Destino de borrado no autorizado.');
-  var head=Sheets.Spreadsheets.Values.get(target.sheet_id,"'CargaPadron'!A1:G1").values||[];
+  var head=ranges[1].values||[];
   if(JSON.stringify(head[0])!==JSON.stringify(CARGA_PADRON_ENCABEZADO_UGI))throw Error('Encabezado de CargaPadron inesperado.');
-  return Sheets.Spreadsheets.Values.get(target.sheet_id,range,{valueRenderOption:'FORMULA'}).values||[];
+  return ranges[2].values||[];
+ }
+ var captureName='Muni360 reset '+job.id;
+ function captureInfo(target){
+  var tabs=Sheets.Spreadsheets.get(target.sheet_id,{fields:'sheets(properties(sheetId,title),protectedRanges(description,range))'}).sheets;
+  var input=tabs.find(function(t){return t.properties.title==='CargaPadron';});
+  var capture=tabs.find(function(t){return t.properties.title===captureName;});
+  if(!input)throw Error('Falta la entrada del padrón.');
+  if(capture&&!(capture.protectedRanges||[]).some(function(p){return p.description===captureName&&p.range.sheetId===capture.properties.sheetId;}))throw Error('La pestaña de resguardo no pertenece a este borrado.');
+  var next=1;
+  while(tabs.some(function(t){return t.properties.sheetId===next;}))next++;
+  return {input:input.properties.sheetId,capture:capture?capture.properties.sheetId:null,next:next};
+ }
+ function batch(target,requests){Sheets.Spreadsheets.batchUpdate({requests:requests},target.sheet_id);}
+ function rotate(target,tabs){
+  var id=tabs.next;
+  batch(target,[
+   {duplicateSheet:{sourceSheetId:tabs.input,newSheetId:id,newSheetName:captureName}},
+   {updateSheetProperties:{properties:{sheetId:id,hidden:true},fields:'hidden'}},
+   {addProtectedRange:{protectedRange:{range:{sheetId:id},description:captureName,warningOnly:false,editors:{users:[owner]}}}},
+   {updateCells:{range:{sheetId:tabs.input,startRowIndex:1,startColumnIndex:0,endColumnIndex:7},fields:'userEnteredValue'}}
+  ]);
+  return id;
+ }
+ function restoreConcurrentRows(target,tabs,count){
+  // Insert space before restoring, so any edits made AFTER rotation are retained too.
+  var dest={sheetId:tabs.input,startRowIndex:1,endRowIndex:count+1,startColumnIndex:0,endColumnIndex:7};
+  var requests=[];
+  if(count){
+   // Grow the grid before shifting A:G, including edits near its bottom edge.
+   requests.push({appendDimension:{sheetId:tabs.input,dimension:'ROWS',length:count}},
+    {insertRange:{range:dest,shiftDimension:'ROWS'}},
+    {copyPaste:{source:Object.assign({},dest,{sheetId:tabs.capture}),destination:dest,pasteType:'PASTE_NORMAL'}});
+  }
+  requests.push({deleteSheet:{sheetId:tabs.capture}});
+  batch(target,requests);
  }
  function empty(rows){return rows.every(function(row){return row.every(function(v){return v===''||v===null;});});}
+ // A returned batch, or its capture after a timeout, identifies exactly what was cleared.
+ function verifyCapture(target,tabs,savedRows){
+  if(tabs.capture===null)return;
+  var captured=Sheets.Spreadsheets.Values.get(target.sheet_id,"'"+captureName+"'!A2:G",{valueRenderOption:'FORMULA'}).values||[];
+  if(JSON.stringify(captured)!==JSON.stringify(savedRows)){
+   restoreConcurrentRows(target,tabs,captured.length);
+   throw Error('Se conservó una edición simultánea en CargaPadron.');
+  }
+  // The verified private backup now covers the capture. Clean up before the receipt
+  // so cancellation or a lost acknowledgement cannot leave a hidden copy behind.
+  batch(target,[{deleteSheet:{sheetId:tabs.capture}}]);
+ }
  if(job.clearing){
   var interrupted=job.targets.find(function(t){return t.activity===job.clearing;});
   if(!interrupted||!job.sheetBackups[job.clearing])throw Error('Vaciado pendiente sin respaldo verificable.');
-  recover(job.sheetBackups[job.clearing]);
+  var interruptedBackup=JSON.parse(recover(job.sheetBackups[job.clearing]));
+  sheetRead(interrupted);
+  verifyCapture(interrupted,captureInfo(interrupted),interruptedBackup.rows);
   // A timeout is ambiguous. Do not retry a destructive call after cancellation.
   // If the prior clear is not verifiably complete, keep the activities locked.
   if(!empty(sheetRead(interrupted)))throw Error('Vaciado no confirmado: no se repetirá una operación incierta.');
@@ -631,7 +687,10 @@ function procesarBorradoPruebasUGI(rpc,props){
   if(!empty(current)){
    var permit=call('begin_clear',job.id,name);
    if(permit.ok!==true)throw Error('No se autorizó el vaciado.');
-   Sheets.Spreadsheets.Values.clear({},target.sheet_id,range);
+   var tabs=captureInfo(target);
+   if(tabs.capture!==null)throw Error('Ya existe una captura del vaciado.');
+   tabs.capture=rotate(target,tabs);
+   verifyCapture(target,tabs,saved.rows);
   }
   if(!empty(sheetRead(target)))throw Error('No se verificó el vaciado de CargaPadron.');
   call('sheet_cleared',job.id,name,{empty:true});job.cleared[name]=true;processed++;
