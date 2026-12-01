@@ -365,6 +365,8 @@ function actualizarStagingPadronUGI(t,rpc,props){
 function procesarBorradoPruebasUGI(rpc,props){
  function call(action,job,activity,report){return rpc('mc_reset_worker',{p_action:action,p_job:job||null,p_activity:activity||null,p_report:report||null});}
  var job=call('list');
+ // No clear is in flight: the fresh locked invocation can acknowledge even if Drive is unavailable.
+ if(job.pending&&job.cancelRequested&&!job.clearing){call('cancel_ack',job.id);return true;}
  var folder,owner;
  try{
  owner=Session.getEffectiveUser().getEmail().toLowerCase();
@@ -375,9 +377,6 @@ function procesarBorradoPruebasUGI(rpc,props){
  call('preflight',null,null,{private:true,protocol:2});
  }catch(e){try{call('preflight',null,null,{private:false,protocol:2});if(job.pending)call('failed',job.id);}catch(ignore){}console.error('MUNI360_RESET: carpeta exclusiva de respaldo no verificada.');return Boolean(job.pending);}
  if(!job.pending)return false;
- // A cancellation is acknowledged only by a fresh run holding the same script lock.
- // Never start another clear after observing the cancellation request.
- if(job.cancelRequested&&!job.clearing){call('cancel_ack',job.id);return true;}
  try{
  function digest(raw){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,raw,Utilities.Charset.UTF_8).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');}
  function readFile(file){if(!privateFile(file))throw Error('Respaldo no privado.');return Utilities.ungzip(file.getBlob()).getDataAsString('UTF-8');}
@@ -409,16 +408,16 @@ function procesarBorradoPruebasUGI(rpc,props){
   return Sheets.Spreadsheets.Values.get(target.sheet_id,range,{valueRenderOption:'FORMULA'}).values||[];
  }
  function empty(rows){return rows.every(function(row){return row.every(function(v){return v===''||v===null;});});}
- if(job.cancelRequested){
+ if(job.clearing){
   var interrupted=job.targets.find(function(t){return t.activity===job.clearing;});
   if(!interrupted||!job.sheetBackups[job.clearing])throw Error('Vaciado pendiente sin respaldo verificable.');
   recover(job.sheetBackups[job.clearing]);
   // A timeout is ambiguous. Do not retry a destructive call after cancellation.
   // If the prior clear is not verifiably complete, keep the activities locked.
-  if(!empty(sheetRead(interrupted)))throw Error('Vaciado no confirmado: la cancelación sigue pendiente.');
+  if(!empty(sheetRead(interrupted)))throw Error('Vaciado no confirmado: no se repetirá una operación incierta.');
   call('sheet_cleared',job.id,job.clearing,{empty:true});
-  call('cancel_ack',job.id);
-  return true;
+  if(job.cancelRequested){call('cancel_ack',job.id);return true;}
+  job.cleared[job.clearing]=true;job.clearing=null;
  }
  var processed=0;
  for(var i=0;i<job.targets.length&&processed<5;i++){
