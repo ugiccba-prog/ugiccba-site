@@ -102,6 +102,10 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
   if(input.path.startsWith('/api/surveys/'))return handleSurveys({actor,owner,path:input.path,body:d,rpc,now:now()});
   if(input.path==='/api/sheets/sync'&&actor.id!==owner)throw new AccessError('PERMISOS','Sólo el propietario administra la sincronización.');
   if(input.path==='/api/sheets/automation'){if(actor.id!==owner)throw new AccessError('PERMISOS','Sólo Dirección configura el puente.');return {ok:true,enabled:true,automatico:true,intervaloMinutos:5,mensaje:'El puente de Sheets se configura desde el proyecto de mantenimiento.'};}
+  if(input.path==='/api/admin/reset-status'){
+   if(actor.id!==owner)throw new AccessError('PERMISOS','Solo la cuenta propietaria puede consultar el borrado.');
+   return {ok:true,...await rpc('mc_reset_status',{p_uid:actor.id})};
+  }
   if(input.path==='/api/admin/reset-pruebas'){
    if(actor.id!==owner)throw new AccessError('PERMISOS','Solo la cuenta propietaria puede borrar los datos de prueba.');
    if(d.deporte!=null&&(typeof d.deporte!=='string'||!areas.includes(d.deporte)))throw new AccessError('VALIDACION','Actividad inválida.',400);
