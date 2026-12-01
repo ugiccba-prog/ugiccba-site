@@ -17,29 +17,63 @@ const seeded=name=>{const s=empty();s.padron=[{id:name+'-1',categoria:'Mini',equ
 await importUnit(areas[0],{name:areas[0],state:seeded('a'),meta:{temporada:1,version:0},versions:{},receipts:[],audit:{},archives:{}});
 await importUnit(areas[1],{name:areas[1],state:seeded('b'),meta:{temporada:1,version:0},versions:{},receipts:[],audit:{},archives:{}});
 await db.exec("update mc_private.activities set enabled=true;update mc_private.settings set mode='ready',import_hash=null,import_expires=null;");
-for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','027_reset_pruebas.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
+for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','027_reset_pruebas.sql','028_reset_pruebas_seguro.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
 await db.query("insert into mc_private.identities values($1,'a-1','activo') on conflict do nothing",[sha(idSecret+':12345678')]);
 await db.query("insert into mc_private.staging(activity,rows,ready,updated_at) values($1,'[{\"apellido\":\"Uno\",\"nombre\":\"ficticio\"}]',true,now()) on conflict(activity) do update set rows=excluded.rows,ready=true",[areas[0]]);
 const call=(uid,body,path)=>createHandler({rpc,verify:async()=>({uid,email:uid+'@example.invalid',nombre:uid})})({token:'SQL_TEST_NOT_GOOGLE',path,body});
 const reset=(uid,body)=>call(uid,body,'/api/admin/reset-pruebas');
 const read=(activity)=>call('owner',{tipo:'LECTURA',deporte:activity},'/api/operations');
 const count=async table=>Number((await db.query('select count(*) as n from mc_private.'+table)).rows[0].n);
-await test('borrado de prueba: solo la cuenta propietaria y con la frase exacta',async()=>{
+const status=()=>call('owner',{},'/api/admin/reset-status');
+for(const [i,activity] of areas.entries())await db.query('insert into mc_private.sheet_targets(activity,sheet_id) values($1,$2)',[activity,'SHEET_TEST_1234567890_'+i]);
+const worker=(action,job=null,activity=null,report=null,key=secret)=>rpc('mc_reset_worker',{p_secret:key,p_action:action,p_job:job,p_activity:activity,p_report:report},'anon');
+const report=(n)=>({fileId:'fake-file-'+n,sha256:String(n).repeat(64).slice(0,64)});
+async function prepareReset(activity){
+ const r=await reset('owner',{confirmacion:'BORRAR TODO',...(activity?{deporte:activity}:{})});assert.equal(r.status,'pending');
+ const j=await worker('list');assert.equal(j.pending,true);assert.equal(j.id,r.jobId);
+ assert.equal((await worker('backup',j.id)).resetJob,j.id);
+ await assert.rejects(()=>worker('finish',j.id),/todas las planillas/);
+ await assert.rejects(()=>worker('sheet_cleared',j.id,j.targets[0].activity,{empty:true}),/respaldo/);
+ await worker('database_saved',j.id,null,report(1));
+ return j;
+}
+async function finish(j){
+ for(const [i,t] of j.targets.entries()){
+  await worker('sheet_saved',j.id,t.activity,report(i+2));await worker('sheet_cleared',j.id,t.activity,{empty:true});
+ }
+ const r=await worker('finish',j.id);assert.equal((await status()).status,'complete');return r;
+}
+await test('borrado de prueba: solo cuenta propietaria, frase exacta y control de etapa',async()=>{
  assert.equal(await count('personas'),4);assert.equal(await count('inscripciones'),4);
  await assert.rejects(()=>reset('coord',{confirmacion:'BORRAR TODO'}),/propietaria/);
  await assert.rejects(()=>reset('owner',{confirmacion:'borrar'}),/BORRAR TODO/);
  await assert.rejects(()=>reset('owner',{confirmacion:'BORRAR TODO',deporte:'No existe'}),/Actividad inválida/);
+ await db.query('update mc_private.reset_control set enabled=false');await assert.rejects(()=>reset('owner',{confirmacion:'BORRAR TODO'}),/deshabilitado/);
+ await db.query('update mc_private.reset_control set enabled=true');
+ await assert.rejects(()=>worker('list',null,null,null,'worker-test'));
  assert.equal((await read(areas[0])).padron.length,2);
+ const grants=(await db.query("select has_function_privilege('service_role','mc_private.reset_pruebas_execute(text,text,text)','execute') as direct,has_function_privilege('anon','public.mc_reset_pruebas(text,text,text)','execute') as browser")).rows[0];assert.equal(grants.direct,false);assert.equal(grants.browser,false);
 });
-await test('borrado de una actividad: la otra queda intacta',async()=>{
- const r=await reset('owner',{confirmacion:'BORRAR TODO',deporte:areas[1]});assert.equal(r.alcance,areas[1]);
+await test('borrado de una actividad: la otra queda intacta y no borra identidades ajenas',async()=>{
+ await db.query("insert into mc_private.identities values('residual','otro-id','activo')");
+ const j=await prepareReset(areas[1]);
+ assert.equal(await count('personas'),4);
+ await assert.rejects(()=>reset('owner',{confirmacion:'BORRAR TODO'}),/en curso/);
+ await assert.rejects(()=>rpc('mc_commit',{p:{activity:areas[1],operation:{tipo:'ASISTENCIA'}}}),/borrado/);
+ const epoch=(await db.query('select epoch from mc_private.activities where name=$1',[areas[1]])).rows[0].epoch;
+ const r=await finish(j);assert.equal(r.alcance,areas[1]);
+ assert.equal((await db.query('select epoch from mc_private.activities where name=$1',[areas[1]])).rows[0].epoch,epoch+1);
  const b=await read(areas[1]),a=await read(areas[0]);
  assert.equal(b.padron.length,0);assert.equal(b.asistencia.length,0);assert.equal(b.evaluaciones.length,0);assert.deepEqual(b.gestos,['Tiro']);
  assert.equal(a.padron.length,2);assert.equal(a.asistencia.length,1);
- assert.equal(await count('personas'),2);assert.equal(await count('inscripciones'),2);assert.equal(await count('identities'),1);
+ assert.equal(await count('personas'),2);assert.equal(await count('inscripciones'),2);assert.equal(await count('identities'),2);
 });
-await test('borrado total: no queda ninguna persona, identidad ni lectura de la planilla; usuarios y configuración se conservan',async()=>{
- const r=await reset('owner',{confirmacion:'BORRAR TODO'});assert.equal(r.alcance,'Todas las actividades');
+await test('borrado total: espera todos los respaldos, limpia ids y mantiene usuarios/configuración',async()=>{
+ const j=await prepareReset();assert.equal(await count('personas'),2);
+ await worker('sheet_saved',j.id,j.targets[0].activity,report(2));
+ await worker('sheet_cleared',j.id,j.targets[0].activity,{empty:true});
+ await assert.rejects(()=>worker('finish',j.id),/todas las planillas/);assert.equal(await count('personas'),2);
+ const r=await finish(j);assert.equal(r.alcance,'Todas las actividades');
  for(const activity of areas){const s=await read(activity);assert.equal(s.padron.length,0);assert.equal(s.asistencia.length,0);assert.equal(s.evaluaciones.length,0);assert.deepEqual(s.gestos,['Tiro']);}
  for(const table of ['personas','inscripciones','movimientos_padron','identities','fichas','audit','receipts','archives'])assert.equal(await count(table),0,table);
  const staging=(await db.query("select count(*) filter(where jsonb_array_length(rows)>0 or ready) as n from mc_private.staging")).rows[0].n;assert.equal(Number(staging),0);
