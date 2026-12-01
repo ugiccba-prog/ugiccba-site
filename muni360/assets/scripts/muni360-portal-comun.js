@@ -863,7 +863,12 @@ async function guardarAsistenciaActual() {
   if (ok) {
     ultimaAsistenciaEnviada=fingerprint;
     draftContext=null;$('draft-status').textContent='';
-    datosDeporte.asistencia=datosDeporte.asistencia.filter(r=>!(r.fecha===fecha && r.categoria===cat && r.equipo===eq));
+    const idsGuardados=new Set(lista.map(j=>personaPorClave(j,cat,eq)?.id).filter(Boolean));
+    const demo=almacen.getItem('muni360_modo_demo')==='1';
+    datosDeporte.asistencia=datosDeporte.asistencia.filter(r=>{
+      if(r.fecha!==fecha||r.categoria!==cat||r.equipo!==eq)return true;
+      return r.jugadorId?!idsGuardados.has(r.jugadorId):!(demo&&lista.includes(r.jugador));
+    });
     Object.entries(registro).forEach(([key,estado])=>{const p=personaPorClave(key,cat,eq);datosDeporte.asistencia.push({fecha,categoria:cat,equipo:eq,jugador:p?.jugador||key,...(p?.id?{jugadorId:p.id}:{}),estado,clima:payload.clima,puntosCiudad:payload.puntosCiudad});});
     almacen.setItem('muni360_cache_'+areaActiva,JSON.stringify(datosDeporte)); renderVistaActiva();
   }

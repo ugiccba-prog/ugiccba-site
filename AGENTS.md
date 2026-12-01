@@ -39,7 +39,7 @@ Ingreso con Google vía Firebase Authentication (proyecto `muni360-ugi-ensayo`).
 npm ci                                  # dependencias del sitio (stylelint, jshint, playwright)
 npm ci --prefix pilots/supabase         # PGlite y Playwright para las pruebas del servidor
 
-npm run test:muni360                    # 208 pruebas de las fuentes de Muni360
+npm run test:muni360                    # 224 pruebas de las fuentes de Muni360
 npm run test:mental                     # Gimnasio Mental
 npm run lint:js && npm run lint:css     # deben terminar sin errores
 npm run build:muni360-public            # regenera muni360/ (hacerlo después de tocar fuentes)

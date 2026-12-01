@@ -236,6 +236,19 @@ function previewPadron(state,rows,actor,decisiones={},registry={}){
 }
 function text(v,max=160){if(typeof v!=='string'||!v.trim()||v.length>max||['__proto__','constructor','prototype'].includes(v.trim().toLowerCase()))invalid('Texto obligatorio o demasiado extenso.');return v.trim();}
 function member(state,d){const matches=state.padron.filter(p=>activo(p)&&same(p.categoria,d.categoria)&&same(p.equipo,d.equipo)&&(d.subjectId?p.id===d.subjectId:same(p.jugador,d.jugador)));if(matches.length!==1)invalid('Deportista inexistente o duplicado en el grupo.');return matches[0];}
+// Older attendance rows may lack an ID. Resolve them only when the entire group,
+// including inactive members, identifies exactly one person.
+function rosterNames(padron){
+  const names=new Map();
+  for(const p of padron){
+    const key=attendanceName(p);
+    names.set(key,names.has(key)?null:p.id);
+  }
+  return names;
+}
+function attendanceName(row){
+  return JSON.stringify([row.categoria,row.equipo||'General',row.jugador].map(v=>String(v||'').trim().toLocaleLowerCase('es')));
+}
 function validateDate(date){if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)invalid('Fecha inválida.');}
 function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(),registry={}}={}){
   // An entire Excel workbook is validated and applied to one immutable copy.
@@ -304,7 +317,8 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
       if(d.puntosCiudad&&!/^\+?\d{1,3}$/.test(String(d.puntosCiudad)))invalid('Puntos inválidos.');
       return {fecha:d.fecha,categoria:d.categoria,equipo:d.equipo,jugador:person.jugador,jugadorId:person.id,estado,clima:d.clima||'N',puntosCiudad:d.puntosCiudad||'',...(d.nombreRegistro?{nombreRegistro:d.nombreRegistro}:{})};
     });
-    s.asistencia=s.asistencia.filter(r=>!(inGroup(r)&&r.fecha===d.fecha)).concat(rows);
+    const names=rosterNames(s.padron);
+    s.asistencia=s.asistencia.filter(r=>r.fecha!==d.fecha||!inGroup(r)||!marked.has(r.jugadorId||names.get(attendanceName(r)))).concat(rows);
   }else if(d.tipo==='EVALUACION'){
     if (equipoRestringido(actor,d.deporte) && !evaluacionesHabilitadas(actor,d.deporte))
       throw new AccessError('PERMISOS','Tu cuenta no puede editar esta evaluación.');
@@ -384,6 +398,11 @@ function visible(state,actor,activity){
   const s=copy(state);
   if(equipoRestringido(actor,activity))scopeSports(s,actor,activity);
   if(!puedeVerObservacion(actor))s.evaluaciones.forEach(row=>delete row.observacion);
+  const names=rosterNames(s.padron);
+  for(const r of s.asistencia){
+    const id=!r.jugadorId&&names.get(attendanceName(r));
+    if(id)r.jugadorId=id;
+  }
   s.padron=s.padron.filter(activo);
   const ids=new Set(s.padron.map(p=>p.id));
   if(!actor.capabilities.verDni)s.padron.forEach(p=>p.dni='');

@@ -66,3 +66,16 @@ test('reorganized Sheets put Resumen and Cuestionarios first, summarize surveys 
  assert.ok(sheetList.some(s=>s.properties.title==='Cuestionarios'));
  assert.equal(e.saved.Cuestionarios.length,4);
 });
+
+test('un borrado pendiente permite leer y proyectar las actividades independientes',()=>{
+ const e=institutional(), refreshed=[];
+ e.c.actualizarStagingPadronUGI=t=>refreshed.push(t.activity);
+ const old=e.c.UrlFetchApp.fetch;
+ e.c.UrlFetchApp.fetch=(url,opt)=>{
+  const result=url.endsWith('mc_worker_targets')?[{activity:'Reservada'},{activity:e.job.activity}]:
+   url.endsWith('mc_reset_worker')?{pending:true,id:'job',targets:[{activity:'Reservada'}]}:null;
+  return result?{getResponseCode:()=>200,getContentText:()=>JSON.stringify(result)}:old(url,opt);
+ };
+ assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);
+ assert.deepEqual(refreshed,[e.job.activity]);
+});

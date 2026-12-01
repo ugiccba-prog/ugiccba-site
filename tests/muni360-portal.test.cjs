@@ -64,3 +64,13 @@ test('guardado conserva clima y puntos; un segundo envío idéntico no duplica l
   f.timers.at(-1)();assert.equal(f.elements.get('draft-status').textContent,'');
   f.elements.get('draft-status').textContent='Asistencia pendiente de confirmación';f.timers.at(-1)();assert.equal(f.elements.get('draft-status').textContent,'Asistencia pendiente de confirmación');
  });
+
+test('la caché de la lista conserva los presentes históricos de personas fuera del plantel',async()=>{
+ const f=form();
+ f.run(`datosDeporte.padron=[{categoria:'Sub 16',equipo:'A',id:'p1',jugador:'Ana'}];
+ datosDeporte.asistencia=[{categoria:'Sub 16',equipo:'A',fecha:'2026-11-17',jugador:'Ana',jugadorId:'baja',estado:'P | Sem:N'}];
+ plantelActualNombres=()=>['Ana'];asistTempDep={Ana:'T'};semTempDep={Ana:'V'};renderVistaActiva=()=>{};cfgActual=()=>({});`);
+ await f.run('guardarAsistenciaActual()');
+ assert.equal(f.run("datosDeporte.asistencia.find(r=>r.jugadorId==='baja').estado"),'P | Sem:N');
+ assert.equal(f.run("datosDeporte.asistencia.find(r=>r.jugadorId==='p1').estado"),'T | Sem:V');
+});

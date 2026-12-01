@@ -153,7 +153,7 @@ async function until(check){const end=Date.now()+12000;while(Date.now()<end){if(
   await page.getByLabel('Colonia',{exact:true}).check();
   await page.getByRole('button',{name:'Habilitar acceso y enviar correo'}).click();
   await page.getByText('Correo en cola',{exact:true}).waitFor({state:'visible'});
-  assert.equal(await page.getByRole('dialog').isVisible(),false);
+  await page.getByRole('dialog').waitFor({state:'hidden'});
   assert.deepEqual((await fixture.call('invitado',{},'/api/me')).profile.areas,['Colonia']);
   await fixture.call('viejo',{},'/api/me');
   await page.locator('#search').fill('viejo@example.invalid');
