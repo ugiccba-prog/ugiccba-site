@@ -2,7 +2,7 @@
   "format": "MUNI360_PUBLIC_BUNDLE_V1",
   "base": "/muni360/",
   "files": {
-    "assets/scripts/muni360-admin.js": "2d5710cc0e6c925942feb3fd39d53cca640af43e48a8987b36b54e77b011cc47",
+    "assets/scripts/muni360-admin.js": "2eb3e14ed9761153c0d1c1c67ecefe06f0255eb7c3953b357e6f3427d9285e59",
     "assets/scripts/muni360-audit.js": "7d6f32cf440e27b09a77fed0d33139979a3f6a1fa60e57e4cbcd503689817bd6",
     "assets/scripts/muni360-config.js": "bd4e9f7a6bae733e3c4158bd7502b910a4e582af9077ab673f2c96ef6b3eee68",
     "assets/scripts/muni360-dashboard.js": "101b5feae1606e7d6c768662a8a0897aab8f7e84ca186ebf20ba51ea7bcb4a8e",
@@ -29,7 +29,7 @@
     "deportes/index.html": "837a81186213ac471ee464514c3560297af1e48211eaa1e2ff03ace5cf800337",
     "colonia/index.html": "deadf897c263b151aaccaf939a76b0c7b1fa916b6b36ae0ef6169e9e62dd6779",
     "coyfd/index.html": "26035444c0a824d0306ec1b713c6652f3a4c466c1e7e47ad1d02f4b52d3f8852",
-    "admin/index.html": "e9bd0addebe21dfa1f119ef74b3599f3da1dab639c3b0b646d6fc6a1d99006b3",
+    "admin/index.html": "d87d9a62e5305714cc8ad1d1daf3c9173d7a0c4c56724ac400b6a6fde7b504c0",
     "encuesta/index.html": "954bd94b805f317a45b50c660ab91623f628e257a4314c14ada5c8aea161abb5",
     "competencia/index.html": "b0b46b140df879e41e8e404333684735d64e37d8a3ad21b7c002a8a4995e52f6",
     "competencia/competencia-config.mjs": "eb33f8490d25271771062b7709c3612e2be2498658fcc9e2bde56476030da206",

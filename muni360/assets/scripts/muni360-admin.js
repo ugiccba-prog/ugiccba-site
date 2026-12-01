@@ -160,7 +160,8 @@
   function mostrarEstadoReset(r){
     const out=$('reset-result');out.classList.remove('hidden');
     $('reset-go').disabled=!r.enabled||!r.backupReady||r.status==='pending';
-    $('reset-cancel').classList.toggle('hidden',r.status!=='pending');
+    $('reset-cancel').classList.toggle('hidden',r.status!=='pending'||r.cancelRequested);
+    if(r.status==='pending'&&r.cancelRequested){out.textContent='Cancelación solicitada. Las actividades siguen bloqueadas hasta que Apps Script confirme que terminó cualquier vaciado en curso. '+(r.clearing?'Vaciado sin confirmar: '+r.clearing+'. ':'')+(r.errorAt?'Revisar el vaciado y el respaldo; no editar las planillas. ':'')+'Consultá el estado nuevamente.';return;}
     if(!r.enabled){out.textContent='Borrado de pruebas deshabilitado.';return;}
     if(r.status==='pending'){out.textContent='Borrado en curso · respaldo de base '+(r.backup?'verificado':'pendiente')+' · '+r.cleared+'/'+r.total+' planillas de entrada verificadas. '+(r.errorAt?'Se detectó un error; revisar respaldo o planillas. ':'')+'No edites las planillas hasta finalizar.';return;}
     if(r.status==='cancelled'){out.textContent='Borrado cancelado: '+r.alcance+'. No se borró nada de la base. '+(r.cleared?r.cleared+'/'+r.total+' planillas de entrada ya estaban vaciadas; su respaldo quedó en la carpeta privada de Drive.':'Las planillas de entrada no se tocaron.')+' Las actividades ya se pueden editar.';return;}
@@ -176,7 +177,7 @@
   $('reset-cancel').onclick=async()=>{
     const out=$('reset-result');out.classList.remove('hidden');
     if(demo){out.textContent='Demostración: no se cancela nada.';return;}
-    if(!confirm('Se cancela el borrado pendiente. No se borra nada de la base y se vuelven a habilitar las actividades. Las planillas que el puente ya vació quedan vacías (el respaldo está en tu carpeta privada de Drive). ¿Confirmás?'))return;
+    if(!confirm('Se solicita cancelar el borrado pendiente. Si la base aún no fue borrada, quedará intacta. Las actividades solo se habilitan cuando Apps Script confirme que terminó cualquier vaciado en curso. Las planillas que el puente ya vació quedan vacías (el respaldo está en tu carpeta privada de Drive). ¿Confirmás?'))return;
     $('reset-cancel').disabled=true;out.textContent='Cancelando borrado…';
     try{mostrarEstadoReset(await MuniGoogle.call('/api/admin/reset-cancelar'));}
     catch(err){out.textContent=err.message;await consultarReset();}
