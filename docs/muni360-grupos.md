@@ -188,7 +188,7 @@ Capturas en [`docs/muni360-grupos/`](muni360-grupos/): `deporte-01` a `deporte-0
   - Colonia conserva sus 16 grupos.
   - La primera pasada del puente publicado después de la migración (15:26 UTC) sincronizó Colonia (286 filas, 16 grupos) y Hockey sobre Patines Caballeros sin Equipos.
 
-**Pendiente para la PC con acceso (2 comandos):**
+**Pendiente para la PC con acceso al 01/12/2026, 12:30 ART** (estado actual en «Puente publicado», más abajo):
 1. Edge Function v32 (sólo cambia un mensaje de `domain.mjs`): `npx supabase functions deploy muni360 --project-ref kaalffshnrkxviqaymhv --no-verify-jwt`, desde `main`. Después descargarla y comparar con el repositorio. No se hizo con el conector MCP: obliga a transcribir 116 KB, y `core.mjs`, `dashboard.mjs`, `index.ts` y `policy.mjs` mezclan CRLF y LF, así que la copia no saldría idéntica byte a byte.
 2. Puente: `clasp push` de `SheetsInstitucional.gs` (la versión de `main` lee `mc_worker_grupos_config`). Hasta entonces, el puente publicado sigue preparando Equipos sólo en Colonia. Con el puente nuevo, habilitar un deporte es sólo el `update`.
 
@@ -205,6 +205,17 @@ Pruebas:
 - `maintenance.test.mjs`: la habilitación pasa por el respaldo y la restauración.
 
 Total: `test:server` 156/156 y los dos recorridos en navegador.
+
+### Puente publicado · 01/12/2026, 14:28 ART
+
+- **Puente:** `clasp push` de `SheetsInstitucional.gs` de `main` (`bd10c9a`). Antes se descargó el proyecto: la versión publicada era la de `5fb7758` y la única diferencia con `main` era la lectura de `mc_worker_grupos_config`. Se cambió sólo ese archivo (los otros 10 quedaron iguales). La descarga posterior coincide byte a byte con `main` (SHA-256 `06b2a90fd1446ed0c419fa2cd3d97fe248abbc20370bb87efc1d6e99d0779026`).
+- **Sincronización (14:43 ART):** 25/25 lecturas listas y recientes, proyección sin pendientes. Colonia: `ready=true`, 286 filas, 16 equipos, única actividad habilitada.
+- **Observación:** a las 14:35 Básquet Damas (sin filas) figuraba `ready=false` y sin refrescar desde antes de publicar el puente, estado compatible con un error de lectura en una pasada. A las 14:43 estaba otra vez lista. No se pudo leer el registro de Apps Script, así que la causa no está confirmada.
+- **Registros de la función:** sin errores después de la publicación, pero tampoco hubo llamadas desde las 12:38 ART. Los últimos errores (3, con HTTP 401) son de las 07:50 ART. El puente consulta la base directamente, no la función.
+- **Pendiente:** la Edge Function sigue en **v31**. El despliegue no se hizo porque el CLI de Supabase no tenía sesión en la PC. Falta `npx supabase login`, desplegar, descargar y comparar los 11 archivos.
+- **Pruebas sobre `main` en Windows:** `test:server` 155/156; la restante («la revisión previa generada está al día») falla porque arma la ruta con `URL.pathname`, y `build-grupos-revision.cjs --check` corrido directo pasa. `grupos-browser.cjs` y `deporte-browser.cjs` pasan. `browser-flow.cjs` falla en la línea 156 (comprueba que el diálogo de alta esté cerrado antes de que termine de cerrarse).
+
+No se habilitó ningún deporte.
 
 Para sumar un deporte, una vez aplicada 032 y publicado el puente nuevo:
 
