@@ -12,6 +12,7 @@ function setup(n=25){
  vm.createContext(c);vm.runInContext(source,c);
  function rpc(name,p){assert.equal(name,'mc_reset_worker');calls.push(p.p_action);const a=p.p_action,t=p.p_activity;
   if(a==='list')return structuredClone(job);
+  if(a==='preflight'){assert.equal(typeof p.p_report.private,'boolean');return {ok:true};}
   if(a==='backup')return {format:'MUNI360_SUPABASE_BACKUP_V1',resetJob:job.id,units:[{},{}]};
   if(a==='database_saved'){job.backup=p.p_report;return {ok:true};}
   if(a==='sheet_saved'){job.sheetBackups[t]=p.p_report;if(changed){const id=job.targets.find(x=>x.activity===t).sheet_id;rows.get(id)[0][0]='Editado';}return {ok:true};}
