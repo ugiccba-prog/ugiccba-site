@@ -372,9 +372,12 @@ function procesarBorradoPruebasUGI(rpc,props){
  function privateFile(f){return f.getSharingAccess()===DriveApp.Access.PRIVATE&&f.getOwner().getEmail().toLowerCase()===owner&&f.getEditors().concat(f.getViewers()).every(function(u){return u.getEmail().toLowerCase()===owner;});}
  if(!privateFile(folder))throw Error('El respaldo del borrado debe quedar en una carpeta privada del propietario.');
  if(!folderId)props.setProperty('UGI_SUPABASE_RESET_BACKUP_FOLDER',folder.getId());
- call('preflight',null,null,{private:true});
- }catch(e){try{call('preflight',null,null,{private:false});if(job.pending)call('failed',job.id);}catch(ignore){}console.error('MUNI360_RESET: carpeta exclusiva de respaldo no verificada.');return Boolean(job.pending);}
+ call('preflight',null,null,{private:true,protocol:2});
+ }catch(e){try{call('preflight',null,null,{private:false,protocol:2});if(job.pending)call('failed',job.id);}catch(ignore){}console.error('MUNI360_RESET: carpeta exclusiva de respaldo no verificada.');return Boolean(job.pending);}
  if(!job.pending)return false;
+ // A cancellation is acknowledged only by a fresh run holding the same script lock.
+ // Never start another clear after observing the cancellation request.
+ if(job.cancelRequested&&!job.clearing){call('cancel_ack',job.id);return true;}
  try{
  function digest(raw){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,raw,Utilities.Charset.UTF_8).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');}
  function readFile(file){if(!privateFile(file))throw Error('Respaldo no privado.');return Utilities.ungzip(file.getBlob()).getDataAsString('UTF-8');}
@@ -406,6 +409,17 @@ function procesarBorradoPruebasUGI(rpc,props){
   return Sheets.Spreadsheets.Values.get(target.sheet_id,range,{valueRenderOption:'FORMULA'}).values||[];
  }
  function empty(rows){return rows.every(function(row){return row.every(function(v){return v===''||v===null;});});}
+ if(job.cancelRequested){
+  var interrupted=job.targets.find(function(t){return t.activity===job.clearing;});
+  if(!interrupted||!job.sheetBackups[job.clearing])throw Error('Vaciado pendiente sin respaldo verificable.');
+  recover(job.sheetBackups[job.clearing]);
+  // A timeout is ambiguous. Do not retry a destructive call after cancellation.
+  // If the prior clear is not verifiably complete, keep the activities locked.
+  if(!empty(sheetRead(interrupted)))throw Error('Vaciado no confirmado: la cancelación sigue pendiente.');
+  call('sheet_cleared',job.id,job.clearing,{empty:true});
+  call('cancel_ack',job.id);
+  return true;
+ }
  var processed=0;
  for(var i=0;i<job.targets.length&&processed<5;i++){
   var target=job.targets[i],name=target.activity;
@@ -421,7 +435,11 @@ function procesarBorradoPruebasUGI(rpc,props){
   // Do not wipe rows changed since backup; owner can inspect and resolve the mismatch.
   var current=sheetRead(target);
   if(!empty(current)&&JSON.stringify(current)!==JSON.stringify(saved.rows))throw Error('CargaPadron cambió durante el borrado. No se borraron filas adicionales.');
-  if(!empty(current))Sheets.Spreadsheets.Values.clear({},target.sheet_id,range);
+  if(!empty(current)){
+   var permit=call('begin_clear',job.id,name);
+   if(permit.ok!==true)throw Error('No se autorizó el vaciado.');
+   Sheets.Spreadsheets.Values.clear({},target.sheet_id,range);
+  }
   if(!empty(sheetRead(target)))throw Error('No se verificó el vaciado de CargaPadron.');
   call('sheet_cleared',job.id,name,{empty:true});job.cleared[name]=true;processed++;
  }
