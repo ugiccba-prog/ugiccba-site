@@ -381,16 +381,13 @@ El archivo `server/supabase/tools/SheetsInstitucional.gs` organiza en `estilosYO
 - El fallo de GitHub Actions [46535338391](https://github.com/ugiccba-prog/ugiccba-site/actions/runs/46535338391) fue de la prueba de navegador, no de la migración SQL: el fixture no cargaba las migraciones 021–026 ni certificaba el staging; además esperaba bajas con filas inválidas. Los tests de servidor del workflow sí habían pasado. Corregido en `0e8d17da0d5c181176de5c552d52a3947a3c17db` (sólo prueba): Chrome local aislado pasó en los tres portales, 99 llamadas de ensayo; prueba explícita de bloqueo de bajas ante errores y baja autorizada posterior. Nuevo workflow [46536856941](https://github.com/ugiccba-prog/ugiccba-site/actions/runs/46536856941) iniciado. No se modificó producción para ejecutar las pruebas.
 - No se pudo consultar directamente el buzón institucional ni Cloud Logging de Apps Script (clasp no tiene GCP project ID configurado); no atribuir todos los correos al mismo incidente sin verlos. El respaldo registrado era anterior al despliegue; comprobar el siguiente respaldo institucional.
 
-## Pendiente · Migración 031, Edge Function v31, Apps Script y portal (equipos/grupos)
+## Migración 031 y piloto de Colonia · publicado el 01/12/2026
 
-Sin aplicar. Orden:
-1. Revisión previa de sólo lectura (`tools/grupos-031-revision.sql`).
-2. Aplicar `031_grupos.sql`.
-3. Desplegar la Edge Function v31.
-4. Actualizar `SheetsInstitucional.gs` (crea la pestaña Equipos y los desplegables).
-5. Integrar el portal.
+El [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25) se integró a `main` en `f28be7e`. La revisión previa encontró 18 grupos, cero conflictos, cero posibles duplicados y cero borrados pendientes. Se aplicó `muni360_grupos_031`. Los 11 archivos de la función `muni360` v31 coincidieron con la rama al descargarlos. La función temporal volvió a responder 410 desde su código. Se actualizó el puente institucional por clasp y se verificó por hash tras descargarlo. El HTML público de Colonia coincidió por SHA-256 con el repositorio.
 
-Detalle en [muni360-grupos.md](muni360-grupos.md#despliegue-pendiente-requiere-aprobación).
+El 01/12/2026, a las 10:56 de Buenos Aires, la planilla oficial de Colonia tenía 500 filas con los dos desplegables activos. Supabase recibió los 16 grupos con sus identificadores y nombres correspondientes, y leyó 286 filas de padrón. Las otras actividades tenían cero listas de Equipos recibidas. Las 25 lecturas de padrón estaban vigentes y la cola de proyección estaba vacía. La validación en producción cubrió la sincronización y las listas. Los cambios de grupo y la recuperación de asistencia se probaron con datos ficticios.
+
+[Seguimiento del piloto](muni360-grupos.md).
 
 ## Actualización 01/12/2026 · Cancelar borrado de prueba
 

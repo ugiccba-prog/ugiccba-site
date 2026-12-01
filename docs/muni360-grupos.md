@@ -2,7 +2,9 @@
 
 Objetivo: que cada Coordinación organice los equipos/grupos y tiras de sus actividades desde el Google Sheets oficial, y que los cambios se revisen y apliquen en Muni360. Dirección UGI administra todas las actividades. Los profes siguen tomando asistencia y evaluando sólo en sus grupos activos asignados.
 
-Estado: **PR #25 en borrador.** No se integró a `main`, no se aplicó la migración 031 y no se desplegó la Edge Function. Todo lo de abajo se probó con datos ficticios, en este entorno, sin Google ni Supabase reales (salvo la planilla de vista previa, que es un archivo nuevo con datos ficticios).
+Estado al 01/12/2026. Piloto activo en la planilla oficial de Colonia.
+
+El 01/12/2026, a las 10:56 de Buenos Aires, la planilla oficial de Colonia tenía 500 filas con los dos desplegables activos. Supabase recibió los 16 grupos con sus identificadores y nombres correspondientes, y leyó 286 filas de padrón. Las otras actividades tenían cero listas de Equipos recibidas. Las 25 lecturas de padrón estaban vigentes y la cola de proyección estaba vacía. La validación en producción cubrió la sincronización y las listas. Los cambios de grupo y la recuperación de asistencia se probaron con datos ficticios.
 
 ## Decisiones vigentes
 
@@ -153,14 +155,18 @@ En la planilla real, con configuración regional es_AR, las fórmulas con `,` da
 
 | # | Etapa | Estado |
 |---|---|---|
-| 1 | Identidad permanente, estructura, permisos e historial | Hecha (PR #25, borrador) |
-| 2 | Pestaña Equipos y desplegables dependientes | Hecha (PR #25, borrador); vista previa en planilla ficticia |
-| 3 | Integración con la revisión y aplicación del padrón | Hecha (PR #25, borrador) |
-| 4 | Pruebas completas con Colonia | Simulado con datos ficticios; falta la prueba real con la planilla oficial |
+| 1 | Identidad permanente, estructura, permisos e historial | Publicada |
+| 2 | Pestaña Equipos y desplegables dependientes | Publicada; vista previa en planilla ficticia |
+| 3 | Integración con la revisión y aplicación del padrón | Publicada |
+| 4 | Pruebas completas con Colonia | Sincronización y desplegables verificados en la planilla oficial. Renombre y asistencia validados con datos ficticios |
 | 5 | Deporte con varias categorías y tiras | Pruebas de servidor con Sub-13 A/B, Sub-15 A/B y Sub-17; falta la prueba real |
 | 6 | Las 25 actividades | Pendiente |
 
-## Despliegue (pendiente, requiere aprobación)
+## Despliegue del 01/12/2026
+
+El [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25) se integró a `main` en `f28be7e`. La revisión previa encontró 18 grupos, cero conflictos, cero posibles duplicados y cero borrados pendientes. Se aplicó `muni360_grupos_031`. Los 11 archivos de la función `muni360` v31 coincidieron con la rama al descargarlos. La función temporal volvió a responder 410 desde su código. Se actualizó el puente institucional por clasp y se verificó por hash tras descargarlo. El HTML público de Colonia coincidió por SHA-256 con el repositorio.
+
+### Procedimiento de referencia
 
 1. Correr `server/supabase/tools/grupos-031-revision.sql` en el editor SQL de Supabase (sólo lectura) y revisar `bloquea`, `conflictos`, `personasRepetidas` y `uniones`.
 2. Confirmar que no haya un borrado de prueba pendiente.

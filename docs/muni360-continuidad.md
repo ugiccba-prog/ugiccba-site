@@ -2,9 +2,11 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
-## Piloto de Equipos en Colonia · 01/12/2026 · PR #25 en borrador
+## Piloto de Equipos en Colonia · 01/12/2026 · publicado
 
-El puente prepara Equipos y los desplegables únicamente en Colonia. La prueba compara Colonia con Básquet y verifica que Básquet sigue enviando su padrón. El ensayo de DNI repetidos en Google Sheets es_AR confirmó y corrigió un error de separador regional. Resultado local: 13 pruebas de Equipos y CargaPadron aprobadas. La migración, el despliegue y el piloto con la planilla oficial esperan autorización de Dirección UGI. [Resultados y procedimiento](muni360-grupos.md).
+El puente prepara Equipos y los desplegables únicamente en Colonia. La prueba compara Colonia con Básquet y verifica que Básquet sigue enviando su padrón. El ensayo de DNI repetidos en Google Sheets es_AR confirmó y corrigió un error de separador regional. Resultado local: 13 pruebas de Equipos y CargaPadron aprobadas. El [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25) se integró a `main` en `f28be7e`. La revisión previa encontró 18 grupos, cero conflictos, cero posibles duplicados y cero borrados pendientes. Se aplicó `muni360_grupos_031`. Los 11 archivos de la función `muni360` v31 coincidieron con la rama al descargarlos. La función temporal volvió a responder 410 desde su código. Se actualizó el puente institucional por clasp y se verificó por hash tras descargarlo. El HTML público de Colonia coincidió por SHA-256 con el repositorio.
+
+El 01/12/2026, a las 10:56 de Buenos Aires, la planilla oficial de Colonia tenía 500 filas con los dos desplegables activos. Supabase recibió los 16 grupos con sus identificadores y nombres correspondientes, y leyó 286 filas de padrón. Las otras actividades tenían cero listas de Equipos recibidas. Las 25 lecturas de padrón estaban vigentes y la cola de proyección estaba vacía. La validación en producción cubrió la sincronización y las listas. Los cambios de grupo y la recuperación de asistencia se probaron con datos ficticios. [Resultados y procedimiento](muni360-grupos.md).
 
 ## Equipos/grupos: identidad permanente, pestaña Equipos y revisión conjunta (01/12/2026, PR #25 en borrador)
 
