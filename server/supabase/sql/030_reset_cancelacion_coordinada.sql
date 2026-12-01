@@ -53,7 +53,7 @@ begin
   raise exception using errcode='PT409',message='Cancelación solicitada. No se autorizan más vaciados.';
  end if;
  if p_action='begin_clear' then
-  if j.db_backup is null or not(j.sheet_backups?p_activity) or j.cleared?p_activity or (j.clearing_activity is not null and j.clearing_activity is distinct from p_activity) then
+  if p_activity is null or j.db_backup is null or not(j.sheet_backups?p_activity) or j.cleared?p_activity or j.clearing_activity is not null then
    raise exception using errcode='PT409',message='No se autorizó el vaciado de esta planilla.';
   end if;
   update mc_private.reset_jobs set clearing_activity=p_activity where id=j.id;
