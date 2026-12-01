@@ -151,6 +151,12 @@ En la planilla real, con configuración regional es_AR, las fórmulas con `,` da
 - `build-grupos-revision.cjs --check`: aprobado.
 - No se corrió `check:muni360-visual`. Cambió el contenido de la ventana de revisión del padrón, y esa ventana no está en las capturas de referencia.
 
+## Ensayo deportivo en Google Sheets · 01/12/2026
+
+En la [planilla independiente de ensayo](https://docs.google.com/spreadsheets/d/1Do6kKAPz2BLBo_z_Z7tiZnnlvl_Wmb0zDpHamlmUvbs/edit) se probaron tres categorías ficticias con los desplegables de la vista previa. Mini ofreció A y B. Infantil ofreció Azul y excluyó Roja, archivada. Juvenil ofreció General cuando la tira estaba vacía. Al cambiar la primera fila de Mini a Infantil, la lista de tiras de esa misma fila pasó de A/B a Azul. Se comprobó el resultado leyendo las celdas calculadas de Google Sheets.
+
+En el código publicado pasaron las 13 pruebas de Equipos y CargaPadron y las 14 del servidor específicas de grupos. La consulta agregada de las planillas oficiales encontró cero filas de CargaPadron en las actividades deportivas. Hockey sobre Patines Caballeros tenía un grupo activo registrado. Para comprobar un deporte en producción con múltiples categorías y tiras hace falta una estructura vigente confirmada por su Coordinación. Colonia continúa como única actividad habilitada.
+
 ## Etapas
 
 | # | Etapa | Estado |
@@ -159,7 +165,7 @@ En la planilla real, con configuración regional es_AR, las fórmulas con `,` da
 | 2 | Pestaña Equipos y desplegables dependientes | Publicada; vista previa en planilla ficticia |
 | 3 | Integración con la revisión y aplicación del padrón | Publicada |
 | 4 | Pruebas completas con Colonia | Sincronización y desplegables verificados en la planilla oficial. Renombre y asistencia validados con datos ficticios |
-| 5 | Deporte con varias categorías y tiras | Pruebas de servidor con Sub-13 A/B, Sub-15 A/B y Sub-17; falta la prueba real |
+| 5 | Deporte con varias categorías y tiras | Pruebas de servidor y ensayo deportivo en Google Sheets completados. Pendiente la validación con categorías y tiras oficiales |
 | 6 | Las 25 actividades | Pendiente |
 
 ## Despliegue del 01/12/2026
