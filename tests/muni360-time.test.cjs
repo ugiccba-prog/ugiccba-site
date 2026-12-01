@@ -34,6 +34,7 @@ test('Argentina: el editor de permisos muestra hora argentina y envia el vencimi
  const c={Muni360Time:time,URLSearchParams,location:{search:''},document:{getElementById:el,querySelectorAll:selector=>selector.includes('data-area')?[{dataset:{area:'Tenis'}}]:[]},MuniGoogle:{observe:fn=>{observe=fn;},call:async(path,body)=>{
   if(path==='/api/me')return {profile:{canManageUsers:true,status:'activo'},catalog:{roles:['Reemplazante'],areas:['Tenis']}};
   if(path==='/api/users/list')return {users:[user]};
+  if(path==='/api/admin/reset-status')return {enabled:true,status:null};
   if(path==='/api/users/history')return {events:[{fecha:'2026-11-12T01:15:00Z',autor:'Propietario',target:user.email}]};
   sent.push(body);return {authorizationUpdated:true};
  }}};
