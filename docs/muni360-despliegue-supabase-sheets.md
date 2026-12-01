@@ -389,6 +389,10 @@ El 01/12/2026, a las 10:56 de Buenos Aires, la planilla oficial de Colonia tení
 
 [Seguimiento del piloto](muni360-grupos.md).
 
+## Migración 032 · Equipos habilitado por actividad · aplicada el 01/12/2026
+
+Aplicada como `muni360_equipos_habilitados_032`. Edge Function v31 sin cambios (compatible). Pendiente desde la PC: Edge Function v32 (sólo mensajes) y `clasp push` del puente. Detalle en [muni360-grupos.md](muni360-grupos.md#habilitar-equipos-en-otra-actividad-migración-032).
+
 ## Actualización 01/12/2026 · Cancelar borrado de prueba
 
 - Migración `029_reset_cancelar.sql` (`muni360_reset_cancelar_029`): agrega el estado `cancelled` a `mc_private.reset_jobs` y `mc_private.reset_cancel` / `public.mc_reset_cancel` (solo `service_role`; la Edge Function exige la cuenta propietaria). Edge Function `muni360` con la ruta `/api/admin/reset-cancelar`. No cambia el Apps Script.

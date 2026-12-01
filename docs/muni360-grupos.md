@@ -177,9 +177,22 @@ Mejora que salió del ensayo: cuando una fila con error impide proponer bajas, e
 
 Capturas en [`docs/muni360-grupos/`](muni360-grupos/): `deporte-01` a `deporte-05`.
 
-## Habilitar Equipos en otra actividad (migración 032, sin desplegar)
+## Habilitar Equipos en otra actividad (migración 032)
 
-Hoy el puente publicado prepara Equipos sólo en Colonia porque el nombre está fijo en `CargaPadron.gs`. La rama `claude/muni360-permanent-group-identity-sxeg1j` deja la habilitación como un dato de la base:
+**Estado al 01/12/2026, 12:30 ART:**
+- [PR #26](https://github.com/ugiccba-prog/ugiccba-site/pull/26) integrado en `main` (`1b4ee9b`), con CI en verde (incluye los tres recorridos en navegador).
+- Migración `muni360_equipos_habilitados_032` aplicada en producción (versión `20261201152106`). Antes se comprobó: cero borrados pendientes, modo `ready`, cola de proyección vacía y la Edge Function v31 publicada idéntica a `main` (11/11 archivos).
+- Después se comprobó:
+  - Colonia habilitada y las otras 24 actividades no.
+  - Permisos de las funciones nuevas correctos.
+  - Colonia conserva sus 16 grupos.
+  - La primera pasada del puente publicado después de la migración (15:26 UTC) sincronizó Colonia (286 filas, 16 grupos) y Hockey sobre Patines Caballeros sin Equipos.
+
+**Pendiente para la PC con acceso (2 comandos):**
+1. Edge Function v32 (sólo cambia un mensaje de `domain.mjs`): `npx supabase functions deploy muni360 --project-ref kaalffshnrkxviqaymhv --no-verify-jwt`, desde `main`. Después descargarla y comparar con el repositorio. No se hizo con el conector MCP: obliga a transcribir 116 KB, y `core.mjs`, `dashboard.mjs`, `index.ts` y `policy.mjs` mezclan CRLF y LF, así que la copia no saldría idéntica byte a byte.
+2. Puente: `clasp push` de `SheetsInstitucional.gs` (la versión de `main` lee `mc_worker_grupos_config`). Hasta entonces, el puente publicado sigue preparando Equipos sólo en Colonia. Con el puente nuevo, habilitar un deporte es sólo el `update`.
+
+La habilitación quedó como un dato de la base:
 
 - `032_equipos_habilitados.sql` agrega `mc_private.activities.equipos_habilitado` (Colonia queda en `true`) y la función `mc_worker_grupos_config`, que devuelve `{habilitado, grupos}`.
 - Una actividad deshabilitada no recibe filas de Equipos, y la revisión del padrón no usa filas que hubieran quedado de una habilitación anterior.
