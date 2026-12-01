@@ -37,6 +37,6 @@ test('CargaPadron: lee, escribe solo los estados que cambiaron y conserva las 50
 test('los dos trabajadores incluyen exactamente la lectura de CargaPadron probada y ya no leen las 3 columnas viejas',()=>{
  for(const file of ['SheetsInstitucional.gs','SheetsCompleto.gs']){
   const text=fs.readFileSync('server/supabase/tools/'+file,'utf8').replace(/\r\n/g,'\n');
-  assert.ok(text.includes(source.slice(0,source.indexOf('// Un fallo de lectura')).trim()));assert.ok(text.includes(source.slice(source.indexOf('// Un fallo de lectura')).trim()));assert.match(text,/var rows=leerCargaPadronUGI\(t.sheet_id\)/);assert.doesNotMatch(text,/CargaPadron'!A2:C50/);assert.match(text,/CargaPadron:\[170,150,110,170,140,300\]/);
+  assert.ok(text.includes(source.slice(0,source.indexOf('// Un fallo de lectura')).trim()));assert.ok(text.includes(source.slice(source.indexOf('// Un fallo de lectura')).trim()));assert.match(text,/var rows=leerCargaPadronUGI\(t.sheet_id,/);assert.doesNotMatch(text,/CargaPadron'!A2:C50/);assert.match(text,/CargaPadron:\[170,150,110,170,140,300\]/);
  }
 });

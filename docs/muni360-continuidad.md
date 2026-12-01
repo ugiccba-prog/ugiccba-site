@@ -2,20 +2,23 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
-## Equipos/grupos con identidad permanente · etapa 1 (01/12/2026, sin desplegar)
+## Equipos/grupos: identidad permanente, pestaña Equipos y revisión conjunta (01/12/2026, PR #25 en borrador)
 
-Rama `claude/muni360-permanent-group-identity-sxeg1j`. Diseño, decisiones, etapas y procedimiento de despliegue en [muni360-grupos.md](muni360-grupos.md).
+Rama `claude/muni360-permanent-group-identity-sxeg1j`, [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25) en borrador. **No se integró, no se aplicó 031 y no se desplegó.** Detalle, resultados de cada punto de revisión, capturas y despliegue en [muni360-grupos.md](muni360-grupos.md).
 
-- **Qué:** cada par Equipo/Grupo + Tira de una actividad pasa a tener un ID permanente (`mc_private.grupos`), con historial (`mc_private.grupos_historial`) y sin borrado (sólo archivo). Cada fila de padrón, asistencia y evaluación guarda `grupoId`; también lo guardan las asignaciones de profes, las inscripciones, las alertas y los cuestionarios. Renombrar cambia la etiqueta de la temporada vigente sin tocar ningún ID. Nombres únicos por actividad (sin distinguir mayúsculas, tildes ni signos), incluidos los archivados.
-- **Permisos:** Dirección UGI administra todas las actividades; Coordinación, sólo las suyas; Profe sólo consulta sus grupos asignados y activos. Las asignaciones de un grupo archivado quedan en pausa y vuelven al reactivarlo.
-- **Código:** migración `031_grupos.sql` (tablas, migración idempotente de las claves actuales, `mc_grupos`, `mc_team_access`, escritura y respaldos con grupos); Edge Function v31 (`domain.mjs`, `core.mjs`, `policy.mjs`) con rutas `/api/grupos/*` todavía sin pantalla. Portal, `CargaPadron` y puente de Sheets sin cambios.
-- **Verificación (en este entorno, sin Google ni Supabase reales):**
-  - `test:server` 141: 8 nuevas en `grupos.test.mjs`; además `core`, `reset-pruebas`, `maintenance` (respaldo y restauración con grupos) y `browser-flow` aplican 031.
-  - `check:server:browser` aprobado; `test:muni360` 223; `test:mental` 15; `lint:js` y `lint:css` sin errores; `check:muni360-public` 39 archivos.
-  - Compatibilidad en las dos direcciones: el código v30 de la Edge Function pasa core, borrado, respaldo y recorrido en navegador con 031; el v31 pasa toda la suite sin 031.
-- **Pendiente:**
-  - Despliegue (consulta previa de sólo lectura, aplicar 031, Edge Function v31) con aprobación.
-  - Etapa 2 (pestaña `Equipos`, desplegables dependientes y pestañas `Asist · …` identificadas por ID) y etapa 3 (grupos nuevos, renombrados y archivados dentro de **Revisar padrón desde Sheets**).
+- **Qué:**
+  - Cada grupo (Equipo/Grupo + Tira) tiene un ID permanente.
+  - Coordinación lo organiza en la pestaña **Equipos** de la planilla oficial, con desplegables dependientes en CargaPadron.
+  - Los cambios (altas, renombres, archivos, reactivaciones) se ven y se aplican con **Revisar padrón desde Sheets**, junto con el padrón, en una sola transacción.
+  - Renombrar conserva el ID, las asignaciones y el historial. Cada registro guarda el nombre con que se tomó, y las pestañas `Asist · …` se renombran en el lugar.
+- **Puntos de la revisión:**
+  - Un nombre anterior en CargaPadron se toma como el mismo grupo y se avisa.
+  - Las cargas sin conexión con el nombre anterior se recuperan solas, o con «Revisar pendiente» si además cambió el plantel.
+  - La revisión previa de la migración usa la misma regla que la migración.
+- **Hallazgo:** en planillas es_AR las fórmulas usan `;`. El puente lo detecta. Queda por verificar la regla de formato condicional de DNI repetido de CargaPadron, que es anterior.
+- **Verificación:** `test:server` 154; `check:server:browser` (incluye `grupos-browser.cjs`); `test:muni360` 223; `test:mental` 15; lint sin errores; `check:muni360-public` 39 archivos. La Edge Function v30 con la nueva 031 pasa core, borrado, respaldo y recorrido en navegador.
+- **Vista previa:** planilla ficticia de Colonia en la cuenta propietaria y capturas en `docs/muni360-grupos/`.
+- **Pendiente:** aprobación del PR; revisión previa en producción; aplicar 031; Edge Function v31; Apps Script; portal; piloto real con Colonia y después con un deporte con varias categorías y tiras.
 
 ## Borrado seguro y cancelación coordinada (01/12/2026)
 

@@ -854,7 +854,9 @@ async function guardarAsistenciaActual() {
   const fecha=$('input-fecha').value, cat=$('sel-categoria').value, eq=$('sel-equipo').value||'General', cfg=cfgActual();
   if(!Muni360Time.dateIso(fecha))return toast('Elegí una fecha válida antes de guardar.');
   const registro={}; lista.forEach(j=>{const est=asistTempDep[j]||'N';registro[j]=est+((cfg.tieneComida && ['P','T'].includes(est) && comidaTempDep[j])?' | 🍴 Comida':'')+' | Sem:'+(semTempDep[j]||'N');});
-  const payload={tipo:'ASISTENCIA',deporte:areaActiva,fecha,categoria:cat,equipo:eq,datos:registro,clima:$('sel-clima-clase').value,puntosCiudad:$('sel-puntos-ciudad').value};
+  // grupoId: identifica al grupo aunque se renombre mientras la carga está pendiente.
+  const grupoId=(datosDeporte.padron||[]).find(p=>p.categoria===cat&&p.equipo===eq&&p.grupoId)?.grupoId;
+  const payload={tipo:'ASISTENCIA',deporte:areaActiva,fecha,categoria:cat,equipo:eq,datos:registro,clima:$('sel-clima-clase').value,puntosCiudad:$('sel-puntos-ciudad').value,...(grupoId?{grupoId}:{})};
   const fingerprint=JSON.stringify([storageScope,areaActiva,cat,eq,fecha,registro,payload.clima,payload.puntosCiudad]);
   if(fingerprint===ultimaAsistenciaEnviada){draftContext=null;try{localStorage.removeItem(claveBorradorAsistencia());}catch(_){}return toast('Esta lista ya está guardada o pendiente de confirmación.');}
   const ok=await enviarOperacion(payload);

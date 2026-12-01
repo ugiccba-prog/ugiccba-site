@@ -688,7 +688,7 @@
   <script>window.MUNI_BASE_AREA="COYFD";</script>
   <script src="../assets/scripts/muni360-config.js?v=bd4e9f7a6bae"></script>
   <script src="../assets/scripts/muni360-google.js?v=67fc896a697e"></script>
-  <script src="../assets/scripts/muni360-sync.js?v=5f392f577185"></script>
+  <script src="../assets/scripts/muni360-sync.js?v=e7dbd9db8a42"></script>
   <script src="../assets/scripts/muni360-import.js?v=319abd041778"></script>
   <script src="../assets/scripts/muni360-demo-runtime.js?v=1f08a57984d4"></script>
   <script src="../assets/scripts/muni360-dashboard.js?v=101b5feae160"></script>
@@ -700,7 +700,7 @@
   <script src="../assets/scripts/muni360-presence.js?v=d1accb6ec590"></script>
   <script src="../assets/scripts/muni360-audit.js?v=7d6f32cf440e"></script>
   <script src="../assets/scripts/muni360-catalogo.js?v=49eae2afb7c3"></script>
-  <script src="../assets/scripts/muni360-portal-comun.js?v=535653848688"></script>
+  <script src="../assets/scripts/muni360-portal-comun.js?v=3614b597e131"></script>
   <script>
     // Fuente única de los portales: /muni360/ (todas las áreas), /deportes/, /colonia/ y /coyfd/.
     // El build fija window.MUNI_BASE_AREA en Colonia y COYFD y window.MUNI_UNIFIED_PORTAL en /muni360/.
@@ -2889,10 +2889,23 @@
     let revisionPadron=null,decisionesPadron={};
     function dibujarRevisionPadron(pv){
       const u=etiquetasArea().unidad.toLowerCase(),lista=(titulo,filas,fila)=>filas.length?`<details style="margin:10px 0"${filas.length<=8?' open':''}><summary><b>${titulo}</b> (${filas.length})</summary><ul style="margin:6px 0 0;padding-left:22px;display:grid;gap:4px">${filas.map(fila).join('')}</ul></details>`:'';
-      const quien=f=>`${esc(f.jugador)} · ${esc(f.categoria)} · ${esc(f.equipo)}`;
-      const cambios=pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length;
+      const quien=f=>`${esc(f.jugador)} · ${esc(f.categoria)} · ${esc(f.equipo)}`,et=etiquetasArea();
+      // Cambios de la pestaña Equipos: se aplican junto con el padrón, en la misma confirmación.
+      const g=pv.grupos||{altas:[],renombres:[],archivos:[],reactivaciones:[],errores:[],faltantes:[]},nombre=x=>`${esc(x.equipoGrupo)} · ${esc(x.tira)}`;
+      const cambiosGrupos=g.altas.length+g.renombres.length+g.archivos.length+g.reactivaciones.length;
+      const cambios=pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length+cambiosGrupos;
       $('padron-sheets-body').innerHTML=
         `<p class="hint">${pv.updatedAt?`Última lectura: ${esc(Muni360Time.format(pv.updatedAt))}. `:""}${cambios} cambio(s) para aplicar · ${pv.sinCambios} sin cambios · ${pv.bajasPropuestas.length} baja(s) propuesta(s) · ${pv.errores.length} fila(s) con errores. La planilla tiene ${pv.totalFilas} fila(s).</p>`+
+        (pv.grupos?`<h3>${et.unidades} y tiras (pestaña Equipos)</h3>`+(cambiosGrupos||g.errores.length||g.faltantes.length?'':`<p class="hint">Sin cambios en la pestaña Equipos.</p>`):'')+
+        lista(`${et.unidades} nuevos`,g.altas,x=>`<li>${nombre(x)}</li>`)+
+        lista('Cambian de nombre (conservan su historial y sus profes)',g.renombres,x=>`<li>${nombre(x.de)} → <b>${nombre(x.a)}</b></li>`)+
+        lista('Se archivan',g.archivos,x=>`<li>${nombre(x)}${x.requiereBajas?` · requiere confirmar ${esc(x.requiereBajas)} baja(s) de abajo`:''}</li>`)+
+        lista('Se reactivan',g.reactivaciones,x=>`<li>${nombre(x)}</li>`)+
+        lista('Filas de Equipos con errores (no se aplican)',g.errores,e=>`<li>Fila ${esc(e.fila)}${e.equipoGrupo?' · '+esc(e.equipoGrupo)+' · '+esc(e.tira):''}: ${esc(e.motivo)}</li>`)+
+        lista('No figuran en Equipos (no se borran; la planilla vuelve a mostrar su fila)',g.faltantes,x=>`<li>${nombre(x)}${x.estado==='archivado'?' (archivado)':''}</li>`)+
+        lista(`${et.unidades} nuevos desde CargaPadron`,pv.gruposNuevos||[],x=>`<li>${esc(x.categoria)} · ${esc(x.equipo)}</li>`)+
+        (pv.grupos?'<h3>Padrón (pestaña CargaPadron)</h3>':'')+
+        lista('Filas con el nombre anterior (se toman como el mismo grupo; conviene actualizarlas)',pv.nombresAnteriores||[],n=>`<li>Fila ${esc(n.fila)} · ${esc(n.jugador)}: ${esc(n.de.categoria)} · ${esc(n.de.equipo)} → ${esc(n.a.categoria)} · ${esc(n.a.equipo)}</li>`)+
         lista('Altas',pv.altas,f=>`<li>${quien(f)}${f.conDni?'':' · sin DNI'}</li>`)+
         lista('Pasan a otro '+u,pv.movimientos,f=>`<li>${esc(f.jugador)}: de ${esc(f.de.categoria)} · ${esc(f.de.equipo)} a ${esc(f.categoria)} · ${esc(f.equipo)}</li>`)+
         lista('Vuelven a estar activos',pv.reactivaciones,f=>`<li>${quien(f)}</li>`)+
@@ -2907,7 +2920,8 @@
     function bajasElegidas(){return [...$('padron-sheets-body').querySelectorAll('[data-baja]:checked')].map(x=>x.dataset.baja);}
     function actualizarBotonRevisionPadron(){
       const pv=revisionPadron;if(!pv)return;
-      $('padron-sheets-aplicar').disabled=!(pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length+bajasElegidas().length);
+      const g=pv.grupos||{altas:[],renombres:[],archivos:[],reactivaciones:[]};
+      $('padron-sheets-aplicar').disabled=!(pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length+g.altas.length+g.renombres.length+g.archivos.length+g.reactivaciones.length+bajasElegidas().length);
     }
     $('padron-sheets-body').addEventListener('change',async e=>{
       const id=e.target.dataset?.identidad;
@@ -2921,7 +2935,8 @@
     $('padron-sheets-cerrar').onclick=()=>$('padron-sheets').close();
     $('padron-sheets-aplicar').onclick=async()=>{
       const pv=revisionPadron,bajas=bajasElegidas();if(!pv)return;
-      if(!confirm(`Se van a aplicar ${pv.altas.length} alta(s), ${pv.movimientos.length} cambio(s) de ${etiquetasArea().unidad.toLowerCase()}, ${pv.reactivaciones.length} reactivación(es), ${pv.correcciones.length} corrección(es) y ${bajas.length} baja(s). ¿Confirmás?`))return;
+      const g=pv.grupos,uni=etiquetasArea().unidades.toLowerCase(),textoGrupos=g?`En ${uni}: ${g.altas.length} nuevo(s), ${g.renombres.length} cambio(s) de nombre, ${g.archivos.length} archivo(s) y ${g.reactivaciones.length} reactivación(es). `:'';
+      if(!confirm(textoGrupos+`En el padrón: ${pv.altas.length} alta(s), ${pv.movimientos.length} cambio(s) de ${etiquetasArea().unidad.toLowerCase()}, ${pv.reactivaciones.length} reactivación(es), ${pv.correcciones.length} corrección(es) y ${bajas.length} baja(s). ¿Confirmás?`))return;
       if(await enviarOperacion({tipo:'PADRON_SYNC',deporte:areaActiva,hash:pv.hash,bajas,decisiones:decisionesPadron})){$('padron-sheets').close();revisionPadron=null;await cargarAreaActiva();}
     };
     $('abrir-sheets').onclick=async()=>{

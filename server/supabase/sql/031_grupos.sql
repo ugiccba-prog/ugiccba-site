@@ -1,18 +1,30 @@
--- 031 · Identidad permanente de equipos/grupos (etapa 1).
+-- 031 · Identidad permanente de equipos/grupos.
 --
 -- Cada par Equipo/Grupo + Tira/Subgrupo de una actividad pasa a ser una entidad
--- con ID permanente (mc_private.grupos). El nombre es una etiqueta única dentro de
--- la actividad: renombrar cambia la etiqueta en el padrón, las asistencias y las
--- evaluaciones de la temporada vigente, pero no el ID que guardan las filas, las
--- asignaciones de profes, las inscripciones, las alertas ni los cuestionarios.
--- Los grupos nunca se borran: se archivan. Las temporadas archivadas conservan
--- el nombre de su momento y reciben el ID.
+-- con ID permanente (mc_private.grupos). El nombre vigente es una etiqueta única
+-- dentro de la actividad. Las filas de padrón, asistencia y evaluación guardan el
+-- ID; también lo guardan las asignaciones de profes, inscripciones, alertas y
+-- cuestionarios. Los grupos nunca se borran: se archivan.
+--
+-- Coordinación organiza los grupos en la pestaña Equipos de la planilla oficial.
+-- El puente la envía a mc_private.staging.equipos y los cambios (altas,
+-- renombres, archivos, reactivaciones) se aplican junto con el padrón, en la
+-- misma revisión y la misma transacción (PADRON_SYNC).
+--
+-- Al renombrar, las listas de trabajo muestran el nombre nuevo y cada asistencia
+-- o evaluación conserva en `nombreRegistro` el nombre con que se tomó. Las
+-- versiones del nombre anterior pasan al nombre nuevo, así una carga sin conexión
+-- hecha con el nombre anterior se recupera sola.
 --
 -- Compatibilidad: la Edge Function v30 sigue funcionando sobre esta base y la v31
 -- funciona sobre una base sin 031. No hace falta modo de solo lectura.
 -- Requiere 001–026 (024: personas e inscripciones). 014, 015 y 028 son opcionales.
+-- Antes de aplicar: server/supabase/tools/grupos-031-revision.sql (sólo lectura).
 begin;
 
+-- <revision> Bloque compartido con tools/grupos-031-revision.sql (generado por
+-- scripts/build-grupos-revision.cjs): la revisión previa y la migración usan
+-- exactamente las mismas funciones.
 -- Normalización: sin tildes, mayúsculas ni signos (igual que fold() en domain.mjs).
 create function mc_private.grupo_fold(v text) returns text language sql immutable set search_path='' as $$
  select btrim(regexp_replace(regexp_replace(lower(normalize(coalesce(v,''),NFD)),'[̀-ͯ]','','g'),'[^[:alnum:]]+',' ','g'));
@@ -26,7 +38,73 @@ $$;
 create function mc_private.grupo_clave(p_grupo text,p_tira text) returns text language sql immutable set search_path='' as $$
  select mc_private.grupo_fold(p_grupo)||'|'||mc_private.grupo_fold(mc_private.grupo_tira(p_tira));
 $$;
-revoke all on function mc_private.grupo_fold(text),mc_private.grupo_etiqueta(text),mc_private.grupo_tira(text),mc_private.grupo_clave(text,text) from public,anon,authenticated;
+-- Pares (Equipo/Grupo, Tira) existentes, agrupados por la clave normalizada. Se
+-- conserva la grafía con más personas activas y, a igualdad, la más usada.
+create function mc_private.grupos_pares() returns table(activity text,clave text,g text,t text,total_activos bigint,con_profes boolean,n_grafias bigint,todas jsonb)
+language sql stable set search_path='' as $$
+ with pares as (
+  select d.activity,r->>'categoria' as g,r->>'equipo' as t,
+   case when d.kind='padron' and coalesce((r->>'activo')::boolean,true) then 1 else 0 end as activos,false as asignado
+  from mc_private.records d cross join lateral jsonb_array_elements(coalesce(d.data->'rows','[]'::jsonb)) r
+  where d.kind in('padron','asistencia','evaluaciones')
+  union all
+  select a.activity,x.r->>'categoria',x.r->>'equipo',0,false from mc_private.archives a
+   cross join lateral (select jsonb_array_elements(case when jsonb_typeof(a.value->'state'->k)='array' then a.value->'state'->k else '[]'::jsonb end) from unnest(array['padron','asistencia','evaluaciones']) k) x(r)
+  union all
+  select e.key,t->>'categoria',t->>'equipo',0,u.record->>'status'='activo' from mc_private.users u
+   cross join lateral jsonb_each(case when jsonb_typeof(u.record->'teams')='object' then u.record->'teams' else '{}'::jsonb end) e
+   cross join lateral jsonb_array_elements(case when jsonb_typeof(e.value)='array' then e.value else '[]'::jsonb end) t
+  union all
+  select i.activity,i.categoria,i.equipo,0,false from mc_private.inscripciones i
+ ), limpios as (
+  select p.activity,mc_private.grupo_etiqueta(p.g) as g,mc_private.grupo_tira(p.t) as t,p.activos,p.asignado from pares p
+  where mc_private.grupo_etiqueta(p.g)<>'' and p.activity in(select name from mc_private.activities)
+ ), grafias as (
+  select l.activity,mc_private.grupo_clave(l.g,l.t) as clave,l.g,l.t,sum(l.activos) as activos,count(*) as usos,bool_or(l.asignado) as asignado
+  from limpios l group by 1,2,3,4
+ )
+ select distinct on(x.activity,x.clave) x.activity,x.clave,x.g,x.t,
+  sum(x.activos) over w,bool_or(x.asignado) over w,count(*) over w,
+  jsonb_agg(jsonb_build_object('equipoGrupo',x.g,'tira',x.t,'personasActivas',x.activos,'usos',x.usos)) over w
+ from grafias x window w as (partition by x.activity,x.clave)
+ order by x.activity,x.clave,x.activos desc,x.usos desc,x.g,x.t;
+$$;
+-- Revisión de la migración (sólo lectura): qué nombres se juntan, qué registros
+-- del mismo día chocarían, qué personas quedarían repetidas al unir padrones y
+-- qué grupos se van a crear. `bloquea`=true detiene la migración.
+create function mc_private.grupos_revision() returns jsonb language sql stable set search_path='' as $$
+ with pares as (select * from mc_private.grupos_pares()),
+ docs as (
+  select d.activity,d.kind,d.key,d.data,case when d.kind='padron' then 0 else 1 end as pos
+  from mc_private.records d where d.kind in('padron','asistencia','evaluaciones') and jsonb_typeof(d.key)='array'
+ ), canon as (
+  select d.*,p.clave,case when p.clave is null then d.key
+   else jsonb_set(jsonb_set(d.key,array[d.pos::text],to_jsonb(p.g)),array[(d.pos+1)::text],to_jsonb(p.t)) end as nueva
+  from docs d left join pares p on p.activity=d.activity and jsonb_array_length(d.key)>d.pos+1
+   and mc_private.grupo_etiqueta(d.key->>d.pos)<>'' and p.clave=mc_private.grupo_clave(d.key->>d.pos,d.key->>(d.pos+1))
+ ), choques as (
+  select c.activity,c.kind,c.nueva,jsonb_agg(c.key order by c.key::text) as claves from canon c group by 1,2,3 having count(*)>1
+ ), unidos as (
+  select c.activity,c.nueva,c.key,r.value as fila from canon c join choques ch on ch.activity=c.activity and ch.kind='padron' and ch.nueva=c.nueva
+  cross join lateral jsonb_array_elements(coalesce(c.data->'rows','[]'::jsonb)) r where c.kind='padron'
+ ), repetidas as (
+  select u.activity,u.nueva,u.fila->>'id' as id,jsonb_agg(distinct u.fila->>'jugador') as nombres,jsonb_agg(u.key order by u.key::text) as claves
+  from unidos u where coalesce(u.fila->>'id','')<>'' group by 1,2,3 having count(*)>1
+ ), homonimos as (
+  select u.activity,u.nueva,mc_private.person_name_key(u.fila->>'jugador') as nombre,jsonb_agg(distinct u.fila->>'jugador') as nombres,jsonb_agg(distinct u.fila->>'id') as ids
+  from unidos u group by 1,2,3 having count(distinct u.fila->>'id')>1 and count(distinct u.key)>1
+ )
+ select jsonb_build_object(
+  'bloquea',exists(select 1 from choques where kind<>'padron') or exists(select 1 from repetidas),
+  'uniones',coalesce((select jsonb_agg(jsonb_build_object('actividad',p.activity,'nombre',jsonb_build_object('equipoGrupo',p.g,'tira',p.t),'grafias',p.todas) order by p.activity,p.g,p.t) from pares p where p.n_grafias>1),'[]'::jsonb),
+  'conflictos',coalesce((select jsonb_agg(jsonb_build_object('actividad',c.activity,'tipo',c.kind,'clave',c.nueva,'registros',c.claves) order by c.activity,c.kind,c.nueva::text) from choques c where c.kind<>'padron'),'[]'::jsonb),
+  'personasRepetidas',coalesce((select jsonb_agg(jsonb_build_object('actividad',r.activity,'grupo',r.nueva,'id',r.id,'nombres',r.nombres,'documentos',r.claves) order by r.activity,r.id) from repetidas r),'[]'::jsonb),
+  'posiblesDuplicados',coalesce((select jsonb_agg(jsonb_build_object('actividad',h.activity,'grupo',h.nueva,'nombres',h.nombres,'ids',h.ids) order by h.activity,h.nombre) from homonimos h),'[]'::jsonb),
+  'grupos',coalesce((select jsonb_agg(jsonb_build_object('actividad',p.activity,'equipoGrupo',p.g,'tira',p.t,
+    'estado',case when p.total_activos>0 or p.con_profes then 'activo' else 'archivado' end,'personasActivas',p.total_activos) order by p.activity,p.g,p.t) from pares p),'[]'::jsonb));
+$$;
+-- </revision>
+revoke all on function mc_private.grupo_fold(text),mc_private.grupo_etiqueta(text),mc_private.grupo_tira(text),mc_private.grupo_clave(text,text),mc_private.grupos_pares(),mc_private.grupos_revision() from public,anon,authenticated;
 
 create table mc_private.grupos(
  id uuid primary key default gen_random_uuid(),
@@ -140,40 +218,18 @@ revoke all on function mc_private.grupos_asignaciones(mc_private.grupos,text,tex
 
 -- Migración de las claves actuales. Idempotente: puede volver a ejecutarse.
 create function mc_private.grupos_migrar(p_actor text) returns jsonb language plpgsql security definer set search_path='' as $$
-declare par record;v_g mc_private.grupos%rowtype;doc record;newrows jsonb;newkey jsonb;pos integer;usr record;newteams jsonb;updated jsonb;event_id text;
- creados integer:=0;variantes jsonb:='[]'::jsonb;cambiadas text[]:='{}';v bigint;act text;
+declare rev jsonb;par record;v_g mc_private.grupos%rowtype;doc record;newrows jsonb;newkey jsonb;pos integer;usr record;newteams jsonb;updated jsonb;event_id text;
+ creados integer:=0;cambiadas text[]:='{}';v bigint;act text;
 begin
  perform pg_advisory_xact_lock(3602027);
- -- 1. Un grupo por par normalizado. Se conserva la grafía con más personas activas.
- for par in
-  with pares as (
-   select d.activity,r->>'categoria' as g,r->>'equipo' as t,
-    case when d.kind='padron' and coalesce((r->>'activo')::boolean,true) then 1 else 0 end as activos,false as asignado
-   from mc_private.records d cross join lateral jsonb_array_elements(coalesce(d.data->'rows','[]'::jsonb)) r
-   where d.kind in('padron','asistencia','evaluaciones')
-   union all
-   select a.activity,x.r->>'categoria',x.r->>'equipo',0,false from mc_private.archives a
-    cross join lateral (select jsonb_array_elements(case when jsonb_typeof(a.value->'state'->k)='array' then a.value->'state'->k else '[]'::jsonb end) from unnest(array['padron','asistencia','evaluaciones']) k) x(r)
-   union all
-   select e.key,t->>'categoria',t->>'equipo',0,u.record->>'status'='activo' from mc_private.users u
-    cross join lateral jsonb_each(case when jsonb_typeof(u.record->'teams')='object' then u.record->'teams' else '{}'::jsonb end) e
-    cross join lateral jsonb_array_elements(case when jsonb_typeof(e.value)='array' then e.value else '[]'::jsonb end) t
-   union all
-   select i.activity,i.categoria,i.equipo,0,false from mc_private.inscripciones i
-  ), limpios as (
-   select activity,mc_private.grupo_etiqueta(g) as g,mc_private.grupo_tira(t) as t,activos,asignado from pares
-   where mc_private.grupo_etiqueta(g)<>'' and activity in(select name from mc_private.activities)
-  ), grafias as (
-   select activity,mc_private.grupo_clave(g,t) as clave,g,t,sum(activos) as activos,count(*) as usos,bool_or(asignado) as asignado
-   from limpios group by 1,2,3,4
-  )
-  select distinct on(activity,clave) activity,clave,g,t,
-   sum(activos) over w as total_activos,bool_or(asignado) over w as con_profes,count(*) over w as n_grafias,
-   jsonb_agg(jsonb_build_array(g,t)) over w as todas
-  from grafias window w as (partition by activity,clave)
-  order by activity,clave,activos desc,usos desc,g,t
+ rev:=mc_private.grupos_revision();
+ if (rev->>'bloquea')::boolean then
+  raise exception using errcode='PT409',message='La migración de equipos/grupos se detuvo: al unir nombres que sólo difieren en mayúsculas, tildes o signos habría registros del mismo día o personas repetidas. Corré tools/grupos-031-revision.sql para ver el detalle. '
+   ||left(jsonb_build_object('conflictos',rev->'conflictos','personasRepetidas',rev->'personasRepetidas')::text,2000);
+ end if;
+ -- 1. Un grupo por par normalizado (misma regla que la revisión).
+ for par in select * from mc_private.grupos_pares()
  loop
-  if par.n_grafias>1 then variantes:=variantes||jsonb_build_array(jsonb_build_object('actividad',par.activity,'nombre',jsonb_build_array(par.g,par.t),'variantes',par.todas));end if;
   if exists(select 1 from mc_private.grupos where activity=par.activity and unido_a is null and name_key=par.clave) then continue;end if;
   insert into mc_private.grupos(activity,equipo_grupo,tira,estado,origen,created_by,archived_at,archived_by)
   values(par.activity,par.g,par.t,case when par.total_activos>0 or par.con_profes then 'activo' else 'archivado' end,'migracion',p_actor,
@@ -256,22 +312,206 @@ begin
   update mc_private.activities set version=version+1 where name=act returning version into v;
   insert into mc_private.outbox values(act,v,now()) on conflict(activity) do update set version=excluded.version,updated_at=excluded.updated_at;
  end loop;
- return jsonb_build_object('creados',creados,'variantes',variantes,'actividades',to_jsonb(array(select distinct unnest(cambiadas) order by 1)));
+ return jsonb_build_object('creados',creados,'variantes',rev->'uniones','actividades',to_jsonb(array(select distinct unnest(cambiadas) order by 1)));
 end$$;
 revoke all on function mc_private.grupos_migrar(text) from public,anon,authenticated;
 
+-- Catálogo de una actividad: ID, nombre vigente, estado, nombres anteriores y
+-- personas activas. Lo usan Muni360 (revisión del padrón, cargas con un nombre
+-- anterior) y el puente (pestaña Equipos y avisos de CargaPadron).
+create function mc_private.grupos_catalogo(p_activity text) returns jsonb language sql stable set search_path='' as $$
+ with activos as (
+  select r->>'grupoId' as gid,count(*) as n from mc_private.records d cross join lateral jsonb_array_elements(coalesce(d.data->'rows','[]'::jsonb)) r
+  where d.activity=p_activity and d.kind='padron' and coalesce((r->>'activo')::boolean,true) group by 1
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('id',g.id,'equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado,'origen',g.origen,
+   'creado',g.created_at,'archivado',g.archived_at,'personasActivas',coalesce(a.n,0),
+   'anteriores',coalesce((select jsonb_agg(distinct jsonb_build_object('equipoGrupo',h.antes->>'equipoGrupo','tira',h.antes->>'tira'))
+     from mc_private.grupos_historial h where h.grupo_id=g.id and h.tipo='RENOMBRE'
+      and mc_private.grupo_clave(h.antes->>'equipoGrupo',h.antes->>'tira')<>g.name_key),'[]'::jsonb))
+   order by g.estado,g.equipo_grupo,g.tira),'[]'::jsonb)
+ from mc_private.grupos g left join activos a on a.gid=g.id::text
+ where g.activity=p_activity and g.unido_a is null;
+$$;
+revoke all on function mc_private.grupos_catalogo(text) from public,anon,authenticated;
+
+-- Consulta de equipos/grupos. Dirección UGI: todas las actividades. Coordinación:
+-- sus actividades. Profe: sólo sus grupos asignados y activos. Consulta: consulta.
+-- Los cambios no se hacen por esta función: salen de la pestaña Equipos y se
+-- aplican en la revisión del padrón.
+create function public.mc_grupos(p_action text,p jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+declare config mc_private.settings%rowtype;caller jsonb;actor text:=p->>'actorUid';sport text:=p->>'activity';rol text;is_owner boolean;catalogo jsonb;asignados jsonb;
+begin
+ select * into strict config from mc_private.settings where id;
+ select record into caller from mc_private.users where uid=actor for share;
+ is_owner:=actor is not distinct from config.owner_uid;rol:=coalesce(caller->>'rol','');
+ if caller is null or caller->>'status'<>'activo' or (caller->>'expiresAt' is not null and (caller->>'expiresAt')::timestamptz<=now())
+    or sport is null or not coalesce(config.areas ? sport,false)
+    or not (is_owner or rol='Dirección UGI' or coalesce((caller->'areas') ? sport,false)) then
+  raise exception using errcode='42501',message='Actividad fuera de tu alcance.';
+ end if;
+ if p_action is distinct from 'list' then raise exception using errcode='22023',message='Los equipos/grupos se organizan en la pestaña Equipos de la planilla y se aplican al revisar el padrón.';end if;
+ catalogo:=mc_private.grupos_catalogo(sport);
+ if rol='Profe' and not is_owner then
+  asignados:=case when jsonb_typeof(caller->'teams'->sport)='array' then caller->'teams'->sport else '[]'::jsonb end;
+  select coalesce(jsonb_agg(g.value),'[]'::jsonb) into catalogo from jsonb_array_elements(catalogo) g
+  where g.value->>'estado'='activo' and exists(select 1 from jsonb_array_elements(asignados) t where t->>'grupoId'=g.value->>'id' and not coalesce((t->>'archivado')::boolean,false));
+ end if;
+ return jsonb_build_object('grupos',catalogo,'puedeAdministrar',is_owner or rol in('Dirección UGI','Coordinación'));
+end$$;
+revoke all on function public.mc_grupos(text,jsonb) from public,anon,authenticated;
+grant execute on function public.mc_grupos(text,jsonb) to service_role;
+
+-- Pestaña Equipos: el puente envía sus filas (con el ID oculto de cada grupo) y
+-- recibe el catálogo para escribir los avisos. Un cambio en Equipos invalida la
+-- revisión del padrón que estuviera abierta (snapshot_revision).
+alter table mc_private.staging add column equipos jsonb;
+create function mc_private.worker_equipos(p_secret text,p_activity text,p_sheet text,p_rows jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
+declare s mc_private.staging%rowtype;pendiente boolean:=false;
+begin
+ perform mc_private.worker_auth(p_secret);
+ perform pg_advisory_xact_lock_shared(3602027);
+ if to_regclass('mc_private.reset_jobs') is not null then
+  execute 'select exists(select 1 from mc_private.reset_jobs where status=''pending'' and (activity is null or activity=$1))' into pendiente using p_activity;
+  if pendiente then raise exception using errcode='PT409',message='El padrón está en proceso de borrado.';end if;
+ end if;
+ if not exists(select 1 from mc_private.sheet_targets where activity=p_activity and sheet_id=p_sheet) then raise exception 'Destino de equipos inválido.';end if;
+ if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows)>500 or octet_length(p_rows::text)>300000 or exists(
+   select 1 from jsonb_array_elements(p_rows) r where jsonb_typeof(r) is distinct from 'object'
+    or exists(select 1 from jsonb_each(r) f where f.key not in('fila','grupoId','equipoGrupo','tira','estado'))
+    or length(coalesce(r->>'equipoGrupo',''))>160 or length(coalesce(r->>'tira',''))>160 or length(coalesce(r->>'estado',''))>40
+    or coalesce(r->>'grupoId','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    or (r?'fila' and jsonb_typeof(r->'fila') is distinct from 'number')) then
+  raise exception 'Filas de Equipos inválidas.';
+ end if;
+ insert into mc_private.staging(activity) values(p_activity) on conflict do nothing;
+ select * into strict s from mc_private.staging where activity=p_activity for update;
+ if s.equipos is distinct from p_rows then
+  update mc_private.staging set equipos=p_rows,snapshot_revision=snapshot_revision+1 where activity=p_activity;
+ end if;
+ return jsonb_build_object('ok',true,'rows',jsonb_array_length(p_rows),'unchanged',s.equipos is not distinct from p_rows);
+end$$;
+revoke all on function mc_private.worker_equipos(text,text,text,jsonb) from public;
+grant execute on function mc_private.worker_equipos(text,text,text,jsonb) to anon,authenticated;
+create function public.mc_worker_equipos(p_secret text,p_activity text,p_sheet text,p_rows jsonb) returns jsonb language sql security invoker set search_path='' as $$select mc_private.worker_equipos(p_secret,p_activity,p_sheet,p_rows);$$;
+revoke all on function public.mc_worker_equipos(text,text,text,jsonb) from public;
+grant execute on function public.mc_worker_equipos(text,text,text,jsonb) to anon,authenticated;
+create function mc_private.worker_grupos(p_secret text,p_activity text,p_sheet text) returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+ perform mc_private.worker_auth(p_secret);
+ if not exists(select 1 from mc_private.sheet_targets where activity=p_activity and sheet_id=p_sheet) then raise exception 'Destino de equipos inválido.';end if;
+ return mc_private.grupos_catalogo(p_activity);
+end$$;
+revoke all on function mc_private.worker_grupos(text,text,text) from public;
+grant execute on function mc_private.worker_grupos(text,text,text) to anon,authenticated;
+create function public.mc_worker_grupos(p_secret text,p_activity text,p_sheet text) returns jsonb language sql security invoker set search_path='' as $$select mc_private.worker_grupos(p_secret,p_activity,p_sheet);$$;
+revoke all on function public.mc_worker_grupos(text,text,text) from public;
+grant execute on function public.mc_worker_grupos(text,text,text) to anon,authenticated;
+create or replace function mc_private.staging_snapshot(p_uid text,p_activity text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare s mc_private.staging%rowtype;
+begin
+ perform mc_private.staging_rows(p_uid,p_activity);
+ select * into s from mc_private.staging where activity=p_activity;
+ if not found or not s.ready or s.updated_at<clock_timestamp()-interval '15 minutes' then
+   raise exception using errcode='PT409',message='El padrón todavía no tiene una lectura completa y reciente de Google Sheets.';
+ end if;
+ return jsonb_build_object('rows',s.rows,'equipos',s.equipos,'revision',s.snapshot_revision::text,'updatedAt',s.updated_at);
+end$$;
+
+-- Aplica los cambios de la pestaña Equipos dentro de la transacción del padrón.
+-- p_ops: {altas:[{id,equipoGrupo,tira}], renombres:[{id,equipoGrupo,tira}],
+-- reactivaciones:[id], archivos:[id], versiones:[{de,a}]}. Los registros
+-- (padrón, asistencias, evaluaciones) los reescribe el mismo PADRON_SYNC.
+create function mc_private.grupos_aplicar(p_activity text,p_ops jsonb,p_actor text,p_op text) returns void language plpgsql security definer set search_path='' as $$
+declare item jsonb;g mc_private.grupos%rowtype;antes jsonb:='{}'::jsonb;autor text;v_rev bigint;mapa jsonb:='[]'::jsonb;
+begin
+ select record->>'nombre' into autor from mc_private.users where uid=p_actor;
+ -- Renombres en dos pasos, para permitir intercambiar nombres en la misma revisión.
+ for item in select value from jsonb_array_elements(coalesce(p_ops->'renombres','[]'::jsonb)) loop
+  select * into g from mc_private.grupos where id=(item->>'id')::uuid and activity=p_activity and unido_a is null for update;
+  if not found then raise exception using errcode='PT409',message='Cambió la lista de equipos/grupos. Volvé a revisar.';end if;
+  antes:=antes||jsonb_build_object(g.id::text,jsonb_build_object('equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado));
+  update mc_private.grupos set unido_a=id where id=g.id;
+ end loop;
+ for item in select value from jsonb_array_elements(coalesce(p_ops->'renombres','[]'::jsonb)) loop
+  update mc_private.grupos set unido_a=null,equipo_grupo=item->>'equipoGrupo',tira=item->>'tira' where id=(item->>'id')::uuid returning * into g;
+  insert into mc_private.grupos_historial(grupo_id,activity,tipo,antes,despues,actor_uid,operation_id)
+  values(g.id,p_activity,'RENOMBRE',antes->(g.id::text),jsonb_build_object('equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado),p_actor,p_op);
+ end loop;
+ for item in select value from jsonb_array_elements(coalesce(p_ops->'renombres','[]'::jsonb)) loop
+  select * into strict g from mc_private.grupos where id=(item->>'id')::uuid;
+  perform mc_private.grupos_asignaciones(g,'nombre',p_actor,autor);
+  update mc_private.inscripciones set categoria=g.equipo_grupo,equipo=g.tira where activity=p_activity and grupo_id=g.id;
+  if to_regclass('mc_private.inteligencia_cases') is not null then
+   execute 'update mc_private.inteligencia_cases set categoria=$2,equipo=$3,case_key=activity||''|''||rule_code||''|''||$2||''|''||$3,updated_at=now() where grupo_id=$1' using g.id,g.equipo_grupo,g.tira;
+  end if;
+  if to_regclass('mc_private.surveys') is not null then
+   execute 'update mc_private.surveys set categoria=$2,equipo=$3,updated_at=now() where grupo_id=$1' using g.id,g.equipo_grupo,g.tira;
+  end if;
+ end loop;
+ for item in select value from jsonb_array_elements(coalesce(p_ops->'altas','[]'::jsonb)) loop
+  if exists(select 1 from mc_private.grupos where id=(item->>'id')::uuid) then raise exception using errcode='PT409',message='Cambió la lista de equipos/grupos. Volvé a revisar.';end if;
+  insert into mc_private.grupos(id,activity,equipo_grupo,tira,origen,created_by) values((item->>'id')::uuid,p_activity,item->>'equipoGrupo',item->>'tira','sheets',p_actor) returning * into g;
+  insert into mc_private.grupos_historial(grupo_id,activity,tipo,antes,despues,actor_uid,operation_id)
+  values(g.id,p_activity,'ALTA',null,jsonb_build_object('equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado,'origen','sheets'),p_actor,p_op);
+ end loop;
+ for item in select value from jsonb_array_elements(coalesce(p_ops->'reactivaciones','[]'::jsonb)) loop
+  update mc_private.grupos set estado='activo',archived_at=null,archived_by=null where id=(item#>>'{}')::uuid and activity=p_activity and estado='archivado' and unido_a is null returning * into g;
+  if not found then raise exception using errcode='PT409',message='Cambió la lista de equipos/grupos. Volvé a revisar.';end if;
+  insert into mc_private.grupos_historial(grupo_id,activity,tipo,antes,despues,actor_uid,operation_id)
+  values(g.id,p_activity,'REACTIVACION',jsonb_build_object('estado','archivado'),jsonb_build_object('equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado),p_actor,p_op);
+  perform mc_private.grupos_asignaciones(g,'reactivar',p_actor,autor);
+ end loop;
+ for item in select value from jsonb_array_elements(coalesce(p_ops->'archivos','[]'::jsonb)) loop
+  update mc_private.grupos set estado='archivado',archived_at=now(),archived_by=p_actor where id=(item#>>'{}')::uuid and activity=p_activity and estado='activo' and unido_a is null returning * into g;
+  if not found then raise exception using errcode='PT409',message='Cambió la lista de equipos/grupos. Volvé a revisar.';end if;
+  insert into mc_private.grupos_historial(grupo_id,activity,tipo,antes,despues,actor_uid,operation_id)
+  values(g.id,p_activity,'ARCHIVO',jsonb_build_object('estado','activo'),jsonb_build_object('equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado),p_actor,p_op);
+  perform mc_private.grupos_asignaciones(g,'archivar',p_actor,autor);
+ end loop;
+ -- Las versiones del nombre anterior pasan al nombre nuevo: una carga hecha con
+ -- el nombre anterior (por ejemplo, sin conexión) conserva su revisión.
+ for item in select value from jsonb_array_elements(coalesce(p_ops->'versiones','[]'::jsonb)) loop
+  select revision into v_rev from mc_private.versions where activity=p_activity and key=item->>'de';
+  if found then mapa:=mapa||jsonb_build_array(jsonb_build_object('a',item->>'a','revision',v_rev));end if;
+ end loop;
+ delete from mc_private.versions where activity=p_activity and key in(select jsonb_array_elements(coalesce(p_ops->'versiones','[]'::jsonb))->>'de');
+ for item in select value from jsonb_array_elements(mapa) loop
+  insert into mc_private.versions values(p_activity,item->>'a',(item->>'revision')::bigint)
+  on conflict(activity,key) do update set revision=greatest(mc_private.versions.revision,excluded.revision);
+ end loop;
+exception when unique_violation then
+ raise exception using errcode='PT409',message='Dos equipos/grupos quedarían con el mismo nombre. Revisá la pestaña Equipos.';
+end$$;
+revoke all on function mc_private.grupos_aplicar(text,jsonb,text,text) from public,anon,authenticated;
+
 -- Escritura de registros: cada fila de padrón, asistencia y evaluación recibe el ID
--- del grupo de su etiqueta. Un par nuevo sólo se crea desde una carga de padrón; un
--- grupo archivado no recibe personas activas, asistencias ni evaluaciones.
+-- del grupo de su etiqueta. Con la pestaña Equipos, la revisión del padrón aplica
+-- primero los cambios de grupos. Sin ella (puente anterior), un par nuevo sólo se
+-- crea desde una carga de padrón. Un grupo archivado no recibe personas activas,
+-- asistencias ni evaluaciones.
 alter function mc_private.commit_snapshot(jsonb) rename to commit_snapshot_before_grupos;
 revoke all on function mc_private.commit_snapshot_before_grupos(jsonb) from public,anon,authenticated,service_role;
 create function mc_private.commit_snapshot(p jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare kind text:=p#>>'{operation,tipo}';act text:=p->>'activity';item jsonb;fila jsonb;rows jsonb;changes jsonb:='[]'::jsonb;
- gr mc_private.grupos%rowtype;nuevos jsonb:='{}'::jsonb;nuevo jsonb;clave text;etiqueta text;tira text;gid text;result jsonb;
- puede_crear boolean:=kind in('PADRON_SYNC','ALTA_PADRON','ALTA_PADRON_LOTE');
+declare v_tipo text:=p#>>'{operation,tipo}';act text:=p->>'activity';item jsonb;fila jsonb;rows jsonb;changes jsonb:='[]'::jsonb;old jsonb;
+ gr mc_private.grupos%rowtype;nuevos jsonb:='{}'::jsonb;nuevo jsonb;clave text;etiqueta text;tira text;gid text;result jsonb;n bigint;
+ puede_crear boolean:=v_tipo in('PADRON_SYNC','ALTA_PADRON','ALTA_PADRON_LOTE') and jsonb_typeof(p->'grupos') is distinct from 'object';
+ con_ops boolean:=v_tipo='PADRON_SYNC' and jsonb_typeof(p->'grupos')='object';
 begin
- if kind in('PADRON_SYNC','ALTA_PADRON','ALTA_PADRON_LOTE','BAJA_PADRON','LEGAJO','RESET_DATOS') then perform pg_advisory_xact_lock(3602027);
+ if v_tipo in('PADRON_SYNC','ALTA_PADRON','ALTA_PADRON_LOTE','BAJA_PADRON','LEGAJO','RESET_DATOS') then perform pg_advisory_xact_lock(3602027);
  else perform pg_advisory_xact_lock_shared(3602027);end if;
+ if con_ops and not exists(select 1 from mc_private.receipts where activity=act and id=p#>>'{operation,requestId}') then
+  -- Con el bloqueo exclusivo nadie cambia los documentos entre esta comprobación y la del commit.
+  for item in select value from jsonb_array_elements(coalesce(p->'changes','[]'::jsonb)) loop
+   select data into old from mc_private.records where activity=act and kind=item->>'kind' and key=item->'key';
+   if coalesce(old,'null'::jsonb) is distinct from item->'before' then return jsonb_build_object('retry',true);end if;
+  end loop;
+  for item in select value from jsonb_array_elements(coalesce(p->'fichas','[]'::jsonb)) loop
+   select value into old from mc_private.fichas where activity=act and id=item->>'id';
+   if coalesce(old,'null'::jsonb) is distinct from item->'before' then return jsonb_build_object('retry',true);end if;
+  end loop;
+  perform mc_private.grupos_aplicar(act,p->'grupos',p->>'uid',p#>>'{operation,requestId}');
+ end if;
  if jsonb_typeof(p->'changes')='array' then
   for item in select value from jsonb_array_elements(p->'changes') loop
    if item->>'kind' in('padron','asistencia','evaluaciones') and jsonb_typeof(item->'after')='object' then
@@ -285,7 +525,8 @@ begin
       if gr.equipo_grupo<>coalesce(fila->>'categoria','') or gr.tira<>coalesce(nullif(fila->>'equipo',''),'General') then
        raise exception using errcode='PT409',message='El equipo/grupo «'||etiqueta||' · '||tira||'» ya existe como «'||gr.equipo_grupo||' · '||gr.tira||'». Actualizá y usá ese nombre.';
       end if;
-      if gr.estado='archivado' and (item->>'kind'<>'padron' or coalesce((fila->>'activo')::boolean,true)) then
+      -- En la revisión del padrón las asistencias y evaluaciones sólo cambian de nombre.
+      if gr.estado='archivado' and (item->>'kind'='padron' and coalesce((fila->>'activo')::boolean,true) or item->>'kind'<>'padron' and v_tipo<>'PADRON_SYNC') then
        raise exception using errcode='PT409',message='El equipo/grupo «'||gr.equipo_grupo||' · '||gr.tira||'» está archivado. Reactivalo antes de cargar datos.';
       end if;
       gid:=gr.id::text;
@@ -318,6 +559,16 @@ begin
   insert into mc_private.grupos_historial(grupo_id,activity,tipo,antes,despues,actor_uid,operation_id)
   values(gr.id,act,'ALTA',null,jsonb_build_object('equipoGrupo',gr.equipo_grupo,'tira',gr.tira,'estado',gr.estado,'origen','padron'),p->>'uid',p#>>'{operation,requestId}');
  end loop;
+ if con_ops then
+  for gid in select jsonb_array_elements_text(coalesce(p#>'{grupos,archivos}','[]'::jsonb)) loop
+   select count(*) into n from mc_private.records d cross join lateral jsonb_array_elements(coalesce(d.data->'rows','[]'::jsonb)) r
+    where d.activity=act and d.kind='padron' and r->>'grupoId'=gid and coalesce((r->>'activo')::boolean,true);
+   if n>0 then
+    select * into gr from mc_private.grupos where id=gid::uuid;
+    raise exception using errcode='PT409',message='«'||gr.equipo_grupo||' · '||gr.tira||'» todavía tiene '||n||' persona(s) activa(s). Pasalas a otro equipo/grupo o confirmá sus bajas antes de archivarlo.';
+   end if;
+  end loop;
+ end if;
  return result;
 end$$;
 revoke all on function mc_private.commit_snapshot(jsonb) from public,anon,authenticated;
@@ -325,134 +576,6 @@ grant execute on function mc_private.commit_snapshot(jsonb) to service_role;
 create or replace function public.mc_commit(p jsonb) returns jsonb language sql security invoker set search_path='' as $$select mc_private.commit_snapshot(p);$$;
 revoke all on function public.mc_commit(jsonb) from public,anon,authenticated;
 grant execute on function public.mc_commit(jsonb) to service_role;
-
--- Consulta y administración de equipos/grupos.
--- Dirección UGI: todas las actividades. Coordinación: sus actividades.
--- Profe: sólo consulta sus grupos asignados y activos. Consulta/Reemplazante: consulta.
-create function public.mc_grupos(p_action text,p jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare config mc_private.settings%rowtype;caller jsonb;actor text:=p->>'actorUid';sport text:=p->>'activity';rol text;
- is_owner boolean;administra boolean;pendiente boolean:=false;g mc_private.grupos%rowtype;antes mc_private.grupos%rowtype;
- v_nombre text;v_tira text;clave text;v_n bigint;v_version bigint;doc record;newrows jsonb;newkey jsonb;pos integer;tipo text;hist uuid;asignaciones integer:=0;
- op text:=nullif(p->>'requestId','');result jsonb;
-begin
- select * into strict config from mc_private.settings where id;
- select record into caller from mc_private.users where uid=actor for share;
- is_owner:=actor is not distinct from config.owner_uid;rol:=coalesce(caller->>'rol','');
- if caller is null or caller->>'status'<>'activo' or (caller->>'expiresAt' is not null and (caller->>'expiresAt')::timestamptz<=now())
-    or sport is null or not coalesce(config.areas ? sport,false)
-    or not (is_owner or rol='Dirección UGI' or coalesce((caller->'areas') ? sport,false)) then
-  raise exception using errcode='42501',message='Actividad fuera de tu alcance.';
- end if;
- administra:=is_owner or rol in('Dirección UGI','Coordinación');
- if p_action='list' then
-  with activos as (
-   select r->>'grupoId' as gid,count(*) as cantidad from mc_private.records d cross join lateral jsonb_array_elements(coalesce(d.data->'rows','[]'::jsonb)) r
-   where d.activity=sport and d.kind='padron' and coalesce((r->>'activo')::boolean,true) group by 1
-  ), visibles as (
-   select gr.* from mc_private.grupos gr where gr.activity=sport and gr.unido_a is null
-    and (rol<>'Profe' or is_owner or gr.estado='activo' and exists(select 1 from jsonb_array_elements(case when jsonb_typeof(caller->'teams'->sport)='array' then caller->'teams'->sport else '[]'::jsonb end) t
-     where t->>'grupoId'=gr.id::text and not coalesce((t->>'archivado')::boolean,false)))
-  )
-  select coalesce(jsonb_agg(jsonb_build_object('id',vis.id,'equipoGrupo',vis.equipo_grupo,'tira',vis.tira,'estado',vis.estado,'origen',vis.origen,
-    'creado',vis.created_at,'archivado',vis.archived_at,'personasActivas',coalesce(act.cantidad,0)) order by vis.estado,vis.equipo_grupo,vis.tira),'[]'::jsonb)
-   into result from visibles vis left join activos act on act.gid=vis.id::text;
-  return jsonb_build_object('grupos',result,'puedeAdministrar',administra);
- end if;
- if p_action is null or p_action not in('crear','renombrar','archivar','reactivar') then
-  raise exception using errcode='22023',message='Acción de equipos/grupos inválida.';
- end if;
- if not administra then raise exception using errcode='42501',message='Sólo Dirección UGI o Coordinación administran los equipos/grupos.';end if;
- if config.mode<>'ready' then raise exception using errcode='PT409',message='Muni360 está en mantenimiento.';end if;
- perform pg_advisory_xact_lock(3602027);
- if to_regclass('mc_private.reset_jobs') is not null then
-  execute 'select exists(select 1 from mc_private.reset_jobs where status=''pending'' and (activity is null or activity=$1))' into pendiente using sport;
-  if pendiente then raise exception using errcode='PT409',message='Hay un borrado de prueba en curso. No se guardó la operación.';end if;
- end if;
- if op is not null and (char_length(op)>100 or exists(select 1 from mc_private.grupos_historial h where h.activity=sport and h.operation_id=op)) then
-  -- Reintento con el mismo identificador: devuelve el estado sin repetir la operación.
-  select gr.* into g from mc_private.grupos_historial h join mc_private.grupos gr on gr.id=h.grupo_id where h.activity=sport and h.operation_id=op limit 1;
-  if g.id is null then raise exception using errcode='22023',message='Identificador de operación inválido.';end if;
-  return jsonb_build_object('grupo',jsonb_build_object('id',g.id,'equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado),'repetida',true);
- end if;
- if p_action in('crear','renombrar') then
-  v_nombre:=mc_private.grupo_etiqueta(p->>'equipoGrupo');v_tira:=mc_private.grupo_tira(p->>'tira');
-  if v_nombre='' or char_length(v_nombre)>160 or char_length(v_tira)>160 or lower(v_nombre) in('__proto__','constructor','prototype') or lower(v_tira) in('__proto__','constructor','prototype') then
-   raise exception using errcode='22023',message='Escribí el nombre del equipo/grupo (hasta 160 caracteres).';
-  end if;
-  clave:=mc_private.grupo_clave(v_nombre,v_tira);
- end if;
- if p_action<>'crear' then
-  select * into g from mc_private.grupos where id=case when coalesce(p->>'id','') ~* '^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$' then (p->>'id')::uuid end and activity=sport and unido_a is null for update;
-  if not found then raise exception using errcode='22023',message='El equipo/grupo no existe en esta actividad.';end if;
-  antes:=g;
- end if;
- if p_action in('crear','renombrar') then
-  select * into g from mc_private.grupos where activity=sport and unido_a is null and name_key=clave and (p_action='crear' or id<>antes.id);
-  if found then
-   raise exception using errcode='PT409',message='Ya existe «'||g.equipo_grupo||' · '||g.tira||'» en esta actividad'||case when g.estado='archivado' then ' (archivado: reactivalo en lugar de crear otro)' else '' end||'.';
-  end if;
- end if;
- if p_action='crear' then
-  insert into mc_private.grupos(activity,equipo_grupo,tira,origen,created_by) values(sport,v_nombre,v_tira,'muni360',actor) returning * into g;
-  tipo:='ALTA';
- elsif p_action='renombrar' then
-  if antes.equipo_grupo=v_nombre and antes.tira=v_tira then
-   return jsonb_build_object('grupo',jsonb_build_object('id',antes.id,'equipoGrupo',antes.equipo_grupo,'tira',antes.tira,'estado',antes.estado),'sinCambios',true);
-  end if;
-  update mc_private.grupos set equipo_grupo=v_nombre,tira=v_tira where id=antes.id returning * into g;
-  tipo:='RENOMBRE';
-  -- La temporada vigente muestra el nombre nuevo; el ID de cada fila no cambia.
-  for doc in select d.kind,d.key,d.data from mc_private.records d where d.activity=sport and d.kind in('padron','asistencia','evaluaciones')
-   and exists(select 1 from jsonb_array_elements(coalesce(d.data->'rows','[]'::jsonb)) r where r->>'grupoId'=g.id::text) loop
-   pos:=case when doc.kind='padron' then 0 else 1 end;
-   select coalesce(jsonb_agg(case when r.value->>'grupoId'=g.id::text then r.value||jsonb_build_object('categoria',g.equipo_grupo,'equipo',g.tira) else r.value end order by r.ord),'[]'::jsonb)
-    into newrows from jsonb_array_elements(doc.data->'rows') with ordinality r(value,ord);
-   newkey:=case when jsonb_typeof(doc.key)='array' and jsonb_array_length(doc.key)>pos+1
-     and mc_private.grupo_clave(doc.key->>pos,doc.key->>(pos+1))=antes.name_key
-    then jsonb_set(jsonb_set(doc.key,array[pos::text],to_jsonb(g.equipo_grupo)),array[(pos+1)::text],to_jsonb(g.tira)) else doc.key end;
-   if newkey<>doc.key and exists(select 1 from mc_private.records where activity=sport and kind=doc.kind and key=newkey) then
-    raise exception using errcode='PT409',message='Hay registros guardados con el nombre nuevo. Dirección debe revisarlos antes de renombrar.';
-   end if;
-   update mc_private.records set key=newkey,data=jsonb_set(data,'{rows}',newrows) where activity=sport and kind=doc.kind and key=doc.key;
-  end loop;
-  update mc_private.inscripciones set categoria=g.equipo_grupo,equipo=g.tira where activity=sport and grupo_id=g.id;
-  if to_regclass('mc_private.inteligencia_cases') is not null then
-   execute 'update mc_private.inteligencia_cases set categoria=$2,equipo=$3,case_key=activity||''|''||rule_code||''|''||$2||''|''||$3,updated_at=now() where grupo_id=$1' using g.id,g.equipo_grupo,g.tira;
-  end if;
-  if to_regclass('mc_private.surveys') is not null then
-   execute 'update mc_private.surveys set categoria=$2,equipo=$3,updated_at=now() where grupo_id=$1' using g.id,g.equipo_grupo,g.tira;
-  end if;
-  asignaciones:=mc_private.grupos_asignaciones(g,'nombre',actor,caller->>'nombre');
- elsif p_action='archivar' then
-  if antes.estado='archivado' then raise exception using errcode='PT409',message='El equipo/grupo ya está archivado.';end if;
-  select count(*) into v_n from mc_private.records d cross join lateral jsonb_array_elements(coalesce(d.data->'rows','[]'::jsonb)) r
-   where d.activity=sport and d.kind='padron' and r->>'grupoId'=antes.id::text and coalesce((r->>'activo')::boolean,true);
-  if v_n>0 then
-   raise exception using errcode='PT409',message='«'||antes.equipo_grupo||' · '||antes.tira||'» tiene '||v_n||' persona(s) activa(s). Pasalas a otro equipo/grupo o dalas de baja antes de archivarlo.';
-  end if;
-  update mc_private.grupos set estado='archivado',archived_at=now(),archived_by=actor where id=antes.id returning * into g;
-  tipo:='ARCHIVO';
-  asignaciones:=mc_private.grupos_asignaciones(g,'archivar',actor,caller->>'nombre');
- else
-  if antes.estado='activo' then raise exception using errcode='PT409',message='El equipo/grupo ya está activo.';end if;
-  update mc_private.grupos set estado='activo',archived_at=null,archived_by=null where id=antes.id returning * into g;
-  tipo:='REACTIVACION';
-  asignaciones:=mc_private.grupos_asignaciones(g,'reactivar',actor,caller->>'nombre');
- end if;
- insert into mc_private.grupos_historial(grupo_id,activity,tipo,antes,despues,actor_uid,operation_id)
- values(g.id,sport,tipo,case when antes.id is null then null else jsonb_build_object('equipoGrupo',antes.equipo_grupo,'tira',antes.tira,'estado',antes.estado) end,
-  jsonb_build_object('equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado,'origen',g.origen),actor,op) returning id into hist;
- -- Registro en Cambios y nueva proyección de la actividad en Sheets.
- update mc_private.activities set version=version+1 where name=sport returning version into v_version;
- insert into mc_private.audit values(sport,'grupo_'||hist::text,jsonb_build_object('id','grupo_'||hist::text,'fecha',now(),'uid',actor,'autor',caller->>'nombre','rol',rol,
-  'tipo','GRUPO_'||tipo,'deporte',sport,'categoria',g.equipo_grupo,'equipo',g.tira,'jugador','','grupoId',g.id,
-  'antes',case when antes.id is null then null else jsonb_build_object('equipoGrupo',antes.equipo_grupo,'tira',antes.tira,'estado',antes.estado) end,
-  'despues',jsonb_build_object('equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado),'version',v_version));
- insert into mc_private.outbox values(sport,v_version,now()) on conflict(activity) do update set version=excluded.version,updated_at=excluded.updated_at;
- return jsonb_build_object('grupo',jsonb_build_object('id',g.id,'equipoGrupo',g.equipo_grupo,'tira',g.tira,'estado',g.estado),'asignacionesActualizadas',asignaciones);
-end$$;
-revoke all on function public.mc_grupos(text,jsonb) from public,anon,authenticated;
-grant execute on function public.mc_grupos(text,jsonb) to service_role;
 
 -- Asignaciones a profes: la lista sale del catálogo de grupos activos (también los
 -- grupos sin personas) y cada asignación guarda el ID. Las asignaciones de grupos

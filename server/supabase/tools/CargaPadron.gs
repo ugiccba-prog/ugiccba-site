@@ -2,7 +2,8 @@
 // Formato (igual en todas las planillas): Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado | ID fila (oculto)
 // La columna Estado la escribe el puente. Nada de esto borra personas: las bajas se autorizan en Muni360.
 var CARGA_PADRON_ENCABEZADO_UGI=['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado','ID fila'];
-function filasCargaPadronUGI(values){
+// opciones (opcional): {equipos, catalogo} para avisar nombres anteriores o grupos fuera de Equipos.
+function filasCargaPadronUGI(values,opciones){
  var staging=[],estados=[],ids=[],dnis={},nombres={},seenIds={};
  function txt(v){return String(v==null?'':v).replace(/\s+/g,' ').trim();}
  function clave(a,n){return (a+' '+n).normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es').split(/[^a-z0-9ñ]+/).filter(Boolean).sort().join(' ');}
@@ -19,6 +20,7 @@ function filasCargaPadronUGI(values){
   else if(dni&&!/^\d{7,8}$/.test(dni))estado='DNI inválido: 7 u 8 números';
   else if(dni&&dnis[dni])estado='DNI repetido (fila '+dnis[dni]+')';
   else if(nombres[k]&&(!dni||!nombres[k].dni))estado='Nombre repetido (fila '+nombres[k].fila+'): agregá el DNI';
+  else if(opciones&&typeof avisoGrupoCargaUGI==='function')estado=avisoGrupoCargaUGI(categoria,tira,opciones.equipos,opciones.catalogo)||estado;
   if(dni&&!dnis[dni])dnis[dni]=fila;
   if(k&&!nombres[k])nombres[k]={fila:fila,dni:dni};
   seenIds[filaId]=true;estados.push(estado);
@@ -54,14 +56,14 @@ function prepararCargaPadronUGI(sheet,head,rows){
  return true;
 }
 // Devuelve las filas para revisar en Muni360 (rango completo) y deja el Estado de cada fila al día.
-function leerCargaPadronUGI(sheet){
+function leerCargaPadronUGI(sheet,opciones){
  var ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A1:G1","'CargaPadron'!A2:G"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
  var head=(ranges[0].values||[])[0]||[],rows=ranges[1].values||[];
  if(prepararCargaPadronUGI(sheet,head,rows)){
   ranges=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A2:G"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;rows=ranges[0].values||[];
  }
 
- var carga=filasCargaPadronUGI(rows),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
+ var carga=filasCargaPadronUGI(rows,opciones),actual=rows.map(function(r){return String((r&&r[5])==null?'':r[5]);});
  var oldIds=rows.map(function(r){return String((r&&r[6])==null?'':r[6]);});
  if(JSON.stringify(carga.ids)!==JSON.stringify(oldIds)&&carga.ids.length)Sheets.Spreadsheets.Values.update({values:carga.ids.map(function(id){return [id];})},sheet,"'CargaPadron'!G2:G"+(carga.ids.length+1),{valueInputOption:'RAW'});
  if(JSON.stringify(carga.estados)!==JSON.stringify(actual)){
@@ -77,7 +79,14 @@ function actualizarStagingPadronUGI(t,rpc,props){
  var common={p_activity:t.activity,p_sheet:t.sheet_id};
  function send(action,args){var result=rpc('mc_worker_padron_batch',Object.assign({},common,{p_action:action},args||{}));if(result.ok!==true)throw Error('No se confirmó '+action);return result;}
  try{
-  var rows=leerCargaPadronUGI(t.sheet_id),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows))),batch=Utilities.getUuid();
+  // Primero la pestaña Equipos (si la base ya tiene la migración 031); después CargaPadron con sus avisos.
+  var catalogo=null,equipos=null;
+  try{catalogo=rpc('mc_worker_grupos',common);}catch(sinGrupos){catalogo=null;}
+  if(Array.isArray(catalogo)&&typeof leerEquiposUGI==='function'){
+   equipos=leerEquiposUGI(t.sheet_id,catalogo);
+   var eq=rpc('mc_worker_equipos',Object.assign({},common,{p_rows:equipos}));if(eq.ok!==true)throw Error('No se confirmó Equipos');
+  }
+  var rows=leerCargaPadronUGI(t.sheet_id,equipos?{equipos:equipos,catalogo:catalogo}:null),hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(rows))),batch=Utilities.getUuid();
   var begin=send('begin',{p_batch:batch,p_total:rows.length,p_hash:hash});
   if(begin.unchanged)return;
   for(var i=0;i<rows.length;i+=500){var part=rows.slice(i,i+500),ack=send('part',{p_batch:batch,p_offset:i,p_rows:part});if(ack.rows!==part.length)throw Error('Parte incompleta');}

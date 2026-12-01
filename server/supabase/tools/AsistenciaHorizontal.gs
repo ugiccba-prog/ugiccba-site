@@ -2,9 +2,13 @@
 function tablasAsistenciaHorizontalUGI(state,activity){
  var groups=new Map(),out={},activityDates=new Set(),food=activity==='Colonia',inactive=new Set();
  var norm=function(v){return String(v||'').trim().toLocaleLowerCase('es');};
+ // Cada pestaña sigue a un grupo por su ID (grupoId); sin ID, por el nombre.
+ var porNombre=new Map(),porGrupo={};
  function ensure(r){
-  var cat=String(r.categoria||'Sin categoría').trim(),eq=String(r.equipo||'General').trim()||'General',key=JSON.stringify([cat,eq]);
-  if(!groups.has(key))groups.set(key,{cat:cat,eq:eq,people:new Map(),aliases:new Map(),dates:new Set(),rows:[]});
+  var cat=String(r.categoria||'Sin categoría').trim(),eq=String(r.equipo||'General').trim()||'General',nombre=JSON.stringify([cat,eq]);
+  var key=r.grupoId?'id:'+r.grupoId:(porNombre.get(nombre)||nombre);
+  if(!groups.has(key))groups.set(key,{cat:cat,eq:eq,grupoId:r.grupoId||'',people:new Map(),aliases:new Map(),dates:new Set(),rows:[]});
+  if(!porNombre.has(nombre))porNombre.set(nombre,key);
   return groups.get(key);
  }
  (state.padron||[]).forEach(function(p){
@@ -41,7 +45,31 @@ function tablasAsistenciaHorizontalUGI(state,activity){
   function totalRow(label,key){return [label].concat(totals.map(function(t){return t.conflict?'Revisar':t.valid?t[key]:'Sin registros';}));}
   rows.push(totalRow('Total presentes','present'));
   if(food){rows.push(totalRow('Total comedor','meals'));rows.push(totalRow('Total vianda','without'));}
-  out[title]=rows;
+  out[title]=rows;if(g.grupoId)porGrupo[g.grupoId]=title;
  });
+ Object.defineProperty(out,'gruposAsist',{value:porGrupo,enumerable:false});
  return out;
+}
+// Renombra en el lugar la pestaña de un grupo (identificada por el metadato muni360.grupoId) y marca
+// con su ID las pestañas que todavía no lo tienen. Devuelve la cantidad de cambios.
+function pestanasAsistPorGrupoUGI(sheet,porGrupo){
+ var ids=Object.keys(porGrupo||{});if(!ids.length)return 0;
+ var info=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties(sheetId,title),developerMetadata(metadataId,metadataKey,metadataValue))'}).sheets||[];
+ var porId={},porTitulo={},req=[];
+ info.forEach(function(s){porTitulo[s.properties.title]=s;(s.developerMetadata||[]).forEach(function(m){if(m.metadataKey==='muni360.grupoId')porId[m.metadataValue]=s;});});
+ function marcada(s){return (s.developerMetadata||[]).some(function(m){return m.metadataKey==='muni360.grupoId';});}
+ ids.forEach(function(id){
+  var title=porGrupo[id],tab=porId[id],ocupada=porTitulo[title];
+  if(tab){
+   if(tab.properties.title===title)return;
+   // Una pestaña vieja sin ID con el nombre nuevo se aparta para no perder datos.
+   if(ocupada&&ocupada!==tab){if(marcada(ocupada))return;req.push({updateSheetProperties:{properties:{sheetId:ocupada.properties.sheetId,title:(title.slice(0,85)+' · anterior')},fields:'title'}});}
+   req.push({updateSheetProperties:{properties:{sheetId:tab.properties.sheetId,title:title},fields:'title'}});
+   porTitulo[title]=tab;
+  }else if(ocupada&&!marcada(ocupada)){
+   req.push({createDeveloperMetadata:{developerMetadata:{metadataKey:'muni360.grupoId',metadataValue:id,location:{sheetId:ocupada.properties.sheetId},visibility:'DOCUMENT'}}});
+  }
+ });
+ if(req.length)Sheets.Spreadsheets.batchUpdate({requests:req},sheet);
+ return req.length;
 }
