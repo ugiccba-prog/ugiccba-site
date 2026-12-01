@@ -391,7 +391,7 @@ El 01/12/2026, a las 10:56 de Buenos Aires, la planilla oficial de Colonia tení
 
 ## Migración 032 · Equipos habilitado por actividad · aplicada el 01/12/2026
 
-Aplicada como `muni360_equipos_habilitados_032`. Edge Function v31 sin cambios (compatible). Pendiente desde la PC: Edge Function v32 (sólo mensajes) y `clasp push` del puente. Detalle en [muni360-grupos.md](muni360-grupos.md#habilitar-equipos-en-otra-actividad-migración-032).
+La migración `muni360_equipos_habilitados_032` quedó aplicada y el puente institucional se publicó por clasp. El 01/12/2026 a las 14:49 ART se desplegó `muni360` v32 con `verify_jwt: false`. Se descargó la función publicada y sus 11 archivos coincidieron byte a byte con `bd10c9a`. El primer uso de verificación respondió HTTP 200 a las 14:50 ART. Los registros de la v32 mostraron el arranque y la respuesta. Equipos sigue habilitado únicamente en Colonia. [Detalle de la migración y del despliegue](muni360-grupos.md#habilitar-equipos-en-otra-actividad-migración-032).
 
 ## Actualización 01/12/2026 · Cancelar borrado de prueba
 
