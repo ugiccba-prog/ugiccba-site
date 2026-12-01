@@ -1,14 +1,22 @@
-# Muni360 · Continuidad vigente al 29/11/2026
+# Muni360 · Continuidad vigente al 01/12/2026
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
-## Borrar datos de prueba (30/11/2026)
+## Borrado seguro y cancelación coordinada (01/12/2026)
 
-En **Administración** (`/muni360/admin/`, solo la cuenta propietaria) hay una tarjeta **Borrar datos de prueba**: se elige una actividad o todas y se escribe `BORRAR TODO`. Borra personas, padrones, asistencias, evaluaciones, sesiones, fichas DUA y legajos, versiones, recibos, auditoría, temporadas archivadas, alertas de Inteligencia, competencias, inscripciones y movimientos del registro institucional, personas sin inscripción, huellas de DNI y la lectura de `CargaPadron`; encola una proyección para que las planillas queden vacías. No toca usuarios, permisos, asignaciones de equipos, gestos ni cuestionarios, ni las filas escritas en `CargaPadron` (se vacían a mano). Cada borrado queda registrado en `mc_private.resets` sólo con conteos. Código: `server/supabase/sql/027_reset_pruebas.sql` (`mc_reset_pruebas`), ruta `/api/admin/reset-pruebas` en `core.mjs`, `assets/scripts/muni360-admin.js`. Prueba: `server/supabase/tests/reset-pruebas.test.mjs`. **Es para la etapa de pruebas:** antes de cargar datos reales conviene retirarla o restringirla.
+Producción: rama `main`, Edge Function `muni360` v30, migraciones 027–030 aplicadas y puente institucional protocolo 2. Release de código `3d8b464222cc74806e53861aa458bf89cf9d34b2`.
 
-## Cancelar un borrado de prueba (01/12/2026)
+En Administración, exclusivamente la cuenta propietaria puede solicitar un borrado de prueba por actividad o total, con confirmación expresa. El puente verifica respaldos privados, vacía la entrada de Sheets y confirma todos los pasos antes del borrado de la base. Conserva usuarios, permisos y configuración. Cancelar solicita detener el proceso; las actividades siguen bloqueadas hasta que el puente confirme que terminó cualquier vaciado en curso. Si hay una operación externa incierta no se repite ni se desbloquea automáticamente. Las planillas ya vaciadas no se restauran solas; su respaldo permanece en la carpeta exclusiva del propietario.
 
-Mientras un borrado está pendiente, las actividades alcanzadas no aceptan operaciones (y todas, si el alcance es "Todas las actividades"). Si el puente se traba (planilla editada durante el proceso, respaldo que no verifica), en la tarjeta **Borrar datos de prueba** aparece **Cancelar borrado** (solo cuenta propietaria, ruta `/api/admin/reset-cancelar`, migración `029_reset_cancelar.sql`, función `mc_private.reset_cancel`). Cancelar marca el trabajo como `cancelled`, no borra nada de la base y libera la escritura. Las planillas `CargaPadron` que el puente ya había vaciado quedan vacías; su respaldo está en la carpeta privada `Muni360 - Respaldos exclusivos de borrado de pruebas`. El puente deja de avanzar el trabajo cancelado (`El borrado ya no está pendiente.`). Prueba: `server/supabase/tests/reset-pruebas.test.mjs`. La función de prueba `muni360-verificacion` quedó retirada (responde 410).
+No usar con datos reales sin revisar el alcance; deshabilitar el borrado al terminar la etapa de pruebas. Los registros históricos siguientes describen versiones anteriores.
+
+### Despliegue y limpieza
+
+- Migración 030 aplicada con una comprobación transaccional adicional de ausencia de borrados pendientes; el primer intento falló por sintaxis sin aplicar cambios, el segundo fue exitoso. No se reaplicó 029.
+- Apps Script publicado y comprobado mediante lectura del código remoto. Edge v30 activa. Administración y su JS HTTP 200, comprobación pública del servidor HTTP 200 y acceso administrativo sin autenticación HTTP 401.
+- 356 pruebas previas aprobadas (223 generales y 133 servidor), 39 archivos públicos verificados; la prueba específica 030 usa esquema aislado y simulación de Sheets, no un borrado productivo concurrente.
+- Eliminadas las ramas integradas `claude/dazzling-fermi-ewhmrk` y `fix/padron-browser-verification-20261130` tras verificar que sus commits son ancestros de main. Conservadas cuatro ramas divergentes con cambios exclusivos: diseño, documentación de portada, estadísticas de competencia y linting. No hay PR abiertos al momento de la limpieza.
+- Se conservaron 295 personas, 24 usuarios, 25 planillas y cero borrados. La comprobación inicial del nuevo protocolo quedó pendiente del siguiente disparador automático. GitHub Pages, Site checks y domain bundle aprobados; ejecución de migración CI [46630451969](https://github.com/ugiccba-prog/ugiccba-site/actions/runs/46630451969) en curso al comprobar.
 
 ## Padrón desde el Sheets de la actividad (30/11/2026) · Edge Function v27 desplegada
 
