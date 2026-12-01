@@ -2,6 +2,21 @@
 
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
+## Equipos/grupos con identidad permanente · etapa 1 (01/12/2026, sin desplegar)
+
+Rama `claude/muni360-permanent-group-identity-sxeg1j`. Diseño, decisiones, etapas y procedimiento de despliegue en [muni360-grupos.md](muni360-grupos.md).
+
+- **Qué:** cada par Equipo/Grupo + Tira de una actividad pasa a tener un ID permanente (`mc_private.grupos`), con historial (`mc_private.grupos_historial`) y sin borrado (sólo archivo). Cada fila de padrón, asistencia y evaluación guarda `grupoId`; también lo guardan las asignaciones de profes, las inscripciones, las alertas y los cuestionarios. Renombrar cambia la etiqueta de la temporada vigente sin tocar ningún ID. Nombres únicos por actividad (sin distinguir mayúsculas, tildes ni signos), incluidos los archivados.
+- **Permisos:** Dirección UGI administra todas las actividades; Coordinación, sólo las suyas; Profe sólo consulta sus grupos asignados y activos. Las asignaciones de un grupo archivado quedan en pausa y vuelven al reactivarlo.
+- **Código:** migración `031_grupos.sql` (tablas, migración idempotente de las claves actuales, `mc_grupos`, `mc_team_access`, escritura y respaldos con grupos); Edge Function v31 (`domain.mjs`, `core.mjs`, `policy.mjs`) con rutas `/api/grupos/*` todavía sin pantalla. Portal, `CargaPadron` y puente de Sheets sin cambios.
+- **Verificación (en este entorno, sin Google ni Supabase reales):**
+  - `test:server` 141: 8 nuevas en `grupos.test.mjs`; además `core`, `reset-pruebas`, `maintenance` (respaldo y restauración con grupos) y `browser-flow` aplican 031.
+  - `check:server:browser` aprobado; `test:muni360` 223; `test:mental` 15; `lint:js` y `lint:css` sin errores; `check:muni360-public` 39 archivos.
+  - Compatibilidad en las dos direcciones: el código v30 de la Edge Function pasa core, borrado, respaldo y recorrido en navegador con 031; el v31 pasa toda la suite sin 031.
+- **Pendiente:**
+  - Despliegue (consulta previa de sólo lectura, aplicar 031, Edge Function v31) con aprobación.
+  - Etapa 2 (pestaña `Equipos`, desplegables dependientes y pestañas `Asist · …` identificadas por ID) y etapa 3 (grupos nuevos, renombrados y archivados dentro de **Revisar padrón desde Sheets**).
+
 ## Borrado seguro y cancelación coordinada (01/12/2026)
 
 Producción: rama `main`, Edge Function `muni360` v30, migraciones 027–030 aplicadas y puente institucional protocolo 2. Release de código `3d8b464222cc74806e53861aa458bf89cf9d34b2`.

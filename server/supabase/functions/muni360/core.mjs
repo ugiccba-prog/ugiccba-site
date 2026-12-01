@@ -4,7 +4,7 @@ import {handleInteligencia} from './inteligencia.mjs';
 import {handlePublicSurveys,handleSurveys} from './surveys.mjs';
 import {handleComunidad} from './comunidad.mjs';
 import {AccessError,actorFrom,authorize,validateAccess,ROLES,CAPS,equipoRestringido,evaluacionesHabilitadas} from './policy.mjs';
-import {sha,copy,resource,empty,applyOperation,visible,auditSlice,puedeVerObservacion,previewPadron,nameKey} from './domain.mjs';
+import {sha,copy,resource,empty,applyOperation,visible,auditSlice,puedeVerObservacion,previewPadron,nameKey,grupoDelCatalogo} from './domain.mjs';
 const groupTypes=['ALTA_PADRON','BAJA_PADRON','ASISTENCIA','EVALUACION','DUA','LEGAJO','RECONOCIMIENTO'];
 const norm=x=>String(x||'').trim().toLowerCase();
 const rosterDnis=rows=>[...new Set((rows||[]).map(r=>String(r.dni??'').replace(/[.\s]/g,'')).filter(x=>/^\d{7,8}$/.test(x)))];
@@ -14,6 +14,18 @@ async function institutionalRegistry(rpc,actor,activity,rows,loaded){
  registry.dniIds=Object.fromEntries(rosterDnis(rows).map(dni=>{const known=(loaded.identities||[]).find(r=>r[0]===sha(loaded.idSecret+':'+dni));return [dni,known?{id:known[1],status:known[2]}:null];}));
  return registry;
 }
+// Catálogo de equipos/grupos (migración 031). Sin la migración se conserva el comportamiento anterior.
+async function catalogoGrupos(rpc,actor,activity){
+ try{return (await rpc('mc_grupos',{p_action:'list',p:{actorUid:actor.id,activity}})).grupos;}
+ catch(e){if(e.code==='42883'||e.dbCode==='42883'||e.dbCode==='PGRST202')return null;throw e;}
+}
+// Las altas manuales usan el nombre registrado del grupo y no cargan personas en un grupo archivado.
+function grupoCanonico(grupos,categoria,equipo){
+ const g=typeof categoria==='string'&&typeof equipo==='string'?grupoDelCatalogo(grupos,categoria,equipo):null;
+ if(g?.estado==='archivado')throw new AccessError('CONFLICTO','El equipo/grupo «'+g.equipoGrupo+' · '+g.tira+'» está archivado. Reactivalo antes de asignarle personas.',409);
+ return g?{categoria:g.equipoGrupo,equipo:g.tira}:{categoria,equipo};
+}
+const GRUPOS_RUTAS={'/api/grupos/list':'list','/api/grupos/crear':'crear','/api/grupos/renombrar':'renombrar','/api/grupos/archivar':'archivar','/api/grupos/reactivar':'reactivar'};
 const equal=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
 export function documents(state){
  const map=new Map();
@@ -42,7 +54,7 @@ export function prepare(loaded,d,actor,now=()=>new Date().toISOString()){
 function versionesEquipos(versions,actor,activity,state){
  const rosterIds=new Set(state.padron.map(p=>p.id));
  const eligible=new Set(state.padron.map(p=>JSON.stringify([norm(p.categoria),norm(p.equipo),norm(p.jugador)])));
- const groups=new Set((actor.teams[activity]||[]).map(p=>JSON.stringify([norm(p.categoria),norm(p.equipo)])));
+ const groups=new Set((actor.teams[activity]||[]).filter(p=>!p.archivado).map(p=>JSON.stringify([norm(p.categoria),norm(p.equipo)])));
  return Object.fromEntries(Object.entries(versions).filter(([key])=>{
   try{
    const [type,category,team,,name]=JSON.parse(key);
@@ -115,16 +127,28 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
    if(d.deporte!=null&&(typeof d.deporte!=='string'||!areas.includes(d.deporte)))throw new AccessError('VALIDACION','Actividad inválida.',400);
    return {ok:true,...await rpc('mc_reset_pruebas',{p_uid:actor.id,p_confirm:typeof d.confirmacion==='string'?d.confirmacion:'',p_activity:d.deporte??null})};
   }
+  if(input.path.startsWith('/api/grupos/')){
+   const action=GRUPOS_RUTAS[input.path];
+   if(!action)throw new AccessError('RUTA','Ruta inexistente.',404);
+   if(typeof d.deporte!=='string'||!actor.areas.includes(d.deporte))throw new AccessError('PERMISOS','No tenés acceso a esa actividad.');
+   if(action!=='list'&&!/^[a-zA-Z0-9_-]{16,100}$/.test(d.requestId||''))throw new AccessError('VALIDACION','Identificador de operación inválido.',400);
+   return {ok:true,...await rpc('mc_grupos',{p_action:action,p:{actorUid:actor.id,activity:d.deporte,id:d.id,equipoGrupo:d.equipoGrupo,tira:d.tira,requestId:d.requestId}})};
+  }
   if(input.path==='/api/padron/link'){authorize(actor,{deporte:d.deporte,tipo:'PADRON_SYNC'});return {ok:true,...await rpc('mc_sheet_link',{p_uid:actor.id,p_activity:d.deporte})};}
   if(input.path==='/api/padron/preview'){
    authorize(actor,{deporte:d.deporte,tipo:'PADRON_SYNC'});
    const snapshot=await rpc('mc_staging_snapshot',{p_uid:actor.id,p_activity:d.deporte}),rows=snapshot.rows,l=await service('load',{uid:actor.id,activity:d.deporte,dnis:rosterDnis(rows)}),current=actorFrom(l.actor,areas,now(),owner);authorize(current,{deporte:d.deporte,tipo:'PADRON_SYNC'});
-   const registry=await institutionalRegistry(rpc,current,d.deporte,rows,l);
+   const registry=await institutionalRegistry(rpc,current,d.deporte,rows,l);registry.grupos=await catalogoGrupos(rpc,current,d.deporte);
    return {ok:true,...previewPadron(l.state,rows,current,d.decisiones||{},registry),updatedAt:snapshot.updatedAt,revision:l.versions[resource({tipo:'PADRON_SYNC',deporte:d.deporte})]||0,temporada:l.meta.temporada};
   }
   if(input.path!=='/api/operations'&&!input.path.startsWith('/api/sheets/'))throw new AccessError('RUTA','Ruta inexistente.',404);
   if(d.tipo==='LOGOUT')return {ok:true};
   authorize(actor,d.tipo==='RESULTADO'||input.path==='/api/sheets/sync'?{...d,tipo:'LECTURA'}:input.path==='/api/sheets/staging'?{...d,tipo:'ALTA_PADRON'}:d);
+  if(input.path==='/api/operations'&&['ALTA_PADRON','ALTA_PADRON_LOTE'].includes(d.tipo)){
+   const grupos=await catalogoGrupos(rpc,actor,d.deporte);
+   if(grupos&&d.tipo==='ALTA_PADRON')Object.assign(d,grupoCanonico(grupos,d.categoria,d.equipo));
+   if(grupos&&d.tipo==='ALTA_PADRON_LOTE'&&Array.isArray(d.grupos))d.grupos=d.grupos.map(g=>g&&typeof g==='object'?{...g,...grupoCanonico(grupos,g.categoria,g.equipo)}:g);
+  }
   if(input.path==='/api/sheets/sync'){const l=await service('load',{uid:actor.id,activity:d.deporte});if(l.meta.projectedVersion<l.meta.version)throw new AccessError('SINCRONIZACION','La copia se procesa en segundo plano. Actualizá en unos minutos.',409);return {ok:true,verified:true,actividad:d.deporte,version:l.meta.version};}
   if(input.path==='/api/sheets/staging')return {ok:true,rows:await rpc('mc_staging',{p_uid:actor.id,p_activity:d.deporte})};
   if(d.tipo==='EXPORTAR')return {ok:true};
@@ -151,7 +175,7 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
     let backup=null;if(current.id===owner){try{backup=await rpc('mc_backup_status',{p_uid:current.id});}catch(_){/* Optional status must not block access to confirmed records. */}}
     return {ok:true,...out,versiones:scopedCoach?versionesEquipos(loaded.versions,current,d.deporte,out):loaded.versions,temporada:loaded.meta.temporada,version:loaded.meta.version,archivos:scopedCoach?[]:loaded.archives,...(scopedCoach?{scopeEquipos:true,evaluacionesHabilitadas:evaluacionesHabilitadas(current,d.deporte),accessVersion:current.version}:{}),sheetsStatus:loaded.meta.projectedVersion>=loaded.meta.version?'synced':'pending',backup};
    }
-   if(d.tipo==='PADRON_SYNC')loaded.registry=await institutionalRegistry(rpc,current,d.deporte,d.rows,loaded);
+   if(d.tipo==='PADRON_SYNC'){loaded.registry=await institutionalRegistry(rpc,current,d.deporte,d.rows,loaded);loaded.registry.grupos=await catalogoGrupos(rpc,current,d.deporte);}
    const payload=prepare(loaded,d,current),result=await rpc('mc_commit',{p:payload});if(!result.retry)return result;
   }
   throw new AccessError('RED','Hay otra carga en curso. Se reintentará con el mismo identificador.',503);

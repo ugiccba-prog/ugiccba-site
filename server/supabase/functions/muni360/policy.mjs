@@ -14,8 +14,12 @@ function actorFrom(record, areas, now=Date.now(), owner=null) {
   return {id:record.uid,nombre:record.nombre,rol:record.rol,areas:record.uid===owner?areas:(record.areas||[]).filter(a=>areas.includes(a)),capabilities:{...defaults(record.rol),...record.capabilities,...(record.uid===owner||record.rol==='Dirección UGI'?Object.fromEntries(CAPS.map(k=>[k,true])):{})},version:record.version,teams:record.teams||{}};
 }
 const equipoRestringido = (actor, activity) => actor.rol === 'Profe';
+// Una asignación de un grupo archivado queda en pausa. Si la fila y la asignación
+// tienen ID de grupo se comparan los IDs; si no, los nombres vigentes.
 const equipoAsignado = (actor, activity, row) => (actor.teams?.[activity] || []).some(
-  group => group.categoria === row.categoria && group.equipo === row.equipo
+  group => !group.archivado && (group.grupoId && row.grupoId
+    ? group.grupoId === row.grupoId
+    : group.categoria === row.categoria && group.equipo === row.equipo)
 );
 const evaluacionesHabilitadas = () => true;
 function authorize(actor, d) {
