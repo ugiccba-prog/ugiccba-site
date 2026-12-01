@@ -1,7 +1,7 @@
 -- Safe reset: queued by owner, executed only by the authorized institutional bridge
 -- after a private verified database backup and verified cleanup of all selected Sheets.
 begin;
-create table mc_private.reset_control(id boolean primary key default true check(id),enabled boolean not null default true);
+create table mc_private.reset_control(id boolean primary key default true check(id),enabled boolean not null default true, private_backup_checked_at timestamptz);
 insert into mc_private.reset_control default values;
 create table mc_private.reset_jobs(
  id uuid primary key default gen_random_uuid(), uid text not null, activity text, targets jsonb not null,
@@ -74,7 +74,7 @@ create function mc_private.reset_status(p_uid text) returns jsonb language plpgs
 declare j mc_private.reset_jobs%rowtype;begin
  perform mc_private.reset_assert_owner(p_uid);
  select * into j from mc_private.reset_jobs order by created_at desc limit 1;
- return jsonb_build_object('enabled',(select enabled from mc_private.reset_control where id),'jobId',j.id,'status',j.status,'alcance',coalesce(j.activity,'Todas las actividades'),'total',jsonb_array_length(j.targets),'cleared',(select count(*) from jsonb_object_keys(j.cleared)),'backup',j.db_backup is not null,'errorAt',j.last_error_at,'projectionPending',(select count(*) from mc_private.outbox o where j.id is not null and (j.activity is null or o.activity=j.activity)),'conteos',j.result->'conteos');
+ return jsonb_build_object('enabled',(select enabled from mc_private.reset_control where id),'backupReady',coalesce((select private_backup_checked_at>now()-interval '15 minutes' from mc_private.reset_control where id),false),'jobId',j.id,'status',j.status,'alcance',coalesce(j.activity,'Todas las actividades'),'total',jsonb_array_length(j.targets),'cleared',(select count(*) from jsonb_object_keys(j.cleared)),'backup',j.db_backup is not null,'errorAt',j.last_error_at,'projectionPending',(select count(*) from mc_private.outbox o where j.id is not null and (j.activity is null or o.activity=j.activity)),'conteos',j.result->'conteos');
 end$$;
 revoke all on function mc_private.reset_status(text) from public,anon,authenticated;
 grant execute on function mc_private.reset_status(text) to service_role;
@@ -89,6 +89,7 @@ declare t jsonb;n integer;begin
  perform pg_advisory_xact_lock(3602027);
  if not (select enabled from mc_private.reset_control where id) then raise exception using errcode='42501',message='El borrado de prueba está deshabilitado.';end if;
  if exists(select 1 from mc_private.reset_jobs where status='pending') then raise exception using errcode='PT409',message='Hay un borrado en curso. Consultá su estado.';end if;
+ if not coalesce((select private_backup_checked_at>now()-interval '15 minutes' from mc_private.reset_control where id),false) then raise exception using errcode='PT409',message='El puente todavía no verificó el respaldo privado.';end if;
  select count(*) into n from mc_private.activities where p_activity is null or name=p_activity;
  select coalesce(jsonb_agg(jsonb_build_object('activity',a.name,'sheet_id',s.sheet_id) order by a.name),'[]') into t from mc_private.activities a join mc_private.sheet_targets s on s.activity=a.name where (p_activity is null or a.name=p_activity) and s.sheet_id is not null;
  if n=0 or n<>jsonb_array_length(t) then raise exception using errcode='PT409',message='Faltan planillas oficiales registradas; no se inició el borrado.';end if;
@@ -135,6 +136,10 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare j mc_private.reset_jobs%rowtype;b jsonb; extra jsonb; k text; t jsonb; r jsonb;
 begin
  perform mc_private.source_auth(p_secret);
+ if p_action='preflight' then
+  update mc_private.reset_control set private_backup_checked_at=case when p_report->>'private'='true' then now() else null end where id;
+  return jsonb_build_object('ok',true);
+ end if;
  if p_action='list' then
   select * into j from mc_private.reset_jobs where status='pending';
   return case when not found then jsonb_build_object('pending',false) else jsonb_build_object('pending',true,'id',j.id,'targets',j.targets,'backup',j.db_backup,'sheetBackups',j.sheet_backups,'cleared',j.cleared) end;
