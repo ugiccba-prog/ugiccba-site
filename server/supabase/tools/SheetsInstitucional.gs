@@ -366,9 +366,10 @@ function procesarBorradoPruebasUGI(rpc,props){
  function call(action,job,activity,report){return rpc('mc_reset_worker',{p_action:action,p_job:job||null,p_activity:activity||null,p_report:report||null});}
  var job=call('list');
  if(!job.pending)return false;
+ try{
  var owner=Session.getEffectiveUser().getEmail().toLowerCase();
  var folderId=props.getProperty('UGI_SUPABASE_BACKUP_FOLDER'),folder=folderId?DriveApp.getFolderById(folderId):DriveApp.createFolder('Muni360 - Respaldos privados Supabase');
- function privateFile(f){return f.getSharingAccess()===DriveApp.Access.PRIVATE&&f.getOwner().getEmail().toLowerCase()===owner;}
+ function privateFile(f){return f.getSharingAccess()===DriveApp.Access.PRIVATE&&f.getOwner().getEmail().toLowerCase()===owner&&f.getEditors().concat(f.getViewers()).every(function(u){return u.getEmail().toLowerCase()===owner;});}
  if(!privateFile(folder))throw Error('El respaldo del borrado debe quedar en una carpeta privada del propietario.');
  if(!folderId)props.setProperty('UGI_SUPABASE_BACKUP_FOLDER',folder.getId());
  function digest(raw){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,raw,Utilities.Charset.UTF_8).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');}
@@ -424,6 +425,10 @@ function procesarBorradoPruebasUGI(rpc,props){
   // Recheck every official input and every recorded backup before final commit.
   job.targets.forEach(function(t){recover(job.sheetBackups[t.activity]);if(!empty(sheetRead(t)))throw Error('Una planilla recibió nuevas filas durante el borrado; no se borró la base.');});
   call('finish',job.id);
+ }
+ }catch(e){
+  try{call('failed',job.id);}catch(ignore){}
+  console.error('MUNI360_RESET: borrado pendiente; revisar respaldo o entrada de Sheets.');
  }
  return true;
 }
