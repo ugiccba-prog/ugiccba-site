@@ -24,3 +24,4 @@ jobs:
         working-directory: pilots/supabase
       - run: node server/supabase/tests/browser-flow.cjs
       - run: node server/supabase/tests/grupos-browser.cjs
+      - run: node server/supabase/tests/deporte-browser.cjs

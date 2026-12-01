@@ -40,7 +40,7 @@ const foto=async(page,nombre,opciones={})=>{if(!capturas)return;if(opciones.elem
  process.env.MUNI360_TEST_COYFD='1';
  fixture=await import('./browser-fixture.mjs');
  const {db,rpc,call}=fixture,COL='Colonia',q=async(t,p=[])=>(await db.query(t,p)).rows;
- for(const m of ['005_maintenance.sql','006_staging.sql','009_access_notifications.sql','012_weekly_coordinator_alerts.sql','016_direct_access.sql','017_archive_access.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','031_grupos.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../sql',m),'utf8'));
+ for(const m of ['005_maintenance.sql','006_staging.sql','009_access_notifications.sql','012_weekly_coordinator_alerts.sql','016_direct_access.sql','017_archive_access.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','031_grupos.sql','032_equipos_habilitados.sql'])await db.exec(fs.readFileSync(path.join(__dirname,'../sql',m),'utf8'));
  await q("insert into mc_private.sheet_targets(activity,sheet_id) values($1,'SHEET_COLONIA_VISTA_PREVIA_000')",[COL]);
  const worker=(name,args)=>rpc(name,{p_secret:'worker-test',p_activity:COL,p_sheet:'SHEET_COLONIA_VISTA_PREVIA_000',...args},'anon');
  const setCarga=rows=>db.query('insert into mc_private.staging(activity,rows,ready,updated_at,snapshot_revision) values($1,$2,true,now(),1) on conflict(activity) do update set rows=excluded.rows,ready=true,updated_at=now(),snapshot_revision=mc_private.staging.snapshot_revision+1',[COL,JSON.stringify(rows.map((r,i)=>({fila:i+2,dni:'',...r})))]);

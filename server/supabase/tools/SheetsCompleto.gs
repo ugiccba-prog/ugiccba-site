@@ -385,7 +385,9 @@ function actualizarStagingPadronUGI(t,rpc,props){
  try{
   // Primero la pestaña Equipos (si la base ya tiene la migración 031); después CargaPadron con sus avisos.
   var catalogo=null,equipos=null;
-  try{if(t.activity==='Colonia')catalogo=rpc('mc_worker_grupos',common);}catch(sinGrupos){catalogo=null;}
+  // La habilitación por actividad está en la base (032). Sin 032, sólo Colonia (regla anterior).
+  try{var conf=rpc('mc_worker_grupos_config',common);catalogo=conf&&conf.habilitado===true&&Array.isArray(conf.grupos)?conf.grupos:null;}
+  catch(sinConfig){try{if(t.activity==='Colonia')catalogo=rpc('mc_worker_grupos',common);}catch(sinGrupos){catalogo=null;}}
   if(Array.isArray(catalogo)&&typeof leerEquiposUGI==='function'){
    equipos=leerEquiposUGI(t.sheet_id,catalogo);
    var eq=rpc('mc_worker_equipos',Object.assign({},common,{p_rows:equipos}));if(eq.ok!==true)throw Error('No se confirmó Equipos');
