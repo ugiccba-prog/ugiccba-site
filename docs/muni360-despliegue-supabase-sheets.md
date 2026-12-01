@@ -4,6 +4,8 @@
 
 La función conserva las marcas históricas de asistencia y reconoce la revisión por ID al editar una evaluación asignada. La lectura cruda de staging se retiró del portal. El puente respeta las actividades reservadas por el borrado y comprueba una captura de la planilla antes de confirmar el vaciado. Un cambio simultáneo deja la operación pendiente, con las filas recuperadas delante de cualquier entrada posterior. El servidor mantiene el bloqueo de un vaciado incierto hasta que se reconcilia la planilla. Estas correcciones usan las migraciones existentes hasta la 032.
 
+Publicado el 01/12/2026: Edge Function `muni360` v33 (15:29 ART, `2e73248`) y puente institucional, ambos comparados con el repositorio después de publicar. [Verificación](muni360-continuidad.md#cierre-del-01122026--todo-publicado).
+
 ## Guía de la revisión del 24/11/2026
 
 **Fecha de actualización:** 26/11/2026
