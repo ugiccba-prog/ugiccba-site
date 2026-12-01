@@ -93,6 +93,21 @@ await test('migración 031: crea exactamente lo que mostró la revisión, unific
  assert.deepEqual((await q("select mc_private.grupos_migrar('repetida') as r"))[0].r,{creados:0,variantes:[],actividades:[]});
 });
 
+await test('032: la pestaña Equipos se habilita por actividad en la base; deshabilitada no recibe ni usa Equipos',async()=>{
+ await db.exec(sql('032_equipos_habilitados.sql'));
+ const config=deporte=>worker('mc_worker_grupos_config',{p_activity:deporte,p_sheet:sheet[deporte]});
+ assert.deepEqual(await config(A),{habilitado:false,grupos:[]});
+ assert.equal((await config(COL)).habilitado,true);
+ await assert.rejects(()=>setEquipos([]),/no está habilitada/);
+ // Filas de Equipos que hubieran quedado de una habilitación anterior no se usan.
+ await setCarga([fila('p1','Ficticia','Ana','Sub-13','A')]);
+ await q("update mc_private.staging set equipos='[]'::jsonb where activity=$1",[A]);
+ assert.equal((await preview('coord',{[filaId('p1')]:{action:'vincular',id:'p1'}})).grupos,null);
+ await q("update mc_private.activities set equipos_habilitado=true where name=$1",[A]);
+ assert.equal((await config(A)).grupos.length,5);
+ assert.deepEqual((await setEquipos([])).ok,true);
+});
+
 await test('permisos: Dirección ve todo, Coordinación sus actividades, Profe sólo lo asignado; los cambios no van por API',async()=>{
  const list=(uid,deporte=A)=>call(uid,{deporte},'/api/grupos/list');
  assert.equal((await list('owner')).grupos.length,5);assert.equal((await list('coord')).puedeAdministrar,true);

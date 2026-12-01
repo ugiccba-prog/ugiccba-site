@@ -55,18 +55,21 @@ await test('padrón por lotes: sólo se confirma un snapshot completo, reciente 
  await send('invalidate');await assert.rejects(read,/lectura completa/);
 });
 await test('backup institucional conserva personas, inscripciones, movimientos y equipos/grupos en restauración aislada',async()=>{
- for(const name of ['024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','031_grupos.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
+ for(const name of ['024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','031_grupos.sql','032_equipos_habilitados.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
  const current=await rpc('mc_backup',{p_secret:secret},'anon');
  assert.ok(current.units[0].data.institutional.personas.length>0);
  assert.ok(current.units.slice(1).some(u=>u.data.institutional.inscripciones.length>0));
  assert.ok(current.units.slice(1).some(u=>u.data.institutional.movimientos.length>0));
  const {PGlite}=createRequire(import.meta.url)(process.env.MUNI_PGLITE_MODULE||'@electric-sql/pglite'),restored=new PGlite();await restored.waitReady;
  await restored.exec("create role anon;create role authenticated;create role service_role;create schema auth;create function auth.jwt() returns jsonb language sql as $$select '{}'::jsonb$$;grant usage on schema auth to anon,authenticated,service_role;grant execute on function auth.jwt() to anon,authenticated,service_role;");
- for(const file of ['001_core.sql','002_import.sql','003_projection.sql','004_import_checksums.sql','005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','031_grupos.sql'])await restored.exec(fs.readFileSync(new URL('../sql/'+file,import.meta.url),'utf8'));
+ for(const file of ['001_core.sql','002_import.sql','003_projection.sql','004_import_checksums.sql','005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','031_grupos.sql','032_equipos_habilitados.sql'])await restored.exec(fs.readFileSync(new URL('../sql/'+file,import.meta.url),'utf8'));
  await restored.query("insert into mc_private.settings values(true,'muni360-ugi-ensayo','owner',$1,$2,'preparing',$3,now()+interval '1 day')",['temporary-secret-'.repeat(4),JSON.stringify(areas),sha(secret)]);
  for(const unit of current.units){const body=JSON.stringify(unit.data),checksum=sha(body);await restored.query('select public.mc_import_part($1,$2,0,1,$3,$4)',[secret,unit.unit,checksum,body]);await restored.query('select public.mc_import_unit($1,$2)',[unit.unit,checksum]);}
  assert.ok(current.units.slice(1).some(u=>u.data.institutional.grupos.length>0));
  for(const table of ['personas','inscripciones','movimientos_padron','personas_revision','grupos','grupos_historial']){const q='select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text),\'[]\'::jsonb) as rows from mc_private.'+table+' t';assert.deepEqual((await restored.query(q)).rows[0].rows,(await db.query(q)).rows[0].rows,table);}
+ const habilitadas=async base=>(await base.query('select name,equipos_habilitado from mc_private.activities order by name')).rows;
+ assert.ok((await habilitadas(db)).some(r=>r.name==='Colonia'&&r.equipos_habilitado));
+ assert.deepEqual(await habilitadas(restored),await habilitadas(db));
  await restored.close();
 });
 await db.close();

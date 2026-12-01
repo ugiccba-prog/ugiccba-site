@@ -116,7 +116,7 @@ await test('team assignment grants only authorized groups; coaches evaluate ever
 
 // --- Padrón desde Sheets: vista previa, altas, movimientos y bajas lógicas ---
 const COL='Colonia',fila=(n,apellido,nombre,dni,categoria,equipo)=>({fila:n,apellido,nombre,dni,categoria,equipo});
-for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','031_grupos.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
+for(const name of ['005_maintenance.sql','006_staging.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','031_grupos.sql','032_equipos_habilitados.sql'])await db.exec(fs.readFileSync(new URL('../sql/'+name,import.meta.url),'utf8'));
 const setStaging=rows=>db.query('insert into mc_private.staging(activity,rows,ready,updated_at,snapshot_revision) values($1,$2,true,now(),1) on conflict(activity) do update set rows=excluded.rows,ready=true,updated_at=now(),snapshot_revision=mc_private.staging.snapshot_revision+1',[COL,JSON.stringify(rows)]);
 const preview=uid=>call(uid,{deporte:COL},'/api/padron/preview');
 const syncOp=async(uid,pv,extra={})=>({tipo:'PADRON_SYNC',deporte:COL,requestId:randomUUID(),accessVersion:(await call(uid,{},'/api/me')).profile.version,revision:pv.revision,temporada:pv.temporada,hash:pv.hash,...extra});

@@ -157,6 +157,31 @@ En la [planilla independiente de ensayo](https://docs.google.com/spreadsheets/d/
 
 En el código publicado pasaron las 13 pruebas de Equipos y CargaPadron y las 14 del servidor específicas de grupos. La consulta agregada de las planillas oficiales encontró cero filas de CargaPadron en las actividades deportivas. Hockey sobre Patines Caballeros tenía un grupo activo registrado. Para comprobar un deporte en producción con múltiples categorías y tiras hace falta una estructura vigente confirmada por su Coordinación. Colonia continúa como única actividad habilitada.
 
+## Habilitar Equipos en otra actividad (migración 032, sin desplegar)
+
+Hoy el puente publicado prepara Equipos sólo en Colonia porque el nombre está fijo en `CargaPadron.gs`. La rama `claude/muni360-permanent-group-identity-sxeg1j` deja la habilitación como un dato de la base:
+
+- `032_equipos_habilitados.sql` agrega `mc_private.activities.equipos_habilitado` (Colonia queda en `true`) y la función `mc_worker_grupos_config`, que devuelve `{habilitado, grupos}`.
+- Una actividad deshabilitada no recibe filas de Equipos, y la revisión del padrón no usa filas que hubieran quedado de una habilitación anterior.
+- El respaldo guarda la habilitación y la restauración la recupera.
+- El puente consulta `mc_worker_grupos_config`. Si la base no tiene 032, vuelve a la regla anterior (sólo Colonia). El puente publicado hoy sigue funcionando con 032, porque Colonia queda habilitada. Se puede publicar en cualquier orden.
+
+Pruebas:
+- `grupos.test.mjs`: deshabilitada / habilitada.
+- `equipos-bridge.test.cjs`: con y sin 032.
+- `maintenance.test.mjs`: la habilitación pasa por el respaldo y la restauración.
+
+Total: `test:server` 156/156 y los dos recorridos en navegador.
+
+Para sumar un deporte, una vez aplicada 032 y publicado el puente nuevo:
+
+1. Confirmar con su Coordinación la estructura vigente (categorías y tiras, sin datos de jugadores).
+2. Correr `update mc_private.activities set equipos_habilitado=true where name='<actividad>';`
+3. Esperar la pasada del puente (hasta 5 minutos). Crea la pestaña Equipos con los grupos existentes y los desplegables.
+4. Coordinación completa Equipos. Revisar en Muni360 con **Revisar padrón desde Sheets**.
+
+Para deshabilitar, poner `false`: la planilla conserva la pestaña, pero Muni360 deja de usarla.
+
 ## Etapas
 
 | # | Etapa | Estado |

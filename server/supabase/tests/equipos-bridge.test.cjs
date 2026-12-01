@@ -70,20 +70,32 @@ test('los dos puentes incluyen exactamente Equipos, CargaPadron y Asist · … p
   assert.match(text,/'Semáforo \(lectura\)'\]\.concat\(name==='Colonia'\?\['Almuerzo \(lectura\)'\]:\[\],\['Nombre al registrar'\]\)/);
  }
 });
-test('puente: lee Equipos antes que CargaPadron, envía ambas y escribe IDs, avisos y estados en la planilla',()=>{
+test('puente sin la migración 032: lee Equipos sólo en Colonia, antes que CargaPadron, y escribe IDs, avisos y estados',()=>{
  const calls=[],updates=[];
  const values={"'Equipos'!A2:E":[['Sub-13','Azul','Activo','',ID1],['Sub-17','','','','']],"'CargaPadron'!A1:G1":[['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado','ID fila']],"'CargaPadron'!A2:G":[['Ficticia','Ana','','Sub-13','A','','f0000000-0000-4000-8000-000000000001']]};
  const Sheets={Spreadsheets:{get:()=>({sheets:['CargaPadron','Equipos','_ListasMuni360'].map((title,i)=>({properties:{title,sheetId:i}}))}),batchUpdate(){throw Error('no debería preparar');},
   Values:{get:()=>({values:[['muni360-listas-v2']]}),batchGet:(s,{ranges})=>({valueRanges:ranges.map(r=>({values:values[r]||[]}))}),update:(b,s,range)=>updates.push([range,JSON.parse(JSON.stringify(b.values))])}}};
  const c=load({Sheets,console:{error:m=>{throw Error(m);}},Utilities:{getUuid:()=>'e0000000-0000-4000-8000-000000000009',base64EncodeWebSafe:s=>Buffer.from(s).toString('base64url'),computeDigest:(_,s)=>crypto.createHash('sha256').update(s).digest(),DigestAlgorithm:{SHA_256:'sha256'}}});
- const rpc=(name,args)=>{calls.push([name,args.p_action||'',JSON.parse(JSON.stringify(args.p_rows||null))]);return name==='mc_worker_grupos'?catalogo.slice(0,1):name==='mc_worker_equipos'?{ok:true}:args.p_action==='begin'?{ok:true,unchanged:false}:{ok:true,rows:(args.p_rows||[{}]).length};};
+ const rpc=(name,args)=>{calls.push([name,args.p_action||'',JSON.parse(JSON.stringify(args.p_rows||null))]);if(name==='mc_worker_grupos_config')throw Error('El puente no confirmó mc_worker_grupos_config');return name==='mc_worker_grupos'?catalogo.slice(0,1):name==='mc_worker_equipos'?{ok:true}:args.p_action==='begin'?{ok:true,unchanged:false}:{ok:true,rows:(args.p_rows||[{}]).length};};
  c.actualizarStagingPadronUGI({activity:'Colonia',sheet_id:'SHEET'},rpc,{});
- assert.deepEqual(calls.map(x=>x[0]+(x[1]?':'+x[1]:'')),['mc_worker_grupos','mc_worker_equipos','mc_worker_padron_batch:begin','mc_worker_padron_batch:part','mc_worker_padron_batch:finish']);
- assert.deepEqual(calls[1][2].map(r=>[r.grupoId,r.equipoGrupo,r.tira]),[[ID1,'Sub-13','Azul'],['e0000000-0000-4000-8000-000000000009','Sub-17','General']]);
+ assert.deepEqual(calls.map(x=>x[0]+(x[1]?':'+x[1]:'')),['mc_worker_grupos_config','mc_worker_grupos','mc_worker_equipos','mc_worker_padron_batch:begin','mc_worker_padron_batch:part','mc_worker_padron_batch:finish']);
+ assert.deepEqual(calls[2][2].map(r=>[r.grupoId,r.equipoGrupo,r.tira]),[[ID1,'Sub-13','Azul'],['e0000000-0000-4000-8000-000000000009','Sub-17','General']]);
  assert.deepEqual(updates.find(u=>u[0]==="'Equipos'!E2:E3")[1],[[ID1],['e0000000-0000-4000-8000-000000000009']]);
  assert.match(updates.find(u=>u[0]==="'Equipos'!D2:D3")[1][0][0],/renombre \(antes «Sub-13 · A»\)/);
  assert.deepEqual(updates.find(u=>u[0]==="'CargaPadron'!F2:F2")[1],[['Nombre anterior: elegí «Sub-13 · Azul» (se toma como el mismo grupo)']]);
  calls.length=0;
  c.actualizarStagingPadronUGI({activity:'Básquet',sheet_id:'SHEET'},rpc,{});
- assert.deepEqual(calls.map(x=>x[0]),Array(3).fill('mc_worker_padron_batch'));
+ assert.deepEqual(calls.map(x=>x[0]),['mc_worker_grupos_config',...Array(3).fill('mc_worker_padron_batch')]);
+});
+test('puente con la migración 032: la habilitación por actividad sale de la base, no del nombre',()=>{
+ const calls=[],habilitadas={'Básquet':true,'Colonia':false};
+ const values={"'Equipos'!A2:E":[['Sub-13','A','Activo','',ID1]],"'CargaPadron'!A1:G1":[['Apellido','Nombre','DNI','Equipo/Grupo','Tira/Subgrupo','Estado','ID fila']],"'CargaPadron'!A2:G":[]};
+ const Sheets={Spreadsheets:{get:()=>({sheets:['CargaPadron','Equipos','_ListasMuni360'].map((title,i)=>({properties:{title,sheetId:i}}))}),batchUpdate(){throw Error('no debería preparar');},
+  Values:{get:()=>({values:[['muni360-listas-v2']]}),batchGet:(s,{ranges})=>({valueRanges:ranges.map(r=>({values:values[r]||[]}))}),update:()=>{}}}};
+ const c=load({Sheets,console:{error:m=>{throw Error(m);}},Utilities:{getUuid:()=>'e0000000-0000-4000-8000-000000000009',base64EncodeWebSafe:s=>Buffer.from(s).toString('base64url'),computeDigest:(_,s)=>crypto.createHash('sha256').update(s).digest(),DigestAlgorithm:{SHA_256:'sha256'}}});
+ const rpc=(name,args)=>{calls.push(name);if(name==='mc_worker_grupos_config')return {habilitado:habilitadas[args.p_activity],grupos:habilitadas[args.p_activity]?catalogo.slice(0,1):[]};if(name==='mc_worker_grupos')throw Error('no debería usar la regla anterior');return name==='mc_worker_equipos'?{ok:true}:args.p_action==='begin'?{ok:true,unchanged:false}:{ok:true,rows:(args.p_rows||[]).length};};
+ c.actualizarStagingPadronUGI({activity:'Básquet',sheet_id:'SHEET'},rpc,{});
+ assert.deepEqual(calls,['mc_worker_grupos_config','mc_worker_equipos','mc_worker_padron_batch','mc_worker_padron_batch']);
+ calls.length=0;c.actualizarStagingPadronUGI({activity:'Colonia',sheet_id:'SHEET'},rpc,{});
+ assert.deepEqual(calls,['mc_worker_grupos_config','mc_worker_padron_batch','mc_worker_padron_batch']);
 });

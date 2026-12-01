@@ -8,9 +8,13 @@ El puente prepara Equipos y los desplegables únicamente en Colonia. La prueba c
 
 El 01/12/2026, a las 10:56 de Buenos Aires, la planilla oficial de Colonia tenía 500 filas con los dos desplegables activos. Supabase recibió los 16 grupos con sus identificadores y nombres correspondientes, y leyó 286 filas de padrón. Las otras actividades tenían cero listas de Equipos recibidas. Las 25 lecturas de padrón estaban vigentes y la cola de proyección estaba vacía. La validación en producción cubrió la sincronización y las listas. Los cambios de grupo y la recuperación de asistencia se probaron con datos ficticios. [Resultados y procedimiento](muni360-grupos.md).
 
-## Equipos/grupos: identidad permanente, pestaña Equipos y revisión conjunta (01/12/2026, PR #25 en borrador)
+**Próximo paso:** elegir el primer deporte con su estructura vigente (categorías y tiras, sin datos de jugadores) y habilitarlo expresamente. En producción la habilitación está fija en el puente (`t.activity==='Colonia'` en `CargaPadron.gs`, copiado en los dos puentes).
 
-Rama `claude/muni360-permanent-group-identity-sxeg1j`, [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25) en borrador. **No se integró, no se aplicó 031 y no se desplegó.** Detalle, resultados de cada punto de revisión, capturas y despliegue en [muni360-grupos.md](muni360-grupos.md).
+**Preparado en la rama `claude/muni360-permanent-group-identity-sxeg1j` (sin desplegar):** migración `032_equipos_habilitados.sql` y puente que lee la habilitación desde la base. Con eso, sumar un deporte es un `update` de una fila, sin volver a publicar Apps Script. Compatible en cualquier orden con lo publicado. Pruebas: `test:server` 156/156, recorridos en navegador, `test:muni360` 223, lint. [Procedimiento](muni360-grupos.md#habilitar-equipos-en-otra-actividad-migración-032-sin-desplegar).
+
+## Equipos/grupos: identidad permanente, pestaña Equipos y revisión conjunta (01/12/2026, publicado)
+
+Resumen de lo que implementó el [PR #25](https://github.com/ugiccba-prog/ugiccba-site/pull/25), integrado en `f28be7e` y desplegado el 01/12/2026 (ver la sección anterior). Detalle, resultados de cada punto de revisión, capturas y despliegue en [muni360-grupos.md](muni360-grupos.md).
 
 - **Qué:**
   - Cada grupo (Equipo/Grupo + Tira) tiene un ID permanente.
@@ -21,10 +25,10 @@ Rama `claude/muni360-permanent-group-identity-sxeg1j`, [PR #25](https://github.c
   - Un nombre anterior en CargaPadron se toma como el mismo grupo y se avisa.
   - Las cargas sin conexión con el nombre anterior se recuperan solas, o con «Revisar pendiente» si además cambió el plantel.
   - La revisión previa de la migración usa la misma regla que la migración.
-- **Hallazgo:** en planillas es_AR las fórmulas usan `;`. El puente lo detecta. Queda por verificar la regla de formato condicional de DNI repetido de CargaPadron, que es anterior.
-- **Verificación:** `test:server` 154; `check:server:browser` (incluye `grupos-browser.cjs`); `test:muni360` 223; `test:mental` 15; lint sin errores; `check:muni360-public` 39 archivos. La Edge Function v30 con la nueva 031 pasa core, borrado, respaldo y recorrido en navegador.
+- **Hallazgo:** en planillas es_AR las fórmulas usan `;`. El puente elige el separador según la región. La regla de DNI repetido de CargaPadron se corrigió y verificó en `5fb7758`.
+- **Verificación:** `test:server` 154; `check:server:browser` (incluye `grupos-browser.cjs`); `test:muni360` 223; `test:mental` 15; lint sin errores; `check:muni360-public` 39 archivos. La Edge Function v30 con la nueva 031 pasa core, borrado, respaldo y recorrido en navegador. Las mismas pruebas se repitieron sobre `main` (`9123cea`) con el mismo resultado.
 - **Vista previa:** planilla ficticia de Colonia en la cuenta propietaria y capturas en `docs/muni360-grupos/`.
-- **Pendiente:** aprobación del PR; revisión previa en producción; aplicar 031; Edge Function v31; Apps Script; portal; piloto real con Colonia y después con un deporte con varias categorías y tiras.
+- **Pendiente:** validar con Colonia en uso real un renombre, un archivo y una asistencia sin conexión; elegir y habilitar el primer deporte.
 
 ## Borrado seguro y cancelación coordinada (01/12/2026)
 
