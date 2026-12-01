@@ -29,6 +29,7 @@ for(const [i,activity] of areas.entries())await db.query('insert into mc_private
 const worker=(action,job=null,activity=null,report=null,key=secret)=>rpc('mc_reset_worker',{p_secret:key,p_action:action,p_job:job,p_activity:activity,p_report:report},'anon');
 const report=(n)=>({fileId:'fake-file-'+n,sha256:String(n).repeat(64).slice(0,64)});
 async function prepareReset(activity){
+ await worker('preflight',null,null,{private:true});
  const r=await reset('owner',{confirmacion:'BORRAR TODO',...(activity?{deporte:activity}:{})});assert.equal(r.status,'pending');
  const j=await worker('list');assert.equal(j.pending,true);assert.equal(j.id,r.jobId);
  assert.equal((await worker('backup',j.id)).resetJob,j.id);
