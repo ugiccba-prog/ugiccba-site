@@ -39,7 +39,7 @@ Ingreso con Google vía Firebase Authentication (proyecto `muni360-ugi-ensayo`).
 npm ci                                  # dependencias del sitio (stylelint, jshint, playwright)
 npm ci --prefix pilots/supabase         # PGlite y Playwright para las pruebas del servidor
 
-npm run test:muni360                    # 224 pruebas de las fuentes de Muni360
+npm run test:muni360                    # 227 pruebas de las fuentes de Muni360
 npm run test:mental                     # Gimnasio Mental
 npm run lint:js && npm run lint:css     # deben terminar sin errores
 npm run build:muni360-public            # regenera muni360/ (hacerlo después de tocar fuentes)
@@ -101,4 +101,5 @@ Las migraciones SQL están en `server/supabase/sql/` numeradas; aplicar en orden
 - `apps/muni360/source/*/index.html` referencia `../assets/...`, que recién existe tras compilar; abrir las fuentes directo en el navegador no funciona, hay que usar `muni360/`.
 - `scripts/check-muni360-visual.cjs`, `browser-flow.cjs` y otras herramientas con Playwright buscan su propio Chromium; en entornos en la nube pasar `MUNI360_BROWSER_PATH=/opt/pw-browsers/chromium` (o la ruta local de Chromium).
 - **Equipos/grupos (desde 031):** la identidad de un grupo es `grupoId` (`mc_private.grupos`); el par (categoría, equipo) es sólo su nombre vigente, único por actividad. Los grupos se crean, renombran y archivan desde la pestaña Equipos de la planilla y se aplican con la revisión del padrón (`PADRON_SYNC`); nunca escribiendo en `records` ni por API. `Equipos.gs`, `CargaPadron.gs` y `AsistenciaHorizontal.gs` están embebidos en los dos puentes: cambiarlos en los tres lugares. Las fórmulas de planilla dependen de la configuración regional (es_AR usa `;`). Equipos se habilita por actividad: con la migración 032, en `mc_private.activities.equipos_habilitado`; sin 032, el puente sólo lo prepara en Colonia. Si cambia el bloque `<revision>` de 031, correr `node scripts/build-grupos-revision.cjs`. Ver [docs/muni360-grupos.md](docs/muni360-grupos.md).
+- **Planillas (034, en la rama `feature/muni360-sheets-v2`, sin aplicar):** `sheet_targets.state` (`active`, `retiring`, `retired`) manda: sólo `active` se proyecta o se lee, y un disparador sobre `outbox` descarta trabajos de destinos suspendidos. «Sincronizado» significa cola vacía y confirmación posterior a releer Google (`mc_sheet_status`), nunca sólo `projected_version>=version`. Retirar una planilla no es borrar datos de prueba: nunca escribe en el archivo. Ver [docs/muni360-planillas-ciclo-de-vida.md](docs/muni360-planillas-ciclo-de-vida.md).
 - Desde entornos de desarrollo en la nube, `ugiccba.com.ar`, `supabase.co` y los CDN pueden estar bloqueados: las pruebas reales con Google las hace una persona en su navegador.

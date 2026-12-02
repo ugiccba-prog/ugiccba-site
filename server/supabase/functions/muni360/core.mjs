@@ -5,6 +5,11 @@ import {handlePublicSurveys,handleSurveys} from './surveys.mjs';
 import {handleComunidad} from './comunidad.mjs';
 import {AccessError,actorFrom,authorize,validateAccess,ROLES,CAPS,equipoRestringido,evaluacionesHabilitadas} from './policy.mjs';
 import {sha,copy,resource,empty,applyOperation,visible,auditSlice,puedeVerObservacion,previewPadron,nameKey,grupoDelCatalogo,catalogoResolver} from './domain.mjs';
+const ESTADOS_COPIA={solicitada:'La copia está solicitada y todavía no empezó.',procesando:'La copia se está procesando; todavía no se confirmó tras leer Google.',error:'La última copia falló y se reintentará.',retirando:'La planilla se está retirando.',retirada:'La planilla está retirada: no se sincroniza.',sin_planilla:'Esta actividad todavía no tiene planilla.'};
+// Todo lo que la revisión del padrón propone aplicar o corregir cuenta como carga pendiente.
+const pendientesDePadron=p=>{const g=p.grupos||{},n=a=>Array.isArray(a)?a.length:0,out=[];
+ for(const [nombre,cantidad] of [['altas',n(p.altas)],['pasajes de grupo',n(p.movimientos)],['reactivaciones',n(p.reactivaciones)],['correcciones',n(p.correcciones)],['bajas propuestas',n(p.bajasPropuestas)],['filas con errores',n(p.errores)],['conflictos',n(p.conflictos)],['grupos nuevos',n(p.gruposNuevos)],['altas de Equipos',n(g.altas)],['renombres de Equipos',n(g.renombres)],['archivos de Equipos',n(g.archivos)],['reactivaciones de Equipos',n(g.reactivaciones)],['errores de Equipos',n(g.errores)]])if(cantidad)out.push(cantidad+' '+nombre);
+ return out;};
 const groupTypes=['ALTA_PADRON','BAJA_PADRON','ASISTENCIA','EVALUACION','DUA','LEGAJO','RECONOCIMIENTO'];
 const norm=x=>String(x||'').trim().toLowerCase();
 const rosterDnis=rows=>[...new Set((rows||[]).map(r=>String(r.dni??'').replace(/[.\s]/g,'')).filter(x=>/^\d{7,8}$/.test(x)))];
@@ -143,6 +148,11 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
   if(input.path==='/api/dashboard')return dashboard(actor,owner,d,service,now());
   if(input.path.startsWith('/api/inteligencia/'))return handleInteligencia({actor,owner,path:input.path,body:d,rpc,now:now(),aiGenerate});
   if(input.path.startsWith('/api/surveys/'))return handleSurveys({actor,owner,path:input.path,body:d,rpc,now:now()});
+  if(input.path==='/api/sheets/projection'){
+   if(actor.id!==owner||actor.rol!=='Dirección UGI')throw new AccessError('PERMISOS','Sólo Dirección UGI administra las planillas.');
+   authorize(actor,{deporte:d.deporte,tipo:'LECTURA'});
+   return {ok:true,...await rpc('mc_request_sheet_projection',{p_uid:actor.id,p_activity:d.deporte})};
+  }
   if(input.path==='/api/sheets/sync'&&actor.id!==owner)throw new AccessError('PERMISOS','Sólo el propietario administra la sincronización.');
   if(input.path==='/api/sheets/automation'){if(actor.id!==owner)throw new AccessError('PERMISOS','Sólo Dirección configura el puente.');return {ok:true,enabled:true,automatico:true,intervaloMinutos:5,mensaje:'El puente de Sheets se configura desde el proyecto de mantenimiento.'};}
   if(input.path==='/api/admin/reset-status'){
@@ -172,6 +182,25 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
    const registry=await institutionalRegistry(rpc,current,d.deporte,rows,l);registry.grupos=await catalogoGrupos(rpc,current,d.deporte);registry.equipos=snapshot.equipos??undefined;
    return {ok:true,...previewPadron(l.state,rows,current,d.decisiones||{},registry),updatedAt:snapshot.updatedAt,revision:l.versions[resource({tipo:'PADRON_SYNC',deporte:d.deporte})]||0,temporada:l.meta.temporada};
   }
+  if(['/api/sheets/status','/api/sheets/retire','/api/sheets/retire/cancel','/api/sheets/reconnect'].includes(input.path)){
+   // Retiro seguro y estado de la copia: sólo la Dirección UGI propietaria, con acceso a la actividad.
+   if(actor.id!==owner||actor.rol!=='Dirección UGI')throw new AccessError('PERMISOS','Sólo Dirección UGI administra las planillas.');
+   authorize(actor,{deporte:d.deporte,tipo:'LECTURA'});
+   const requestId=typeof d.requestId==='string'?d.requestId:'';
+   if(input.path==='/api/sheets/status')return {ok:true,...await rpc('mc_sheet_status',{p_uid:actor.id,p_activity:d.deporte})};
+   if(input.path==='/api/sheets/retire/cancel')return {ok:true,...await rpc('mc_cancel_sheet_retirement',{p_uid:actor.id,p_activity:d.deporte})};
+   if(!/^[a-zA-Z0-9_-]{16,100}$/.test(requestId))throw new AccessError('VALIDACION','Identificador de operación inválido.',400);
+   if(input.path==='/api/sheets/reconnect')return {ok:true,...await rpc('mc_reconnect_sheet',{p_uid:actor.id,p_activity:d.deporte,p_request:requestId})};
+   // Un reintento o un doble clic con el retiro ya en curso (o hecho) se resuelve sin releer ni revisar nada de nuevo.
+   const actual=await rpc('mc_sheet_status',{p_uid:actor.id,p_activity:d.deporte});
+   if(actual.planilla==='retiring'||actual.planilla==='retired')return {ok:true,...await rpc('mc_request_sheet_retirement',{p_uid:actor.id,p_activity:d.deporte,p_request:requestId,p_revision:''})};
+   // Retiro: la lectura vigente de CargaPadron/Equipos no puede tener nada sin aplicar. Si lo tiene, no se retira.
+   const snapshot=await rpc('mc_staging_snapshot',{p_uid:actor.id,p_activity:d.deporte}),rows=snapshot.rows,l=await service('load',{uid:actor.id,activity:d.deporte,dnis:rosterDnis(rows)}),current=actorFrom(l.actor,areas,now(),owner);
+   const registry=await institutionalRegistry(rpc,current,d.deporte,rows,l);registry.grupos=await catalogoGrupos(rpc,current,d.deporte);registry.equipos=snapshot.equipos??undefined;
+   const pendientes=pendientesDePadron(previewPadron(l.state,rows,current,{},registry));
+   if(pendientes.length)throw new AccessError('PENDIENTES','CargaPadron o Equipos tienen cambios sin aplicar ('+pendientes.join(', ')+'). Revisá y aplicá el padrón, o corregí la planilla, antes de retirarla.',409);
+   return {ok:true,...await rpc('mc_request_sheet_retirement',{p_uid:actor.id,p_activity:d.deporte,p_request:requestId,p_revision:String(snapshot.revision)})};
+  }
   if(input.path!=='/api/operations'&&!input.path.startsWith('/api/sheets/'))throw new AccessError('RUTA','Ruta inexistente.',404);
   if(input.path==='/api/sheets/staging')throw new AccessError('RUTA','Usá la revisión del padrón desde Sheets.',410);
   if(d.tipo==='LOGOUT')return {ok:true};
@@ -186,7 +215,14 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
    if(grupos&&d.tipo==='ALTA_PADRON')Object.assign(d,grupoCanonico(grupos,d.categoria,d.equipo));
    if(grupos&&d.tipo==='ALTA_PADRON_LOTE'&&Array.isArray(d.grupos))d.grupos=d.grupos.map(g=>g&&typeof g==='object'?{...g,...grupoCanonico(grupos,g.categoria,g.equipo)}:g);
   }
-  if(input.path==='/api/sheets/sync'){const l=await service('load',{uid:actor.id,activity:d.deporte});if(l.meta.projectedVersion<l.meta.version)throw new AccessError('SINCRONIZACION','La copia se procesa en segundo plano. Actualizá en unos minutos.',409);return {ok:true,verified:true,actividad:d.deporte,version:l.meta.version};}
+  if(input.path==='/api/sheets/sync'){
+   const l=await service('load',{uid:actor.id,activity:d.deporte});
+   if(l.meta.projectedVersion<l.meta.version)throw new AccessError('SINCRONIZACION','La copia se procesa en segundo plano. Actualizá en unos minutos.',409);
+   // «Verificado» exige cola vacía y una confirmación posterior a releer Google; una regeneración de la misma versión no cuenta.
+   const s=await rpc('mc_sheet_status',{p_uid:actor.id,p_activity:d.deporte}),aviso=ESTADOS_COPIA[s.estado];
+   if(s.estado!=='sincronizado')throw new AccessError('SINCRONIZACION',(aviso||'La copia no está confirmada.')+(s.error?' Detalle: '+s.error:''),409);
+   return {ok:true,verified:true,actividad:d.deporte,version:l.meta.version,confirmadaEn:s.confirmadaEn};
+  }
   if(d.tipo==='EXPORTAR')return {ok:true};
   if(d.tipo==='RESULTADO'){const r=await service('receipt',{uid:actor.id,activity:d.deporte,request:d.requestId});return {ok:true,committed:!!r&&r.actor===actor.id,result:r?.actor===actor.id?r.result:null};}
   if(d.tipo==='AUDITORIA'){

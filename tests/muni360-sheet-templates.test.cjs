@@ -45,3 +45,77 @@ test('restores trashed registered views once without changing their IDs',()=>{
   const r=e.context.actualizarPlanillasUGI();assert.equal(r.verificadas,5);assert.equal(r.plantillas,1);assert.equal(runs,3);assert.equal(e.deleted.length,0);
   assert.ok(e.writes.some(([range])=>range==='A6:C6'));
  });
+
+test('prepara libros independientes con encabezados y conserva futuros datos en una segunda apertura',()=>{
+ const e=setup(),books=new Map();
+ function makeBook(title){
+  const id='book-'+books.size,tabs=new Map();
+  function addTab(name){
+   const cells=[];
+   const tab={cells,getLastRow:()=>cells.length,getMaxRows:()=>1000,setFrozenRows:()=>tab,setName(next){tabs.delete(name);tabs.set(next,tab);return tab;},
+    getRange(row,column,height,width){const range={getValues:()=>[cells[row-1]||Array(width).fill('')],setValues(values){values.forEach((values,i)=>cells[row-1+i]=Array.from(values));return range;},setFontWeight:()=>range};return range;}};
+   tabs.set(name,tab);return tab;
+  }
+  addTab('Hoja 1');
+  const book={getId:()=>id,getName:()=>title,getUrl:()=>id,getSheetByName:name=>tabs.get(name),getSheets:()=>Array.from(tabs.values()),insertSheet:addTab};
+  books.set(id,book);return book;
+ }
+ e.context.PropertiesService.getScriptProperties=()=>({getProperty:k=>e.props[k],setProperty:(k,v)=>e.props[k]=v});
+ e.context.LockService.getScriptLock=e.context.LockService.getUserLock;
+ e.context.SpreadsheetApp.create=makeBook;
+ e.context.SpreadsheetApp.openById=id=>books.get(id);
+ e.context.SpreadsheetApp.flush=()=>{};
+ e.context.DriveApp.getFilesByName=()=>({hasNext:()=>false});
+ const control=e.context.SpreadsheetApp.getActiveSpreadsheet();
+ control.getSheetByName=()=>null;
+ const result=e.context.prepararLibrosInstitucionalesUGI();
+ const madre=books.get(result.madre),general=books.get(result.padronGeneral);
+ const personas=general.getSheetByName('Personas').cells,inscripciones=general.getSheetByName('Inscripciones').cells;
+ assert.deepEqual(personas,[['ID persona','Apellido','Nombre','DNI']]);
+ assert.deepEqual(inscripciones,[['ID inscripción','ID persona','Actividad','ID grupo','Estado']]);
+ assert.deepEqual(madre.getSheetByName('Resumen').cells[1],['Padrón general',result.padronGeneral]);
+ personas.push(['p-ficticia','Ejemplo','Persona','00123456']);
+ e.context.prepararLibrosInstitucionalesUGI();
+ assert.equal(books.size,2);
+ assert.deepEqual(personas[1],['p-ficticia','Ejemplo','Persona','00123456']);
+});
+
+test('si Drive creó el libro y se perdió la respuesta, se adopta el existente y no se duplica',()=>{
+ const e=setup(),books=new Map(),owner='owner@e';
+ const tab=name=>({getName:()=>name});
+ const book=(id,tabs)=>{const b={getId:()=>id,getSheets:()=>tabs.map(tab)};books.set(id,b);return b;};
+ const files=[];
+ let created=0;
+ e.context.PropertiesService.getScriptProperties=()=>({getProperty:k=>e.props[k],setProperty:(k,v)=>e.props[k]=v});
+ e.context.Session={getEffectiveUser:()=>({getEmail:()=>owner})};
+ e.context.SpreadsheetApp.create=()=>{created++;return book('nuevo',['Hoja 1']);};
+ e.context.SpreadsheetApp.openById=id=>books.get(id);
+ e.context.DriveApp.getFilesByName=name=>{assert.equal(name,'Muni360 · Padrón general');const list=[...files];return {hasNext:()=>list.length>0,next:()=>list.shift()};};
+ const file=(id,extra={})=>({getId:()=>id,isTrashed:()=>false,getOwner:()=>({getEmail:()=>owner}),...extra});
+ const context={props:{getProperty:k=>e.props[k],setProperty:(k,v)=>e.props[k]=v}};
+ // Un libro propio con las pestañas de este proceso se adopta.
+ book('previo',['Personas','Inscripciones']);files.push(file('previo'));
+ assert.equal(e.context.obtenerLibroInstitucionalUGI(context,'UGI_PADRON_GENERAL_V1','Muni360 · Padrón general').getId(),'previo');
+ assert.equal(created,0);assert.equal(e.props.UGI_PADRON_GENERAL_V1,'previo');
+ // Uno con contenido ajeno, de otra persona o en la papelera no se toca: se crea uno nuevo.
+ delete e.props.UGI_PADRON_GENERAL_V1;files.length=0;
+ book('ajeno',['Presupuesto']);files.push(file('ajeno'),file('previo',{getOwner:()=>({getEmail:()=>'otra@e'})}),file('previo',{isTrashed:()=>true}));
+ assert.equal(e.context.obtenerLibroInstitucionalUGI(context,'UGI_PADRON_GENERAL_V1','Muni360 · Padrón general').getId(),'nuevo');
+ assert.equal(created,1);
+ // Dos candidatos válidos: no se elige ninguno ni se crea un tercero.
+ delete e.props.UGI_PADRON_GENERAL_V1;files.length=0;book('a',['Hoja 1']);book('b',['Personas']);files.push(file('a'),file('b'));
+ assert.throws(()=>e.context.obtenerLibroInstitucionalUGI(context,'UGI_PADRON_GENERAL_V1','Muni360 · Padrón general'),/varios libros/);
+ assert.equal(created,1);
+});
+
+test('el portal distingue solicitud, procesamiento, confirmación y error; retiro y reconexión piden confirmación y no se duplican',()=>{
+ const {readPortal}=require('./helpers/portal-source.cjs'),html=readPortal('portal:deportes');
+ for(const id of ['retire-sheet','cancel-retire-sheet','reconnect-sheet','sheet-state'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const estado of ['solicitada','procesando','sincronizado','error','retirando','retirada'])assert.match(html,new RegExp(''+estado+':'));
+ // «Solicitud recibida» nunca se presenta como verificada.
+ const proyeccion=html.slice(html.indexOf("$('request-sheet-projection').onclick"),html.indexOf('async function operarPlanilla'));
+ assert.match(proyeccion,/Solicitud recibida/);assert.doesNotMatch(proyeccion,/verificad/i);
+ const operar=html.slice(html.indexOf('async function operarPlanilla'),html.indexOf("$('retire-sheet').onclick"));
+ assert.match(operar,/if\(boton\.disabled\)return/);assert.match(operar,/confirm\(/);assert.match(operar,/syncClient\?\.queue/);
+ assert.match(html,/\/api\/sheets\/retire/);assert.match(html,/\/api\/sheets\/reconnect/);
+});
