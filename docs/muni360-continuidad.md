@@ -446,3 +446,7 @@ Detalle completo, con hallazgos reproducidos, qué se probó, qué se simuló y 
 - **Verificación local (datos ficticios, Google simulado):** 227 pruebas del portal, 191 del servidor, 15 del Gimnasio Mental, lint, paquete público (39 archivos) y los tres recorridos de `check:server:browser` en Edge. **Después, con autorización de Dirección, se aplicaron en producción las migraciones 033 y 034 y se publicó el puente (verificado por SHA-256; la cola empezó a drenar sin errores). Faltan la Edge Function y el portal:** ver el estado detallado en [muni360-planillas-ciclo-de-vida.md](muni360-planillas-ciclo-de-vida.md).
 
 Verificación local con datos ficticios. Pasaron 225 pruebas del portal y 165 del servidor, incluidas la creación reiterada de los libros, el orden de vistas, los permisos y la conservación de una carga pendiente. También se verificó el paquete público generado.
+
+## Publicación de Sheets del 01/12/2026, 21:40 ART
+
+La función de producción `muni360` v34 salió desde `27de996` con Supabase CLI 2.75.0. Los 11 archivos descargados después del despliegue coincidieron por SHA-256 con los del repositorio. El POST a la ruta de estado sin sesión respondió HTTP 401 con «Ingresá con Google». Se consultaron los registros del proyecto tras el despliegue. Pasaron 227 pruebas del portal, 191 del servidor, 15 del Gimnasio Mental, lint JS/CSS, la verificación de 39 archivos públicos y los tres recorridos en Edge con datos ficticios. La publicación de Pages y el ensayo de Dirección se verifican por separado.
