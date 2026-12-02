@@ -1,5 +1,12 @@
 # Muni360 · Continuidad vigente al 01/12/2026
 
+## 02/12/2026 · Recambio de planillas pendiente
+
+La consulta de producción registró 24 usuarios, 25 actividades y cero personas, inscripciones y grupos. Los 25 destinos anteriores seguían activos. Las 25 lecturas estaban listas, con cero filas de CargaPadron y 25 filas de Equipos procedentes de las planillas anteriores. La cola estaba vacía.
+
+La cuenta institucional estaba autenticada en clasp. La ejecución remota de prepararLibrosInstitucionalesUGI devolvió NOT_FOUND al leer el almacenamiento. Quedan pendientes la verificación de los archivos institucionales, la preparación de las 25 planillas nuevas con sus permisos y el cambio de enlaces con relectura. Durante esta comprobación se mantuvieron los destinos anteriores.
+
+
 Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
 ## Cierre del 01/12/2026 · todo publicado
