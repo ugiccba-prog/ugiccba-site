@@ -21,6 +21,8 @@ test('mensajeAlertaSemanalUGI arma el correo y valida destinatario y grupos', ()
   assert.equal(mail.to, 'coord@example.com');
   assert.match(mail.subject, /Hockey sobre Patines Caballeros/);
   assert.match(mail.body, /Hola Juan Coordinador/);
+  assert.match(mail.body, /sin asistencia cargada/);
+  assert.doesNotMatch(mail.body, /semáforo/i);
   assert.match(mail.body, /• Sub 14 · Azul/);
   assert.match(mail.body, /• Sub 16 · Blanco/);
   assert.throws(() => ctx.mensajeAlertaSemanalUGI({ email: 'a@example.com\nb@example.com', activity: 'Tenis', missingGroups: ['A · B'] }));
@@ -34,6 +36,7 @@ test('tareasSupabaseUGI reserva, envia y confirma weeklyAlerts sin reenviar fall
   ]);
   const sentEmails = [];
   const rpcCalls = [];
+  let localTime = '5 0859';
 
   const ctx = {
     console: { log() {}, error() {} },
@@ -54,7 +57,7 @@ test('tareasSupabaseUGI reserva, envia y confirma weeklyAlerts sin reenviar fall
       }
     },
     Utilities: {
-      formatDate: () => '2026-11-20'
+      formatDate: (_, __, format) => format === 'u HHmm' ? localTime : '2026-11-20'
     },
     UrlFetchApp: {
       fetch(url, opts) {
@@ -82,6 +85,11 @@ test('tareasSupabaseUGI reserva, envia y confirma weeklyAlerts sin reenviar fall
   };
 
   vm.runInNewContext(source, ctx);
+  ctx.tareasSupabaseUGI();
+  localTime = '4 1000';
+  ctx.tareasSupabaseUGI();
+  assert.equal(rpcCalls.some(c => c.body.p_result?.weeklyClaim), false);
+  localTime = '5 0900';
   ctx.tareasSupabaseUGI();
 
   assert.equal(sentEmails.length, 1);
