@@ -1,6 +1,16 @@
 # Muni360 · Ciclo de vida de las planillas de Sheets (migración 034)
 
-Estado: **preparado y probado en local con datos ficticios; nada aplicado ni publicado.** Rama `feature/muni360-sheets-v2`. Para ponerlo en marcha hace falta la autorización de Dirección (ver [Puesta en marcha](#puesta-en-marcha-requiere-autorización)).
+Estado al 02/12/2026 00:20 UTC (01/12 21:20 ART): **base y puente publicados; falta la Edge Function y el portal.** Rama `feature/muni360-sheets-v2` subida a GitHub, sin integrar en `main`.
+
+| Pieza | Estado | Verificación |
+|---|---|---|
+| Migraciones 033 y 034 | **Aplicadas en producción** (con autorización de Dirección) | 25/25 destinos activos, 24 usuarios, 25 lecturas listas y recientes, la cola de 10 trabajos intacta; `anon` no ejecuta `mc_sheet_status` y sigue ejecutando `mc_worker_jobs` |
+| `SheetsInstitucional.gs` y `PlantillasMuni360.gs` | **Publicados con clasp** | Se descargaron con `clasp pull` y coinciden por SHA-256 (`609803ca…` y `93256dd6…`). Respaldo previo en `Projects\Muni360-Privado\respaldo-src-20261201` |
+| Primer ciclo del puente nuevo | Funciona | La cola bajó de 10 a 7, cero errores, primera `sheet_confirmed_at` registrada |
+| Edge Function `muni360` (v33 → nueva) | **Pendiente** | Sin sesión de la CLI de Supabase no hay despliegue verificable (ver abajo) |
+| Portal (`/muni360/`) | **Pendiente** | Rama subida; falta integrarla en `main` |
+
+Mientras falte la Edge Function, la versión 33 sigue sirviendo con la base nueva: no existen aún las rutas de estado, retiro y reconexión, y `Actualizar vistas` mantiene su comportamiento anterior.
 
 ## Qué resuelve
 
@@ -91,6 +101,8 @@ Sin cambios de diseño respecto del commit anterior (madre independiente sin dep
 - Aviso visible dentro de un archivo retirado.
 - La lista de PR abiertos no se pudo consultar desde esta PC (sin GitHub CLI); el commit anterior informa cero. `main` local coincide con `origin/main` (`ef7c961e`).
 
-## Puesta en marcha (requiere autorización)
+## Puesta en marcha
+
+**Hecho el 01/12/2026:** pasos 1 y 3. **Falta:** 2 y 4. Para el paso 2 la CLI de Supabase necesita una sesión (`npx supabase login`, o la variable `SUPABASE_ACCESS_TOKEN`); transcribir los 11 archivos a mano por el conector no permite comparar byte a byte, así que no se hizo.
 
 Orden: (1) aplicar `034_sheet_lifecycle.sql` (después de 033; es transaccional y no toca registros); (2) desplegar `server/supabase/functions/muni360/` (11 archivos, `verify_jwt: false`, comparar byte a byte); (3) publicar `SheetsInstitucional.gs` y `PlantillasMuni360.gs`; (4) integrar y publicar el portal. Si el puente nuevo queda publicado antes que 034, la primera llamada a `mc_retire_worker` falla y se ignora (se registra) sin afectar la sincronización; si 034 se aplica antes que el puente, el puente viejo sigue funcionando (sólo ve destinos activos). Reversión: el puente y la función previos siguen siendo compatibles con la base nueva.
