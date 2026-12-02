@@ -4,7 +4,7 @@
 
 La función conserva las marcas históricas de asistencia y reconoce la revisión por ID al editar una evaluación asignada. La lectura cruda de staging se retiró del portal. El puente respeta las actividades reservadas por el borrado y comprueba una captura de la planilla antes de confirmar el vaciado. Un cambio simultáneo deja la operación pendiente, con las filas recuperadas delante de cualquier entrada posterior. El servidor mantiene el bloqueo de un vaciado incierto hasta que se reconcilia la planilla. Estas correcciones usan las migraciones existentes hasta la 032.
 
-Producción usa la Edge Function `muni360` v34, las migraciones 033 y 034 y el puente institucional. Ver [continuidad](muni360-continuidad.md) para la comparación de los archivos y el ensayo de Judo.
+Producción usa la Edge Function `muni360` v34, las migraciones hasta la 035 y el puente institucional vinculado a «Muni360 · Planilla madre». Ver [continuidad](muni360-continuidad.md) para el recambio de planillas, la mudanza del puente y las verificaciones.
 
 ## Guía de la revisión del 24/11/2026
 
@@ -18,7 +18,7 @@ Producción usa la Edge Function `muni360` v34, las migraciones 033 y 034 y el p
 
 - **Proyecto Supabase:** `kaalffshnrkxviqaymhv` (`https://kaalffshnrkxviqaymhv.supabase.co`)
 - **Edge Function:** `muni360` (fuente en `server/supabase/functions/muni360/`, entrypoint `index.ts`, **`--no-verify-jwt`** porque la función valida criptográficamente el JWT de Firebase mediante `mc_identity`).
-- **Puente institucional de Google Sheets (Apps Script):** carpeta local `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-institucional` (fuente en `server/supabase/tools/SheetsInstitucional.gs`).
+- **Puente institucional de Google Sheets (Apps Script):** carpeta local `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre`, vinculado a «Muni360 · Planilla madre» (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), con 4 archivos: `PuenteUtilidades`, `MantenimientoOriginal`, `SheetsInstitucional` y `PlantillasMuni360`.
 - **Frontend público:** `/muni360/` (generado con `npm run build:muni360-public`, publicado vía rama `main` en GitHub Pages).
 
 ---
@@ -419,3 +419,25 @@ Las migraciones 033 y 034 y el puente institucional estaban publicados. Se despl
 ### Puente institucional · 02/12/2026, 09:50 ART
 
 `SheetsInstitucional.gs` crea y adopta planillas solo con el título `Muni360 Oficial · <actividad>`, mantiene la propiedad `MC_DESTINO_*` igual al destino del servidor y no reutiliza una planilla en la papelera. Publicado con `clasp push` (con `NODE_OPTIONS=--use-system-ca` en esta PC) y verificado con `clasp pull`: SHA-256 `087bd782…`, los otros 10 archivos sin cambios. Respaldo previo en `Muni360-Privado\respaldo-src-20261202`. Detalle en [muni360-continuidad.md](muni360-continuidad.md).
+
+---
+
+## Puente en planilla madre nueva y migración 035 · 02/12/2026
+
+- **Proyecto Apps Script institucional:** vinculado a **«Muni360 · Planilla madre»** (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`, proyecto Apps Script `1WROZUnJ_QcdvFa-N3OzByjePd0P1qxX2n7ZL3CZ12Sdi-xhoyeH1zukv`). Carpeta local de publicación: `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre` (en Windows `clasp` requiere `$env:NODE_OPTIONS='--use-system-ca'`).
+- **Archivos publicados (4 + manifiesto `appsscript.json`):**
+  1. `PuenteUtilidades.gs` (`ceb6bfa6…`): define `sha` e `instalarDisparadorPuenteUGI()` (verifica propiedades, marcas, libro activo, propietario e instala el disparador único `tareasSupabaseUGI` cada 5 minutos).
+  2. `MantenimientoOriginal.gs` (`54a49211…`): se conserva en producción la versión operativa vigente sin las alertas semanales de viernes del repositorio, hasta que Dirección autorice publicarlas.
+  3. `SheetsInstitucional.gs` (`087bd782…`).
+  4. `PlantillasMuni360.gs` (`93256dd6…`).
+- **Propiedades del script (9, sin secretos en el repo):**
+  - `UGI_DATA_SHEET_ID`: ID de «Muni360 · Planilla madre» (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`).
+  - `UGI_SUPABASE_READONLY`: `'true'`.
+  - `UGI_SUPABASE_BACKUP_FOLDER`: carpeta privada de respaldos diarios (`1t89NTKaN33A-BeHv8rFMeTmv8dpbYpyg`, «02 · Respaldos Privados Supabase (No borrar)»).
+  - `UGI_PLANTILLAS_UI_V1` y `UGI_DRIVE_ORDEN_V1`: `'true'` (marcas de tareas únicas ya ejecutadas).
+  - `UGI_MADRE_SHEETS_V2` y `UGI_PADRON_GENERAL_V1`: referencias a la madre nueva y a «Muni360 · Padrón general» (`11TQw1s5Qs-_WnHzc9XrPG1ModlIZe2wI8RE80W8ZZI8`).
+  - `UGI_SUPABASE_MAINTENANCE_KEY`: clave secreta institucional (`mci_…`), cargada manualmente en Propiedades del script.
+  - `UGI_SUPABASE_RESET_BACKUP_FOLDER`: carpeta privada exclusiva de respaldos de borrado de pruebas / retiros.
+- **Disparador único:** `tareasSupabaseUGI` cada 5 minutos (instalado mediante `instalarDisparadorPuenteUGI` tras apagar `enviarAvisosAccesoUGI` en el proyecto anterior).
+- **Migración `035_retirar_piloto.sql`:** aplicada en `kaalffshnrkxviqaymhv` el 02/12/2026 a las 13:38 UTC. Simplifica `mc_private.worker_auth` para validar únicamente mediante `mc_private.source_auth` y elimina el esquema `mp_private` y las funciones `public.mp_*` del piloto de noviembre sin tocar `mc_private`.
+- **Planilla madre anterior:** «Muni360 · Planilla Madre de Control (Oficial)» (`1s8bmpNq_4RkxKQjm2Rn2_fBqZ7aWrI8suetSSxix-uA`, que alojaba el proyecto de Apps Script viejo `11B4Nfn84rYQU51pSzz0W1L9U3Z7XStXFH69Gt9obNZO-eFgY8Z5CFkZP`) quedó en la papelera de `ugiccba@gmail.com` sin vaciar.
