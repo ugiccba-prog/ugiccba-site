@@ -2,7 +2,9 @@
 
 Documento autocontenido para que otra IA (o una persona) termine el trabajo. Leer antes [AGENTS.md](../AGENTS.md) y [muni360-planillas-ciclo-de-vida.md](muni360-planillas-ciclo-de-vida.md).
 
-## Prompt para pegar
+**Traspaso cerrado.** La función v34, el puente y el portal están publicados. Dirección UGI completó el ensayo en Judo. El registro del ensayo y sus límites está en [continuidad](muni360-continuidad.md). Los pasos 1–3 que siguen se conservan como referencia histórica.
+
+## Instrucciones originales del traspaso
 
 > Trabajás en el repositorio `ugiccba-prog/ugiccba-site`, rama `feature/muni360-sheets-v2` (commit `765119e` o posterior). Leé `AGENTS.md`, `docs/muni360-planillas-ciclo-de-vida.md` y `docs/muni360-traspaso-pendientes.md`. La base de datos de producción (migraciones 033 y 034) y el puente de Apps Script ya están publicados. Falta: (1) desplegar la Edge Function `muni360` desde esa rama, (2) integrar la rama en `main` para publicar el portal, (3) verificar en producción, (4) los pendientes menores de la última sección. No uses datos reales de menores. No borres datos de Supabase. Verificá cada paso y registralo en `docs/muni360-continuidad.md`.
 

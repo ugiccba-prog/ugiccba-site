@@ -475,4 +475,8 @@ Detalles a tener en cuenta:
 - Los registros de funciones no muestran la ruta de cada llamada: los 409 se atribuyen a los clics por su horario.
 - El retiro bloqueado tardó unos 3,5 minutos en cerrarse (ciclo de 5 minutos del puente).
 
-No se verificó en producción: cancelar un retiro, dos disparadores simultáneos, un archivo borrado entre pasos, ni las rutas con cuentas de Coordinación o Profe (siguen cubiertas solo por pruebas locales). Quedan los pendientes menores de `muni360-traspaso-pendientes.md` sin tocar (índice de planillas retiradas en `PlantillasMuni360.gs`, `SheetsCompleto.gs`, aviso dentro de una planilla retirada, recorrido en navegador del retiro). `AGENTS.md` todavía describe 034 como «en la rama, sin aplicar»: conviene actualizarlo.
+No se verificó en producción: cancelar un retiro, dos disparadores simultáneos, un archivo borrado entre pasos, ni las rutas con cuentas de Coordinación o Profe (siguen cubiertas solo por pruebas locales). Quedan los pendientes menores de `muni360-traspaso-pendientes.md` sin tocar (índice de planillas retiradas en `PlantillasMuni360.gs`, `SheetsCompleto.gs`, aviso dentro de una planilla retirada, recorrido en navegador del retiro).
+
+### Contraste independiente del cierre · 02/12/2026
+
+Se cotejaron los 11 archivos de la función publicada con Git y el HTML servido por Pages con `main` (SHA-256 `85eb848cbc8f90b88651deedc4e9dffc64feedefa0e05770422246ffefda2925`). Los registros del intervalo del ensayo muestran 70 respuestas 200 y dos 409 de v34. El historial de Judo contiene los estados `failed`, `retired` con respaldo y `reconnected`. Al revisar, las 25 actividades figuraban sincronizadas, la cola estaba vacía, todos los destinos estaban activos y la carga de Judo estaba lista con cero filas. La revisión fue de solo lectura.
