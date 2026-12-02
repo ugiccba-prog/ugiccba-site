@@ -480,3 +480,10 @@ No se verificó en producción: cancelar un retiro, dos disparadores simultáneo
 ### Contraste independiente del cierre · 02/12/2026
 
 Se cotejaron los 11 archivos de la función publicada con Git y el HTML servido por Pages con `main` (SHA-256 `85eb848cbc8f90b88651deedc4e9dffc64feedefa0e05770422246ffefda2925`). Los registros del intervalo del ensayo muestran 70 respuestas 200 y dos 409 de v34. El historial de Judo contiene los estados `failed`, `retired` con respaldo y `reconnected`. Al revisar, las 25 actividades figuraban sincronizadas, la cola estaba vacía, todos los destinos estaban activos y la carga de Judo estaba lista con cero filas. La revisión fue de solo lectura.
+
+## 02/12/2026 · Navegación de Análisis y acciones de Padrón
+
+- Análisis muestra sus tres vistas en una fila con selección celeste. El período y la exportación se apilan en celular.
+- Padrón distingue la revisión y sincronización de la apertura de Drive. La recuperación local queda en un desplegable y Usuarios y permisos sigue en el menú.
+- Dirección consulta el estado real de la planilla desde Padrón. El mantenimiento existente queda bajo Ver detalles. Se retiraron del menú los controles de activación y verificación anteriores. Si falla la consulta, se muestra Estado sin verificar. El intervalo de cinco minutos es el programado para el puente, y no certifica una ejecución.
+- Verificación previa a la publicación: 227 pruebas Muni360, comprobación de los 39 archivos públicos y Stylelint del CSS. Chrome en 320, 390, 768 y 1440 px con datos ficticios y respuestas simuladas de Sheets. La comprobación de este cambio con una sesión real en producción queda pendiente.
