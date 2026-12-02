@@ -487,3 +487,23 @@ Se cotejaron los 11 archivos de la función publicada con Git y el HTML servido 
 - Padrón distingue la revisión y sincronización de la apertura de Drive. La recuperación local queda en un desplegable y Usuarios y permisos sigue en el menú.
 - Dirección consulta el estado real de la planilla desde Padrón. El mantenimiento existente queda bajo Ver detalles. Se retiraron del menú los controles de activación y verificación anteriores. Si falla la consulta, se muestra Estado sin verificar. El intervalo de cinco minutos es el programado para el puente, y no certifica una ejecución.
 - Verificación previa a la publicación: 227 pruebas Muni360, comprobación de los 39 archivos públicos y Stylelint del CSS. Chrome en 320, 390, 768 y 1440 px con datos ficticios y respuestas simuladas de Sheets. La comprobación de este cambio con una sesión real en producción queda pendiente.
+
+### Recambio a las planillas nuevas · cierre verificado · 02/12/2026
+
+Estado al retomar (08:25 ART): los 25 destinos de `sheet_targets` ya apuntaban a las planillas nuevas («Muni360 Oficial · <actividad>», en la misma carpeta de Drive) y las lecturas de `staging` se habían reiniciado a las 08:21 (`ready = false`). Había 25 trabajos en cola, sin errores. El cambio de destinos lo hizo la sesión anterior; en esta sesión no se volvió a tocar ningún destino ni se escribió en Supabase ni en Drive.
+
+Qué se hizo ahora: solo observar hasta que el puente terminara. El puente proyectó las planillas a razón de unas 3 cada 3 minutos (3 → 6 → 12 → 18 → 21 → 25 planillas `sincronizado`). Las 25 lecturas de CargaPadron y Equipos quedaron listas a los pocos minutos y la cola llegó a 0 a las 09:07.
+
+Verificación final (09:07 ART, solo lectura):
+
+| Control | Resultado |
+|---|---|
+| Estados de las copias | 25 `sincronizado` |
+| Cola | `outbox = 0`, `con_error = 0` |
+| Destinos | 25, todos `active`, con 25 IDs distintos; ninguno es la planilla anterior de Judo |
+| Lecturas | 25 listas; `staging` sin filas de CargaPadron |
+| Datos | 0 personas |
+| Registros de funciones (08:10–09:10) | 43 respuestas HTTP 200, ninguna otra |
+| Drive (Judo, Colonia y COYFD) | Propietario `ugiccba@gmail.com` y escritor `machadojuanignacio@gmail.com`; la de Judo en la carpeta esperada, privada, con CargaPadron vacía salvo los encabezados |
+
+Límites: de los permisos de Drive se revisaron tres planillas; la comprobación de los 27 archivos y de la marca de cada actividad es de la sesión anterior y no se repitió. No se verificó la madre ni el padrón general en esta sesión. Las planillas anteriores siguen en Drive sin tocar. El portal no se recorrió después del recambio.
