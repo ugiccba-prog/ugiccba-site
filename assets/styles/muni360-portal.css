@@ -294,3 +294,137 @@ details[open] > .mm-panel-heading::after,
   .mm-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .mm-kpis > :last-child { grid-column: 1 / -1; }
 }
+
+/* Navegación de Análisis y acciones de Padrón. */
+#analisis-subnav {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 5px;
+  max-width: 660px;
+  margin-bottom: 14px;
+  border: 1px solid #d6e5eb;
+  border-radius: 15px;
+  background: var(--muni-surface);
+}
+
+#analisis-subnav .rol-btn {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 3px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--muni-ink);
+  font-size: clamp(.75rem, 2.4vw, .875rem);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#analisis-subnav .rol-btn:hover {
+  background: #edf7fc;
+}
+
+#analisis-subnav .rol-btn[aria-selected="true"] {
+  border-color: #b4dcea;
+  background: var(--muni-tint);
+  color: var(--muni-ink);
+}
+
+.analysis-report,
+.padron-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.analysis-report {
+  align-items: end;
+  justify-content: space-between;
+}
+
+.analysis-report select {
+  border-radius: 12px;
+}
+
+.muni-portal :is(.analysis-report, .padron-actions, .padron-recovery) .btn-sec {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 13px;
+  border-color: #a7cbdc;
+  border-radius: 10px;
+  background: #fff;
+  font-size: .875rem;
+  text-align: left;
+  white-space: normal;
+}
+
+.muni-portal .padron-actions #importar-sheets {
+  background: var(--muni-tint);
+  border-color: #92c8dc;
+}
+
+.muni-portal :is(.analysis-report, .padron-actions, .padron-recovery) .btn-sec:hover:not(:disabled) {
+  background: #e7f6fc;
+}
+
+.padron-recovery {
+  margin: 4px 0 14px;
+}
+
+.padron-recovery:not(:has(button:not(.hidden))) {
+  display: none;
+}
+
+.muni-portal :is(.padron-recovery, #sheet-tools) summary {
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--muni-accent-hover);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#sheet-tools {
+  background: #f4faff;
+}
+
+#sheet-tools .padron-actions {
+  margin-top: 10px;
+}
+
+.muni-portal #nav-tabs #tab-btn-padron {
+  border-radius: 10px;
+}
+
+.muni-portal #nav-tabs #tab-btn-padron[aria-selected="true"] {
+  background: var(--muni-tint);
+  box-shadow: inset 3px 0 var(--muni-accent);
+}
+
+.muni-portal #nav-tabs #link-admin-ugi:not(.hidden) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: .875rem;
+  text-decoration: none;
+  white-space: normal;
+}
+
+.muni-portal #nav-tabs #link-admin-ugi:hover {
+  background: var(--muni-tint);
+}
+
+@media (max-width: 650px) {
+  .analysis-report,
+  .padron-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .analysis-report select {
+    width: 100%;
+  }
+}
