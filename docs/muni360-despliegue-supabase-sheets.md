@@ -1,5 +1,11 @@
 # Muni360 · Despliegue de cambios en Supabase y Google Sheets
 
+## Panel de asistencia por categoría y grupo · 02/12/2026
+
+Cambio validado en la copia local. La Edge Function usa la misma regla de marcas de asistencia para presentes diarios, el total de actividad y el detalle de categorías y equipos. Las marcas sin registrar y los estados antiguos que no equivalen a Presente, Tarde o Ausente quedan fuera del porcentaje. El semáforo sigue contando las observaciones por separado.
+
+La publicación de este ajuste requiere desplegar la carpeta completa de `muni360` según [AGENTS.md](../AGENTS.md) y publicar el paquete del portal por GitHub Pages. El cambio usa el esquema y el puente actuales.
+
 ## Padrón y puente institucional · 01/12/2026
 
 La función conserva las marcas históricas de asistencia y reconoce la revisión por ID al editar una evaluación asignada. La lectura cruda de staging se retiró del portal. El puente respeta las actividades reservadas por el borrado y comprueba una captura de la planilla antes de confirmar el vaciado. Un cambio simultáneo deja la operación pendiente, con las filas recuperadas delante de cualquier entrada posterior. El servidor mantiene el bloqueo de un vaciado incierto hasta que se reconcilia la planilla. Estas correcciones usan las migraciones existentes hasta la 032.

@@ -24,6 +24,7 @@ function toast(msg) {
 }
 
 function limpiarCachePrivada() {
+  cerrarRevisionPadron();
   Object.keys(sessionStorage).filter(k => k.startsWith('ugi-v2:')).forEach(k => sessionStorage.removeItem(k));
 }
 
@@ -403,11 +404,12 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
   const cat = $('sel-categoria').value;
   const eq  = $('sel-equipo').value || 'General';
 
-  const regsAsist = (datosDeporte.asistencia || []).filter(a => claveNombreDni(claveRegistroPersona(a)) === claveNombreDni(jugador) && /^[PAT]/.test(a.estado));
+  const historialAsist = (datosDeporte.asistencia || []).filter(a => claveNombreDni(claveRegistroPersona(a)) === claveNombreDni(jugador));
+  const regsAsist = historialAsist.filter(a => /^[PAT]/.test(a.estado));
   const pres = regsAsist.filter(a => String(a.estado).startsWith('P') || String(a.estado).startsWith('T')).length;
   const pctAsist = regsAsist.length ? Math.round((pres / regsAsist.length) * 100) + '%' : 'S/D';
-  const amarillas = regsAsist.filter(a => String(a.estado).includes('Sem:A')).length;
-  const rojas     = regsAsist.filter(a => String(a.estado).includes('Sem:R')).length;
+  const amarillas = historialAsist.filter(a => String(a.estado).includes('Sem:A')).length;
+  const rojas     = historialAsist.filter(a => String(a.estado).includes('Sem:R')).length;
 
   const evalsJ = (datosDeporte.evaluaciones || []).filter(e => claveNombreDni(claveRegistroPersona(e)) === claveNombreDni(jugador));
   let s = 0, c = 0;

@@ -28,7 +28,7 @@ Ingreso con Google vía Firebase Authentication (proyecto `muni360-ugi-ensayo`).
    - Las pruebas leen la fuente como cada portal con `readPortal('portal:deportes' | 'portal:colonia' | 'portal:coyfd')` de `tests/helpers/portal-source.cjs`.
 4. **Content-Security-Policy.** Cada página tiene una etiqueta `<meta http-equiv="Content-Security-Policy">` con la lista de dominios permitidos. **Si agregás un servicio externo** (script, fuente, API, iframe), sumá su dominio a la directiva correcta (`script-src`, `connect-src`, `frame-src`…) en todas las páginas que lo usen; si no, el navegador lo bloquea y el error sólo aparece en la consola (F12).
 5. **Versiones fijas.** Scripts de CDN con versión exacta e `integrity` (SRI), como MediaPipe en `apps/training/reaccion.html`.
-6. **Finales de línea.** El repo mezcla LF y CRLF según el archivo (por ejemplo, las fuentes de Muni360 y varias pruebas del servidor usan CRLF). Respetá el final de línea que ya tiene cada archivo; herramientas como Python con `open()` en modo texto los convierten sin avisar.
+6. **Finales de línea.** El repo mezcla LF y CRLF según el archivo (por ejemplo, las fuentes de Muni360 y varias pruebas del servidor usan CRLF). Respetá el final de línea que ya tiene cada archivo; herramientas como Python con `open()` en modo texto los convierten sin avisar. Los archivos de texto generados en `muni360/` usan LF, también en Windows.
 7. **No commitear secretos.** La `apiKey` de Firebase en `assets/scripts/muni360-config.js` es pública por diseño; las claves de Supabase (service role), FCM y Gemini sólo viven en los secretos de Supabase.
 8. **Documentar.** Todo cambio relevante se anota en [docs/muni360-continuidad.md](docs/muni360-continuidad.md) (qué, por qué, cómo se verificó y qué queda pendiente). Si cambia el backend, también en [docs/muni360-despliegue-supabase-sheets.md](docs/muni360-despliegue-supabase-sheets.md).
 9. **Idioma.** Textos visibles en castellano rioplatense (vos), sin tecnicismos para el usuario final.
@@ -39,7 +39,7 @@ Ingreso con Google vía Firebase Authentication (proyecto `muni360-ugi-ensayo`).
 npm ci                                  # dependencias del sitio (stylelint, jshint, playwright)
 npm ci --prefix pilots/supabase         # PGlite y Playwright para las pruebas del servidor
 
-npm run test:muni360                    # 227 pruebas de las fuentes de Muni360
+npm run test:muni360                    # 234 pruebas de las fuentes de Muni360
 npm run test:mental                     # Gimnasio Mental
 npm run lint:js && npm run lint:css     # deben terminar sin errores
 npm run build:muni360-public            # regenera muni360/ (hacerlo después de tocar fuentes)
@@ -59,7 +59,7 @@ node scripts/check-gimnasio-mental.cjs
 
 ### Verificación visual (refactors de HTML/CSS/JS de Muni360)
 
-`scripts/check-muni360-visual.cjs` captura todas las pestañas de los 4 portales en modo demo (2 anchos, Dirección y Profe; 152 estados) con fecha y azar fijos:
+`scripts/check-muni360-visual.cjs` captura todas las pestañas de los 4 portales en modo demo (2 anchos, Dirección y Profe; 128 estados) con fecha y azar fijos:
 
 ```bash
 npm run build:muni360-public

@@ -25,6 +25,21 @@ test('reintentos: los dispositivos se distribuyen en el tiempo y la espera maxim
  let now=0;for(let i=0;i<9;i++){now=b.client.nextRetryAt;b.clock(now);await b.client.retry({automatic:true});assert.ok(b.client.nextRetryAt-now<=300000);}
  assert.equal(b.client.nextRetryAt-now,300000);assert.equal(b.client.queue.length,1);
 });
+test('reintenta cargas de actividades con sesión renovada aunque otra requiera revisión', async () => {
+  const {client, values, ids, online} = fixture();
+  const pending = [
+    {payload: {...payload, requestId: 'a', deporte: 'Colonia'}, usuarioVersion: '1', error: 'Revisar', code: 'CONFLICTO'},
+    {payload: {...payload, requestId: 'b'}, usuarioVersion: '1', error: 'Sesión vencida', code: 'SESION'}
+  ];
+  values.set(client.storageKey, JSON.stringify(pending));
+
+  online();
+  await client.retry();
+
+  assert.deepEqual(ids, ['b']);
+  assert.deepEqual(JSON.parse(values.get(client.storageKey)), [pending[0]]);
+});
+
 test('reintentos: no hay consultas sin pendientes y los conflictos no se reenvian solos',async()=>{
  const f=fixture();await f.client.retry({automatic:true});assert.equal(f.calls(),0);
  f.client.fetch=async()=>({ok:true,json:async()=>({ok:false,apiVersion:2,codigo:'CONFLICTO',error:'Otra persona modifico el registro'})});

@@ -18,7 +18,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(url.pathname.endsWith('/assets/scripts/muni360-google.js')){
    res.writeHead(200,{'Content-Type':mime['.js']});
-   return res.end(`(function(){const owner=new URLSearchParams(location.search).get('qa')==='owner',token=owner?${JSON.stringify('owner')}:${JSON.stringify('teacher')};async function call(path,body={}){const r=await fetch('/api/backend',{method:'POST',body:JSON.stringify({...body,path,idToken:token})});const d=await r.json();if(!d.ok)throw Object.assign(Error(d.error),{code:d.codigo});return d;}window.MuniGoogle={configured:()=>true,getToken:async()=>token,call,syncSheets:deporte=>call('/api/sheets/sync',{deporte}),observe:fn=>queueMicrotask(()=>fn({uid:owner?'owner':'teacher'})),login:async()=>{},logout:async()=>{}};})();`);
+   return res.end('('+fixture.mockGoogle.toString()+')();');
   }
   let name=decodeURIComponent(url.pathname).replace(/^\//,'');if(name.endsWith('/'))name+='index.html';
   const file=path.resolve(root,name),first=name.split('/')[0];

@@ -145,9 +145,18 @@ const server = http.createServer(async (req, res) => {
 
     const page = await context.newPage();
     const errors = [];
+    let horarios = [];
     await page.route('**/*', r => {
       const u = new URL(r.request().url());
-      if (u.hostname === '127.0.0.1') return r.continue();
+      if (u.hostname === '127.0.0.1') {
+        if (u.pathname !== '/comunidad/catalogo.js' || u.search) return r.continue();
+        // Usa el catálogo real para las opciones y horarios ficticios para probar ambos estados.
+        return r.fulfill({
+          contentType: mime['.js'],
+          body: "export { ACTIVIDADES, ACTIVIDADES_AVISOS, TIPOS_AVISO, CATEGORIAS_SUGERIDAS, PUSH_CONFIG } from './catalogo.js?original';\n"
+            + 'export const HORARIOS_ENTRENAMIENTO = ' + JSON.stringify(horarios) + ';'
+        });
+      }
       if (u.href.endsWith('/firebase-app.js')) {
         return r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: 'const apps=[];export const getApps=()=>apps;export const getApp=()=>apps[0];export const initializeApp=(c,n)=>{const a={c,n};apps.push(a);return a;};' });
       }
@@ -169,7 +178,14 @@ const server = http.createServer(async (req, res) => {
     assert.ok((await page.locator('#vista-avisos').textContent()).includes('No hay avisos publicados'));
     assert.equal(await page.locator('#btn-abrir-publicar').isVisible(), false);
 
-    // Horarios estáticos desde catalogo.js
+    // El catálogo puede empezar vacío o traer horarios de varias actividades.
+    await page.click('#tab-horarios');
+    await page.getByText('Todavía no hay horarios de entrenamiento publicados.').waitFor({ state: 'visible' });
+    horarios = [
+      { actividad: 'Básquet Caballeros', categoria: 'Mini', equipo: 'A', dias: 'Lunes', horario: '17:00', lugar: 'Cancha de prueba' },
+      { actividad: 'Hockey sobre Patines Caballeros', categoria: 'Mini', dias: 'Martes', horario: '18:00', lugar: 'Pista de prueba' }
+    ];
+    await page.reload();
     await page.click('#tab-horarios');
     await page.locator('#vista-horarios .card-novedad').first().waitFor({ state: 'visible' });
     const horariosText = await page.locator('#vista-horarios').textContent();

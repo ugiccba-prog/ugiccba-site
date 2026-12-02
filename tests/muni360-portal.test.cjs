@@ -31,7 +31,7 @@ test('textos externos quedan escapados y resumen excluye N y fechas futuras',()=
 });
 function form(){
  const html=readPortal('portal:deportes');
- const elements=new Map([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],{value:'',innerHTML:'',textContent:'',disabled:false,classList:{add(){},remove(){},toggle(){}},addEventListener(){},setAttribute(){}}]));
+ const elements=new Map([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],{value:'',innerHTML:'',textContent:'',disabled:false,classList:{add(){},remove(){},toggle(){}},events:new Map(),addEventListener(type,fn){this.events.set(type,fn);},setAttribute(){}}]));
  const values=new Map(),timers=[];const storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)};
  const c={document:{getElementById:id=>elements.get(id),querySelectorAll:()=>[],addEventListener(){}},window:{addEventListener(){},dispatchEvent(){}},Event:class Event{},localStorage:storage,sessionStorage:storage,navigator:{onLine:false},setInterval(){},setTimeout(fn){timers.push(fn);},clearTimeout(){},URLSearchParams,location:{search:'',hash:''},console};
  vm.createContext(c);vm.runInContext(fs.readFileSync('assets/scripts/muni360-time.js','utf8'),c);vm.runInContext([...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).join('\n'),c);
@@ -39,6 +39,121 @@ function form(){
  for(const[id,value]of Object.entries({'sel-categoria':'Sub 16','sel-equipo':'A','input-fecha':'2026-11-17'}))elements.get(id).value=value;
  return {run,values,timers,elements};
 }
+test('un fallo tardío de una cuenta anterior no recupera su perfil guardado', async () => {
+ const f=form();
+ f.run(`
+  const perfilesMostrados=[];
+  let rechazarSolicitudAnterior;
+  const MuniGoogle={call:()=>new Promise((resolve,reject)=>{rechazarSolicitudAnterior=reject;})};
+  iniciarSesion=perfil=>perfilesMostrados.push(perfil.usuario);
+  localStorage.setItem(CLAVES_PORTAL.perfil+'anterior',JSON.stringify({usuario:'anterior'}));
+ `);
+ const anterior=f.run("cargarPerfilGoogle({uid:'anterior'})");
+ f.run("MuniGoogle.call=async()=>({profile:{status:'pendiente'}});");
+ await f.run("cargarPerfilGoogle({uid:'actual'})");
+ f.run("rechazarSolicitudAnterior(Error('Sin conexión'))");
+ await anterior;
+
+ assert.equal(f.run('perfilesMostrados.length'),0);
+ assert.match(f.elements.get('login-error').textContent,/pendiente de aprobación/);
+});
+
+test('Análisis conserva una observación de semáforo aunque la asistencia siga sin registrar', () => {
+ const f=form();
+ f.run(`
+  const Muni360Sync={splitAverage:()=>({tecnico:null,formativo:null})};
+  window.MuniPortal={attendanceSignal:()=>({low:false})};
+  obtenerLegajoUnificado=()=>({});
+  obtenerDni=()=>'';
+  gestosActuales=()=>[];
+  renderCuestionariosAnalisis=()=>{};
+  const datosGrupo={categoria:'Sub 16',equipo:'A',fecha:'2026-11-17'};
+  datosDeporte.padron=[{...datosGrupo,jugador:'Ana'},{...datosGrupo,jugador:'Belén'}];
+  datosDeporte.asistencia=[
+   {...datosGrupo,jugador:'Ana',estado:'N | Sem:R'},
+   {...datosGrupo,jugador:'Belén',estado:'T | Sem:V'}
+  ];
+  renderAnalisis();
+ `);
+
+ assert.equal(f.run('ultimaAsistenciaEquipos[0].Asistencia'),'100%');
+ assert.equal(f.run('ultimaAsistenciaEquipos[0].Rojo'),1);
+ assert.equal(f.run('ultimaAsistenciaEquipos[0].Verde'),1);
+ assert.equal(f.run("ultimaMatrizExport.find(f=>f.Deportista==='Ana').enAlerta"),true);
+ assert.equal(f.run("ultimaMatrizExport.find(f=>f.Deportista==='Ana').Asistencia"),'-');
+});
+
+function formPadron() {
+ const f=form();
+ const dialog=f.elements.get('padron-sheets');
+ dialog.open=false;
+ dialog.showModal=()=>dialog.open=true;
+ dialog.close=()=>{dialog.open=false;dialog.events.get('close')?.();};
+ f.elements.get('padron-sheets-body').querySelectorAll=()=>[];
+ f.run(`
+  const MuniGoogle={};
+  const confirm=()=>true;
+  const plan={hash:'plan-inicial',altas:[{jugador:'Persona ficticia',categoria:'Mini',equipo:'A'}],
+   movimientos:[],reactivaciones:[],correcciones:[],bajasPropuestas:[],errores:[],totalFilas:1,sinCambios:0};
+ `);
+ return f;
+}
+
+test('Padrón espera la revisión de identidad y admite un solo envío a la vez', async () => {
+ const f=formPadron();
+ f.run('MuniGoogle.call=async()=>plan;');
+ await f.elements.get('importar-sheets').onclick();
+ const aplicar=f.elements.get('padron-sheets-aplicar');
+ assert.equal(aplicar.disabled,false);
+
+ f.run('let terminarRevision;MuniGoogle.call=()=>new Promise(resolve=>{terminarRevision=resolve;});');
+ const cambio=f.elements.get('padron-sheets-body').events.get('change')({
+  target:{dataset:{identidad:'fila-ficticia'},value:'nueva'}
+ });
+ assert.equal(aplicar.disabled,true);
+ await aplicar.onclick();
+ assert.equal(f.run('writes.length'),0);
+ f.run("terminarRevision({...plan,hash:'plan-confirmado'});");
+ await cambio;
+
+ f.run('let confirmarEnvio;enviarOperacion=payload=>{writes.push(payload);return new Promise(resolve=>{confirmarEnvio=resolve;});};cargarAreaActiva=async()=>{};');
+ const envio=aplicar.onclick();
+ await aplicar.onclick();
+ assert.equal(f.run('writes.length'),1);
+ assert.equal(f.run('writes[0].hash'),'plan-confirmado');
+ assert.equal(f.run("writes[0].decisiones['fila-ficticia'].action"),'nueva');
+ f.run('confirmarEnvio(true);');
+ await envio;
+ assert.equal(f.elements.get('padron-sheets').open,false);
+});
+
+test('una revisión de padrón tardía no se muestra después de cambiar la actividad o la sesión', async () => {
+ for(const change of ["areaActiva='Colonia'", 'syncClient={queue:[]}']){
+  const f=formPadron();
+  f.run('let terminarRevision;MuniGoogle.call=()=>new Promise(resolve=>{terminarRevision=resolve;});');
+  const lectura=f.elements.get('importar-sheets').onclick();
+  f.run(change+';terminarRevision(plan);');
+  await lectura;
+  assert.equal(f.elements.get('padron-sheets').open,false);
+  assert.equal(f.elements.get('padron-sheets-body').innerHTML,'');
+ }
+});
+
+test('la confirmación de una planilla solo actualiza la actividad que estaba abierta al solicitarla', async () => {
+ const f=form();
+ f.elements.get('sheet-state').dataset={estado:'sincronizado'};
+ f.run(`
+  let confirmarSolicitud;
+  const MuniGoogle={call:()=>new Promise(resolve=>{confirmarSolicitud=resolve;})};
+  refrescarEstadoPlanilla=()=>{};
+ `);
+ const envio=f.elements.get('request-sheet-projection').onclick();
+ f.run("areaActiva='Colonia';confirmarSolicitud({queued:true});");
+ f.elements.get('sheet-state').textContent='Sheets confirmado para Colonia';
+ await envio;
+ assert.equal(f.elements.get('sheet-state').textContent,'Sheets confirmado para Colonia');
+});
+
 test('lista parcial queda como borrador sin envío automático, pero permite guardar manualmente',async()=>{
  const f=form();f.run("asistTempDep={Ana:'T',Belén:'A'};semTempDep={Ana:'V'};renderVistaActiva=()=>{};cfgActual=()=>({});markDraft();");
  assert.equal(f.timers.length,0);assert.ok(f.values.has('muni360_asistencia_borrador:teacher:Hockey'));assert.equal(f.elements.get('btn-guardar-asist').disabled,false);

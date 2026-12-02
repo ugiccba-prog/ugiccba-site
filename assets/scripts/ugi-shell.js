@@ -20,6 +20,11 @@
   }
 
   if (button && nav && header) {
+    // Mismo ancho que activa el menú móvil en ugi-shell.css.
+    var mobile = window.matchMedia("(max-width: 1150px)");
+    mobile.addEventListener("change", function (event) {
+      if (!event.matches && nav.classList.contains("open")) setMenu(false);
+    });
     button.addEventListener("click", function () {
       setMenu(button.getAttribute("aria-expanded") !== "true");
     });
@@ -27,7 +32,10 @@
       link.addEventListener("click", function () { setMenu(false); });
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") setMenu(false);
+      if (e.key === "Escape" && nav.classList.contains("open")) {
+        setMenu(false);
+        button.focus();
+      }
     });
   }
 

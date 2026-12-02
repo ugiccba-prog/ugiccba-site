@@ -92,14 +92,10 @@
     }
     .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
     .hero h1 { margin-top: 1.1rem; font-size: clamp(2.6rem, 6vw, 4.6rem); max-width: 14ch; }
-    .hero h1 em { font-style: normal; color: var(--sky-dark); }
-    .hero-lead { max-width: 34rem; margin: 1.4rem 0 1.8rem; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.15rem); }
+    .hero h1 span { color: var(--sky-dark); }
+    .hero-motto { margin: 1.2rem 0 0; font-family: var(--display); font-size: clamp(1.15rem, 2vw, 1.6rem); font-weight: 600; line-height: 1.3; }
+    .hero-lead { max-width: 34rem; margin: 0.75rem 0 1.8rem; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.15rem); }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-    .pilares { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 2rem 0 0; padding: 0; list-style: none; }
-    .pilares li {
-      padding: 0.4rem 0.9rem; border-radius: 999px; background: rgb(255 255 255 / 72%);
-      font-size: 0.82rem; font-weight: 700; color: var(--navy);
-    }
 
     .accesos {
       padding: 1.6rem 1.4rem; border-radius: 30px 44px 28px 40px;
@@ -127,6 +123,7 @@
         radial-gradient(ellipse 55% 45% at 92% 18%, rgb(169 222 241 / 16%), transparent 70%),
         linear-gradient(180deg, #fbf9f5 0%, #f1f7fa 100%);
     }
+    .purpose .section-head { align-content: start; }
     .purpose .wrap { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(2rem, 5vw, 4rem); }
     .purpose-statement { margin: 0 0 1rem; font-family: var(--display); font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 600; line-height: 1.35; color: var(--ink); }
     .purpose-statement strong { color: var(--sky-dark); }
@@ -213,15 +210,13 @@
     }
     .hero .wrap {gap:clamp(2.25rem,6vw,6rem)}
     .hero h1,.section-head h2,.approach h2 {font-weight:700}
-    .hero h1 {font-size:clamp(2.6rem,5vw,4.15rem);max-width:15ch}
+    .hero h1 {font-size:clamp(2.5rem,4.5vw,4.15rem);max-width:18ch;text-wrap:balance}
     .pill {background:none;padding:0;font-size:.82rem}
     .hero-actions .button-ghost,.hero-actions .button-ghost:hover {
       background:none;color:var(--sky-dark);text-decoration:underline;text-underline-offset:.25em;
     }
-    .pilares li {padding:0;background:none}
-    .pilares li + li::before {content:"·";margin:0 .55rem 0 .2rem;color:var(--sky-dark)}
     .accesos {padding:0;background:none;border-radius:0}
-    .accesos h2 {margin:0 0 .8rem;font-size:1.7rem;font-weight:700}
+    .accesos h2 {margin:0 0 .8rem;font-size:clamp(1.75rem,2.7vw,2.2rem);font-weight:700}
     .acceso {
       margin:0;padding:.9rem .15rem;min-height:65px;border-radius:0;
       border-bottom:1px solid rgb(8 43 73 / 16%);background:none;
@@ -301,20 +296,16 @@
       <div class="wrap">
         <div class="hero-copy reveal">
           <span class="pill">Unidad de Gestión Integral · C.C.B.A.</span>
-          <h1>El entrenamiento que <em>no se ve</em> también se entrena.</h1>
+          <h1>Formación deportiva en el <span>Club Ciudad de Buenos Aires</span></h1>
+          <p class="hero-motto">El entrenamiento que <em>no se ve</em> también se entrena.</p>
           <p class="hero-lead">Acompañamos a deportistas, familias y entrenadores para que cada práctica y cada partido sea un espacio de crecimiento y disfrute.</p>
           <div class="hero-actions">
             <a class="button button-dark" href="#programas">Conocé los programas</a>
             <a class="button button-ghost" href="#proposito">Qué hacemos</a>
           </div>
-          <ul class="pilares" aria-label="Pilares de la formación">
-            <li>Técnica</li>
-            <li>Mente</li>
-            <li>Valores</li>
-          </ul>
         </div>
 
-        <aside class="accesos reveal" aria-labelledby="accesos-titulo">
+        <nav class="accesos reveal" aria-labelledby="accesos-titulo">
           <h2 id="accesos-titulo">Entrá a tu espacio</h2>
           <a class="acceso" href="pages/jugadores.html">
             <span class="acceso-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c.6-4.4 3.2-7 7-7s6.4 2.6 7 7"/></svg></span>
@@ -333,10 +324,10 @@
           </a>
           <a class="acceso acceso-muni" href="muni360/">
             <span class="acceso-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-            <span><strong>Muni360</strong><small>Profes, coordinación y dirección · con tu cuenta de Google</small></span>
+            <span><strong>Muni360</strong><small>App interna de asistencia y evaluaciones. El acceso usa tu nombre y correo de Google.</small></span>
             <span class="acceso-arrow" aria-hidden="true">&rarr;</span>
           </a>
-        </aside>
+        </nav>
       </div>
     </section>
 
@@ -344,11 +335,11 @@
     <section class="purpose section" id="proposito">
       <div class="wrap">
         <div class="section-head reveal">
-          <span class="pill">Nuestro propósito</span>
-          <h2>Formar deportistas integrales.</h2>
+          <h2>Nuestro propósito</h2>
+          <p>Formar deportistas integrales.</p>
         </div>
         <div class="purpose-copy reveal">
-          <p class="purpose-statement">La UGI es un órgano técnico transversal que une <strong>educación, conducta y deporte inclusivo</strong> en la base formativa del Club Ciudad.</p>
+          <p class="purpose-statement">La UGI es un órgano técnico transversal que une <strong>educación, conducta y deporte inclusivo</strong> para trabajar la técnica, la mente y los valores en la base formativa del Club Ciudad.</p>
           <p>Acompañamos a deportistas, familias y entrenadores con criterios claros de convivencia, respeto mutuo y disfrute en cada entrenamiento y competencia.</p>
         </div>
         <div class="principles" aria-label="Principios de la UGI">
@@ -368,49 +359,49 @@
           <p>Recursos simples, visuales y concretos para transformar hábitos dentro y fuera del juego.</p>
         </div>
         <div class="program-grid">
-          <a class="program reveal" href="pages/semaforo-ugi.html">
+          <a class="program reveal" href="pages/semaforo-ugi.html" aria-labelledby="semaforo-ugi-enlace semaforo-ugi-titulo">
             <span class="program-art art-traffic" aria-hidden="true">
               <svg viewBox="0 0 40 60"><rect x="8" y="2" width="24" height="56" rx="12" fill="#082b49"/><circle cx="20" cy="15" r="6" fill="#e17c6b"/><circle cx="20" cy="30" r="6" fill="#e8c46e"/><circle cx="20" cy="45" r="6" fill="#78aa85"/></svg>
             </span>
-            <span>
+            <div>
               <p class="program-kicker">Convivencia</p>
-              <h3>Semáforo de la UGI</h3>
+              <h3 id="semaforo-ugi-titulo">Semáforo de la UGI</h3>
               <p>Una guía visual de convivencia y autorregulación para sostener el estándar Ciudad en cada entrenamiento y partido.</p>
-              <span class="program-more">Ver más &rarr;</span>
-            </span>
+              <span class="program-more" id="semaforo-ugi-enlace">Ver más<span class="sr-only"> sobre</span> <span aria-hidden="true">&rarr;</span></span>
+            </div>
           </a>
-          <a class="program reveal" href="pages/deportehijos.html">
+          <a class="program reveal" href="pages/deportehijos.html" aria-labelledby="deportehijos-enlace deportehijos-titulo">
             <span class="program-art art-family" aria-hidden="true">
               <svg viewBox="0 0 300 220" fill="none" stroke="#082b49" stroke-width="12" stroke-linecap="round"><circle cx="76" cy="74" r="28"/><circle cx="205" cy="58" r="35"/><path d="M28 184c3-54 20-80 49-80s47 26 49 80M138 184c4-65 26-96 68-96s64 31 68 96"/></svg>
             </span>
-            <span>
+            <div>
               <p class="program-kicker">Familias</p>
-              <h3>El deporte de mis hijos</h3>
+              <h3 id="deportehijos-titulo">El deporte de mis hijos</h3>
               <p>Claves para ofrecer sostén emocional, disfrutar el proceso y respetar el espacio del entrenador durante la competencia.</p>
-              <span class="program-more">Ver más &rarr;</span>
-            </span>
+              <span class="program-more" id="deportehijos-enlace">Ver más<span class="sr-only"> sobre</span> <span aria-hidden="true">&rarr;</span></span>
+            </div>
           </a>
-          <a class="program reveal" href="pages/entrenamiento-mental.html">
+          <a class="program reveal" href="pages/entrenamiento-mental.html" aria-labelledby="entrenamiento-mental-enlace entrenamiento-mental-titulo">
             <span class="program-art art-mind" aria-hidden="true">
               <svg viewBox="0 0 60 60" fill="none" stroke="#082b49" stroke-width="3.5" stroke-linecap="round"><path d="M30 10c-9 0-16 6-16 15 0 4 2 7 4 9v10h14v-6h5c3 0 5-2 5-5v-4l4-1-4-7c0-6-5-11-12-11"/><path d="M8 50h44" stroke="#166ea0"/><path d="M8 50l8-8 6 4 8-10 6 6 8-8" stroke="#166ea0"/></svg>
             </span>
-            <span>
+            <div>
               <p class="program-kicker">Rendimiento</p>
-              <h3>Entrenamiento mental</h3>
+              <h3 id="entrenamiento-mental-titulo">Entrenamiento mental</h3>
               <p>Ejercicios prácticos para entrenar la concentración, la toma de decisiones, la calma y el manejo de la presión en el juego.</p>
-              <span class="program-more">Ver más &rarr;</span>
-            </span>
+              <span class="program-more" id="entrenamiento-mental-enlace">Ver más<span class="sr-only"> sobre</span> <span aria-hidden="true">&rarr;</span></span>
+            </div>
           </a>
-          <a class="program reveal" href="pages/ciudad-integrado.html">
+          <a class="program reveal" href="pages/ciudad-integrado.html" aria-labelledby="ciudad-integrado-enlace ciudad-integrado-titulo">
             <span class="program-art art-include" aria-hidden="true">
               <svg viewBox="0 0 300 220" fill="none" stroke="#082b49" stroke-width="12"><circle cx="150" cy="110" r="45"/><circle cx="92" cy="110" r="30"/><circle cx="208" cy="110" r="30"/></svg>
             </span>
-            <span>
+            <div>
               <p class="program-kicker">Inclusión</p>
-              <h3>Ciudad Integrado</h3>
+              <h3 id="ciudad-integrado-titulo">Ciudad Integrado</h3>
               <p>Espacio para chicos y chicas con discapacidad, fomentando el sentido de pertenencia y el desarrollo a través del deporte.</p>
-              <span class="program-more">Ver más &rarr;</span>
-            </span>
+              <span class="program-more" id="ciudad-integrado-enlace">Ver más<span class="sr-only"> sobre</span> <span aria-hidden="true">&rarr;</span></span>
+            </div>
           </a>
         </div>
       </div>

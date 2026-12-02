@@ -704,12 +704,22 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="../assets/scripts/muni360-time.js?v=d11baa34dcdc"></script>
-  <dialog id="padron-sheets" aria-labelledby="padron-sheets-title" style="border:0;border-radius:20px;padding:24px;width:min(640px,94vw);max-height:90vh;overflow:auto;box-sizing:border-box"><h2 id="padron-sheets-title">Padrón desde Sheets</h2><div id="padron-sheets-body"></div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px"><button class="btn" type="button" id="padron-sheets-aplicar">Aplicar cambios</button><button class="btn-sec" type="button" id="padron-sheets-cerrar">Cerrar</button></div></dialog>
+  <dialog id="padron-sheets" aria-labelledby="padron-sheets-title" style="border:0;border-radius:20px;padding:24px;width:min(640px,94vw);max-height:90vh;overflow:auto;box-sizing:border-box">
+    <h2 id="padron-sheets-title">Padrón desde Sheets</h2>
+    <fieldset id="padron-sheets-campos" style="border:0;margin:0;padding:0;min-width:0" aria-label="Cambios de padrón">
+      <div id="padron-sheets-body"></div>
+    </fieldset>
+    <div id="padron-sheets-estado" class="hint" role="status"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn" type="button" id="padron-sheets-aplicar" disabled>Aplicar cambios</button>
+      <button class="btn-sec" type="button" id="padron-sheets-cerrar">Cerrar</button>
+    </div>
+  </dialog>
   <dialog id="demo-access" aria-labelledby="demo-title" style="border:0;border-radius:20px;padding:24px;width:min(420px,90vw);box-sizing:border-box"><form id="demo-form"><h2 id="demo-title">Modo de demostración</h2><p>Explorá la plataforma con datos ficticios.</p><label for="demo-password">Contraseña de la demo</label><input id="demo-password" type="password" required autocomplete="off" style="width:100%;box-sizing:border-box;min-height:44px;margin:12px 0"><p id="demo-error" role="alert"></p><div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" type="submit">Entrar a la demo</button><button class="btn-sec" type="button" id="demo-cancel">Cancelar</button></div></form></dialog>
   <script>window.MUNI_BASE_AREA="COYFD";</script>
   <script src="../assets/scripts/muni360-config.js?v=bd4e9f7a6bae"></script>
   <script src="../assets/scripts/muni360-google.js?v=67fc896a697e"></script>
-  <script src="../assets/scripts/muni360-sync.js?v=e7dbd9db8a42"></script>
+  <script src="../assets/scripts/muni360-sync.js?v=f6d9ee8addcf"></script>
   <script src="../assets/scripts/muni360-import.js?v=319abd041778"></script>
   <script src="../assets/scripts/muni360-demo-runtime.js?v=1f08a57984d4"></script>
   <script src="../assets/scripts/muni360-dashboard.js?v=101b5feae160"></script>
@@ -721,7 +731,7 @@
   <script src="../assets/scripts/muni360-presence.js?v=d1accb6ec590"></script>
   <script src="../assets/scripts/muni360-audit.js?v=7d6f32cf440e"></script>
   <script src="../assets/scripts/muni360-catalogo.js?v=49eae2afb7c3"></script>
-  <script src="../assets/scripts/muni360-portal-comun.js?v=31039959fcd4"></script>
+  <script src="../assets/scripts/muni360-portal-comun.js?v=a79df6b0d7cf"></script>
   <script>
     // Fuente única de los portales: /muni360/ (todas las áreas), /deportes/, /colonia/ y /coyfd/.
     // El build fija window.MUNI_BASE_AREA en Colonia y COYFD y window.MUNI_UNIFIED_PORTAL en /muni360/.
@@ -1020,6 +1030,7 @@
         }catch(_){}
         iniciarSesion(datosSesion);
       }catch(e){
+        if(attempt!==authLoad)return;
         if(user?.uid && !['PENDIENTE','VENCIDO','PERMISOS','SESION'].includes(e?.code)){
           try{
             if(localStorage.getItem('muni360_keep_signed_in')!=='false'){
@@ -1042,6 +1053,7 @@
     });
     $('revisar-acceso').onclick=()=>cargarPerfilGoogle();
     if($('cambiar-cuenta'))$('cambiar-cuenta').onclick=async()=>{
+      authLoad++;
       loggingIn=true;$('google-login').disabled=true;
       try{await MuniGoogle.logout();await MuniGoogle.login();}
       catch(e){mostrarEstadoAcceso('ready',e.code==='auth/popup-blocked'?'El navegador bloqueó la ventana de Google. Permití abrirla y reintentá.':e.code==='auth/popup-closed-by-user'?'Ingreso cancelado. Podés intentarlo otra vez.':e.message||'No se pudo abrir Google.',true);}
@@ -1056,6 +1068,7 @@
       }
       if(!catalogo.some(d=>Array.isArray(datosSesion.areas)&&datosSesion.areas.includes(d.nombre))){mostrarEstadoAcceso('ready','Tu cuenta no tiene actividades habilitadas en este portal. Consultá a Dirección.',true);return;}
       if(syncClient)syncClient.stop();
+      cerrarRevisionPadron();
       sesion = datosSesion;
       if (almacen.getItem('muni360_modo_demo') !== '1') {
         storageScope=datosSesion.usuario;
@@ -1856,8 +1869,10 @@
       (datosDeporte.padron || []).forEach(p => { grupoExport(p.categoria, p.equipo).deportistas++; });
       (datosDeporte.asistencia || []).filter(dentroDePeriodo).forEach(a => {
         const g = grupoExport(a.categoria, a.equipo), estado = String(a.estado || ''), codigo = estado.charAt(0);
-        if (!['P', 'T', 'A'].includes(codigo)) return;
-        g.registros++; if (codigo === 'P' || codigo === 'T') g.presentes++;
+        if (['P', 'T', 'A'].includes(codigo)) {
+          g.registros++;
+          if (codigo === 'P' || codigo === 'T') g.presentes++;
+        }
         if (estado.includes('Sem:V')) g.verde++; else if (estado.includes('Sem:A')) g.amarillo++; else if (estado.includes('Sem:R')) g.rojo++;
       });
       ultimaAsistenciaEquipos = [...gruposExport.values()].sort((a, b) => a.categoria.localeCompare(b.categoria, 'es', { numeric: true }) || a.equipo.localeCompare(b.equipo, 'es', { numeric: true })).map(g => {
@@ -1911,14 +1926,15 @@
         const promedios=Muni360Sync.splitAverage(evJ,GESTOS_FORMATIVOS_ESTADISTICA);
         const prom=promedios.tecnico;
 
-        const regs = asistGrupo.filter(a => claveNombreDni(claveRegistroPersona(a)) === kJ && /^[PAT]/.test(a.estado));
+        const historialAsist = asistGrupo.filter(a => claveNombreDni(claveRegistroPersona(a)) === kJ);
+        const regs = historialAsist.filter(a => /^[PAT]/.test(a.estado));
         const pres = regs.filter(a => String(a.estado).startsWith('P') || String(a.estado).startsWith('T')).length;
         totalPresGrupo += pres;
         totalRegsGrupo += regs.length;
         const pct = regs.length ? Math.round((pres / regs.length) * 100) : null;
 
-        const amarillas = regs.filter(a => String(a.estado).includes('Sem:A')).length;
-        const rojas     = regs.filter(a => String(a.estado).includes('Sem:R')).length;
+        const amarillas = historialAsist.filter(a => String(a.estado).includes('Sem:A')).length;
+        const rojas     = historialAsist.filter(a => String(a.estado).includes('Sem:R')).length;
         const legData   = obtenerLegajoUnificado(jugador, obtenerDni(jugador));
         const tienePlanActivo = Boolean(legData.estadoPlan && !legData.estadoPlan.startsWith('🟢'));
 
@@ -1931,7 +1947,7 @@
           Formacion: promedios.formativo !== null ? promedios.formativo.toFixed(1) : '-',
           ATrabajar: prom !== null ? (peorP <= 6.5 ? `${peorG} (${peorP})` : 'Parejo · Sólido') : 'Sin evaluar',
           Asistencia: pct !== null ? `${pct}% (${pres}/${regs.length})` : '-',
-          Semaforo: `🔴 ${rojas} / 🟡 ${amarillas} / sin observar: ${asistGrupo.filter(a=>claveNombreDni(claveRegistroPersona(a))===kJ && !/Sem:[VAR]/.test(a.estado)).length}`,
+          Semaforo: `🔴 ${rojas} / 🟡 ${amarillas} / sin observar: ${historialAsist.filter(a=>!/Sem:[VAR]/.test(a.estado)).length}`,
           Estado: tienePlanActivo ? legData.estadoPlan.split('(')[0].trim() : (enAlerta ? '⚠ Revisar' : (prom===null || regs.length<3 ? 'Sin datos suficientes' : 'Sin alertas en los datos registrados')),
           enAlerta
         };
@@ -2925,17 +2941,21 @@
       });
     }
     $('request-sheet-projection').onclick=async()=>{
-      const deporte=areaActiva,button=$('request-sheet-projection');
+      const deporte=areaActiva,perfil=sesion,button=$('request-sheet-projection');
+      const sigueEnVista=()=>areaActiva===deporte&&sesion===perfil;
       if(button.disabled)return;
       if(syncClient?.queue.some(x=>x.payload.deporte===deporte))return toast('Hay cargas sin confirmar. Revisá los pendientes antes de solicitar la planilla.');
       button.disabled=true;
       try{
         const result=await MuniGoogle.call('/api/sheets/projection',{deporte});
+        if(!sigueEnVista())return;
         if(result.queued!==true)throw Error('No se confirmó la solicitud.');
         toast('Solicitud recibida para '+deporte+'. Todavía no está confirmada: el puente la procesa en segundo plano.');
-        $('sheet-state').textContent=ESTADO_PLANILLA.solicitada;
         await refrescarEstadoPlanilla(deporte);
-      }catch(e){toast(e.message);}finally{if(!['retirando','retirada'].includes($('sheet-state').dataset.estado))button.disabled=false;}
+      }catch(e){if(sigueEnVista())toast(e.message);}
+      finally{
+        if(sigueEnVista()&&!['retirando','retirada'].includes($('sheet-state').dataset.estado))button.disabled=false;
+      }
     };
     // Retiro y reconexión: una clave por intento, así un doble clic o un reintento tras una falla de red no abre dos operaciones.
     async function operarPlanilla(boton,ruta,aviso,confirmacion){
@@ -2965,7 +2985,19 @@
     $('audit-list').addEventListener('click',async e=>{const b=e.target.closest('[data-audit-detail]');if(!b||!syncClient)return;try{const r=await syncClient.request({tipo:'AUDITORIA',deporte:areaActiva,auditId:b.dataset.auditDetail});const opener=b;$('dua-modal-body').innerHTML=window.MuniAudit.render(r.antes,r.despues);const modal=$('dua-modal');modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','audit-title');modal.classList.remove('hidden');const close=()=>{modal.removeEventListener('keydown',trap);modal.classList.add('hidden');modal.removeAttribute('role');modal.removeAttribute('aria-modal');modal.removeAttribute('aria-labelledby');opener.focus();};$('cerrar-audit').onclick=close;$('cerrar-audit').focus();const trap=event=>{if(modal.classList.contains('hidden')){modal.removeEventListener('keydown',trap);return;}if(event.key==='Escape'){close();modal.removeEventListener('keydown',trap);}if(event.key==='Tab'){const controls=[...modal.querySelectorAll('button,summary,[href],input,select,textarea,[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}};modal.addEventListener('keydown',trap);}catch(err){toast(err.message);}});
     // Revisión del padrón cargado en la pestaña CargaPadron de la planilla de la actividad.
     // El servidor compara y devuelve el plan; acá solo se muestra y se confirma. Nunca se borra a nadie: la baja deja a la persona inactiva.
-    let revisionPadron=null,decisionesPadron={};
+    let revisionPadron=null;
+    function revisionPadronVigente(revision){
+      return Boolean(revision&&revision===revisionPadron&&revision.cliente===syncClient&&revision.deporte===areaActiva);
+    }
+    function cerrarRevisionPadron(){
+      revisionPadron=null;
+      $('padron-sheets-body').textContent='';
+      $('padron-sheets-estado').textContent='';
+      $('padron-sheets-campos').disabled=false;
+      $('padron-sheets-aplicar').disabled=true;
+      const dialogo=$('padron-sheets');
+      if(dialogo.open)dialogo.close();
+    }
     function dibujarRevisionPadron(pv){
       const u=etiquetasArea().unidad.toLowerCase(),lista=(titulo,filas,fila)=>filas.length?`<details style="margin:10px 0"${filas.length<=8?' open':''}><summary><b>${titulo}</b> (${filas.length})</summary><ul style="margin:6px 0 0;padding-left:22px;display:grid;gap:4px">${filas.map(fila).join('')}</ul></details>`:'';
       const quien=f=>`${esc(f.jugador)} · ${esc(f.categoria)} · ${esc(f.equipo)}`,et=etiquetasArea();
@@ -2997,26 +3029,69 @@
       actualizarBotonRevisionPadron();
     }
     function bajasElegidas(){return [...$('padron-sheets-body').querySelectorAll('[data-baja]:checked')].map(x=>x.dataset.baja);}
+    function hayPendientesDePadron(revision){
+      return revision.cliente.queue.some(x=>x.payload.deporte===revision.deporte);
+    }
     function actualizarBotonRevisionPadron(){
-      const pv=revisionPadron;if(!pv)return;
-      const g=pv.grupos||{altas:[],renombres:[],archivos:[],reactivaciones:[]};
-      $('padron-sheets-aplicar').disabled=!(pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length+g.altas.length+g.renombres.length+g.archivos.length+g.reactivaciones.length+bajasElegidas().length);
+      const revision=revisionPadron,boton=$('padron-sheets-aplicar');
+      if(!revisionPadronVigente(revision)||!revision.plan||revision.ocupada||hayPendientesDePadron(revision)){
+        boton.disabled=true;
+        return;
+      }
+      const pv=revision.plan,g=pv.grupos||{altas:[],renombres:[],archivos:[],reactivaciones:[]};
+      boton.disabled=!(pv.altas.length+pv.movimientos.length+pv.reactivaciones.length+pv.correcciones.length+g.altas.length+g.renombres.length+g.archivos.length+g.reactivaciones.length+bajasElegidas().length);
+    }
+    function bloquearRevisionPadron(revision,ocupada,mensaje=''){
+      revision.ocupada=ocupada;
+      $('padron-sheets-campos').disabled=ocupada;
+      $('padron-sheets-estado').textContent=mensaje;
+      actualizarBotonRevisionPadron();
     }
     $('padron-sheets-body').addEventListener('change',async e=>{
+      const revision=revisionPadron;
+      if(!revisionPadronVigente(revision)||revision.ocupada)return;
       const id=e.target.dataset?.identidad;
       if(!id){actualizarBotonRevisionPadron();return;}
       if(!e.target.value)return;
       const [action,...rest]=e.target.value.split(':');
-      decisionesPadron[id]={action,...(action==='vincular'?{id:rest.join(':')}:{})};
-      try{revisionPadron=await MuniGoogle.call('/api/padron/preview',{deporte:areaActiva,decisiones:decisionesPadron});dibujarRevisionPadron(revisionPadron);}
-      catch(err){delete decisionesPadron[id];toast(err.message);}
+      const decisiones={...revision.decisiones,[id]:{action,...(action==='vincular'?{id:rest.join(':')}:{})}};
+      bloquearRevisionPadron(revision,true,'Revisando la identidad…');
+      let mensaje='';
+      try{
+        const plan=await MuniGoogle.call('/api/padron/preview',{deporte:revision.deporte,decisiones});
+        if(!revisionPadronVigente(revision))return;
+        revision.plan=plan;
+        revision.decisiones=decisiones;
+        dibujarRevisionPadron(plan);
+      }catch(err){
+        if(!revisionPadronVigente(revision))return;
+        e.target.value='';
+        mensaje=err.message;
+      }finally{
+        if(revisionPadronVigente(revision))bloquearRevisionPadron(revision,false,mensaje);
+      }
     });
-    $('padron-sheets-cerrar').onclick=()=>$('padron-sheets').close();
+    $('padron-sheets').addEventListener('close',()=>{
+      if(!$('padron-sheets').open)cerrarRevisionPadron();
+    });
+    $('padron-sheets-cerrar').onclick=cerrarRevisionPadron;
     $('padron-sheets-aplicar').onclick=async()=>{
-      const pv=revisionPadron,bajas=bajasElegidas();if(!pv)return;
+      const revision=revisionPadron;
+      actualizarBotonRevisionPadron();
+      if($('padron-sheets-aplicar').disabled)return;
+      const pv=revision.plan,bajas=bajasElegidas();
       const g=pv.grupos,uni=etiquetasArea().unidades.toLowerCase(),textoGrupos=g?`En ${uni}: ${g.altas.length} nuevo(s), ${g.renombres.length} cambio(s) de nombre, ${g.archivos.length} archivo(s) y ${g.reactivaciones.length} reactivación(es). `:'';
       if(!confirm(textoGrupos+`En el padrón: ${pv.altas.length} alta(s), ${pv.movimientos.length} cambio(s) de ${etiquetasArea().unidad.toLowerCase()}, ${pv.reactivaciones.length} reactivación(es), ${pv.correcciones.length} corrección(es) y ${bajas.length} baja(s). ¿Confirmás?`))return;
-      if(await enviarOperacion({tipo:'PADRON_SYNC',deporte:areaActiva,hash:pv.hash,bajas,decisiones:decisionesPadron})){$('padron-sheets').close();revisionPadron=null;await cargarAreaActiva();}
+      bloquearRevisionPadron(revision,true,'Aplicando cambios…');
+      try{
+        const ok=await enviarOperacion({tipo:'PADRON_SYNC',deporte:revision.deporte,hash:pv.hash,bajas,decisiones:revision.decisiones});
+        if(ok&&revisionPadronVigente(revision)){
+          cerrarRevisionPadron();
+          await cargarAreaActiva();
+        }
+      }finally{
+        if(revisionPadronVigente(revision))bloquearRevisionPadron(revision,false,'La carga todavía no se confirmó. Cerrá la revisión para consultar el estado del guardado.');
+      }
     };
     $('abrir-sheets').onclick=async()=>{
       if(!syncClient)return toast('Ingresá con tu cuenta para abrir la planilla oficial.');
@@ -3025,11 +3100,22 @@
       catch(e){if(w)w.close();toast(e.message);}
     };
     $('importar-sheets').onclick=async()=>{
+      const button=$('importar-sheets');
+      if(button.disabled)return;
       if(!syncClient)return toast('La revisión real requiere configurar Google.');
-      if(syncClient.queue.some(x=>x.payload.deporte===areaActiva))return toast('Hay cargas sin confirmar. Revisá los pendientes antes de revisar el padrón.');
-      const button=$('importar-sheets');button.disabled=true;
-      try{decisionesPadron={};revisionPadron=await MuniGoogle.call('/api/padron/preview',{deporte:areaActiva});dibujarRevisionPadron(revisionPadron);$('padron-sheets').showModal();}
-      catch(e){toast(e.message);}finally{button.disabled=false;}
+      const revision={cliente:syncClient,deporte:areaActiva,plan:null,decisiones:{},ocupada:false};
+      if(hayPendientesDePadron(revision))return toast('Hay cargas sin confirmar. Revisá los pendientes antes de revisar el padrón.');
+      cerrarRevisionPadron();
+      revisionPadron=revision;
+      button.disabled=true;
+      try{
+        const plan=await MuniGoogle.call('/api/padron/preview',{deporte:revision.deporte});
+        if(!revisionPadronVigente(revision))return;
+        revision.plan=plan;
+        dibujarRevisionPadron(plan);
+        $('padron-sheets').showModal();
+      }catch(e){if(revisionPadronVigente(revision))toast(e.message);}
+      finally{button.disabled=false;}
     };
     $('demo-form').addEventListener('submit',event=>{event.preventDefault();window.cargarDemoVideoUGI($('demo-password').value);});
     $('demo-cancel').addEventListener('click',()=>$('demo-access').close());
@@ -3040,6 +3126,7 @@
       MuniGoogle.observe((user,error)=>{
         if(error){if(!loggingIn)mostrarEstadoAcceso('ready',error.message,true);return;}
         if(user){cargarPerfilGoogle(user);return;}
+        authLoad++;
         if(loggingIn)return;
         if(sesion){if(syncClient)syncClient.stop();syncClient=null;sesion=null;limpiarCachePrivada();['app-header','barra-estado','app-screen','portal-mobile-nav'].forEach(id=>$(id).classList.add('hidden'));document.body?.classList.remove('portal-menu-open');$('portal-menu').setAttribute('aria-expanded','false');$('login-screen').classList.remove('hidden');}
         mostrarEstadoAcceso('ready','',false);

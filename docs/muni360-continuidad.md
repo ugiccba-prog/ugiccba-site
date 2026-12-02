@@ -1,5 +1,36 @@
 # Muni360 · Continuidad vigente al 02/12/2026
 
+## Portada y funcionamiento de Muni360 · 02/12/2026
+
+- La portada identifica la formación deportiva del Club Ciudad de Buenos Aires en su título principal, conserva el lema y da jerarquía a **Entrá a tu espacio** y **Nuestro propósito**. Cada enlace de programa tiene un nombre accesible propio. Muni360 se describe como app interna y se aclara qué datos de Google usa para el ingreso. Técnica, mente y valores quedaron en el texto del propósito.
+- Al cambiar de cuenta, el portal descarta los errores tardíos de una consulta de acceso anterior. Así se conserva la pantalla y el perfil de la cuenta actual.
+- El panel usa las marcas Presente, Tarde o Ausente tanto para la actividad como para sus categorías y grupos. Los estados sin registrar quedan fuera del porcentaje. Análisis, el Excel de resumen y el legajo conservan las observaciones de semáforo aunque la asistencia de esa jornada quede sin registrar.
+- Se actualizó la [guía de uso](muni360-guia-uso.md) con el alcance por rol, el autoguardado, la cola sin conexión, la revisión de Padrón y Equipos y el ciclo de las planillas.
+
+**Verificación local.** Portada en Edge a 360, 390, 768, 1024 y 1440 px, con comprobación de encabezados, nombres accesibles, destinos y navegación por teclado. Pasaron 231 pruebas de Muni360, 200 del servidor y 15 del Gimnasio Mental. En Edge pasaron los 24 recorridos de la demo, los de Muni360 con Postgres local y los de Comunidad y Competencia. Lint y los 39 archivos del paquete público verificados. Se usaron datos ficticios y servicios de Google simulados. Los cambios quedaron en la rama local.
+
+### Cierre de Padrón y estado de planillas
+
+- La revisión de identidad bloquea las decisiones y **Aplicar cambios** hasta que llega la vista previa actualizada. La confirmación también bloquea un segundo envío mientras espera el resultado. Si el guardado queda pendiente, el diálogo muestra cómo consultar su estado.
+- Cada revisión se vincula a la actividad y a la sesión que la solicitaron. Una respuesta tardía de otra actividad o cuenta se descarta. Al cerrar el diálogo se limpia la vista previa.
+- La confirmación tardía de una solicitud de planilla conserva el estado que se está mostrando para la actividad actual.
+
+**Verificación del cierre.** Pasaron 234 pruebas de Muni360, 15 del Gimnasio Mental y los tres recorridos con Postgres local en Edge. En Deportes se demoró deliberadamente la respuesta de una revisión de identidad y se comprobó que los controles quedaran bloqueados hasta recibirla. También pasaron lint y la verificación de los 39 archivos del paquete público. El cierre corresponde a la copia local.
+
+## Afinado local en Windows · 02/12/2026
+
+La copia de `C:\Users\Juan\Repositorios\ugi` se actualizó desde `origin/main` hasta `98cb7f8`. Los ajustes se trabajaron en `afinado/calidad-local-20261202`.
+
+- **Cola de Muni360.** Al renovar la sesión se vuelven a intentar los pendientes con error de sesión, incluso detrás de otra actividad con un conflicto que requiere revisión. Al archivar se lee la cola guardada bajo el mismo bloqueo que se usa para agregar cargas, así se tienen en cuenta los pendientes de otras pestañas.
+- **Sitio institucional.** Si el menú móvil está abierto al ampliar la ventana, se cierra y vuelve el desplazamiento de la página. Escape cierra el menú abierto y devuelve el foco a su botón.
+- **Pruebas en navegador.** Los recorridos de Muni360 comparten la misma simulación de Google. Antes dos de ellos extraían el código de otro archivo suponiendo finales de línea LF y fallaban con CRLF. El recorrido de la demo elige un grupo en cada portal y verifica Lista, búsqueda de deportistas y Evaluar.
+- **Comunidad.** El recorrido en Edge verifica el catálogo vacío, la presentación de horarios ficticios, la publicación de avisos y el envío simulado de notificaciones. El catálogo de producción puede seguir vacío.
+- **Compilación.** El texto del paquete público usa LF también en Windows, igual que los archivos con los que se calculan las huellas. Se regeneró con `npm run build:muni360-public`.
+
+Pasaron 229 pruebas de Muni360, 199 del servidor en PGlite y 15 del Gimnasio Mental. En Edge pasaron 24 recorridos de la demo de Muni360 (cuatro portales, tres anchos y dos perfiles), los recorridos del servidor, Comunidad, Competencia y Gimnasio Mental, y la navegación de las nueve páginas institucionales. La comparación visual de Muni360 dio cero diferencias en 128 estados. También pasaron los controles de JavaScript, CSS y los 39 archivos del paquete público.
+
+Los cambios quedaron en la copia local. Las pruebas de acceso y notificaciones usaron Google y FCM simulados.
+
 ## Estado vigente al 02/12/2026
 
 Esta sección es la referencia actual para continuar. Las notas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
