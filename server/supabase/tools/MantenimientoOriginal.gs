@@ -42,7 +42,11 @@ function tareasSupabaseUGI(){
   approvals.forEach(function(n){try{MailApp.sendEmail(mensajeAccesoHabilitadoUGI(n));approvalSent.push(n.id);}catch(e){approvalReview.push(n.id);}});
   if(approvals.length)rpc('mc_source_tasks',{p_result:{approvalSent:approvalSent,approvalReview:approvalReview}});
  }
- var weeklyQuota=Math.max(0,Math.min(10,MailApp.getRemainingDailyQuota()));
+ var weeklyTime=Utilities.formatDate(new Date(),'America/Argentina/Buenos_Aires','u HHmm');
+ var weeklyQuota=0;
+ if(weeklyTime.startsWith('5 ')&&weeklyTime.slice(2)>='0900'){
+  weeklyQuota=Math.max(0,Math.min(10,MailApp.getRemainingDailyQuota()));
+ }
  if(weeklyQuota){
   var weeklyAlerts=rpc('mc_source_tasks',{p_result:{weeklyClaim:weeklyQuota}}).weeklyAlerts||[],weeklySent=[],weeklyReview=[];
   weeklyAlerts.forEach(function(w){try{MailApp.sendEmail(mensajeAlertaSemanalUGI(w));weeklySent.push(w.id);}catch(e){weeklyReview.push(w.id);}});
@@ -71,6 +75,6 @@ function mensajeAccesoHabilitadoUGI(n){
 
 function mensajeAlertaSemanalUGI(w){
  if(!w||typeof w.email!=='string'||!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(w.email)||typeof w.activity!=='string'||!w.activity||!Array.isArray(w.missingGroups)||!w.missingGroups.length)throw Error('Alerta semanal inválida.');
- var body='Hola '+(w.nombre||'Coordinador')+',\n\nEl sistema detectó que estos grupos ('+w.activity+') NO registraron asistencia ni semáforo en los últimos 7 días:\n\n'+w.missingGroups.map(function(g){return '• '+g;}).join('\n')+'\n\nPor favor recordales a los profes que completen la carga en https://ugiccba.com.ar/muni360/ .\n\nClub Ciudad de Buenos Aires - Unidad de Gestión Integral';
- return {to:w.email,subject:'⚠️ Muni360 ('+w.activity+'): grupos sin asistencia/semáforo esta semana',body:body};
+ var body='Hola '+(w.nombre||'Coordinador')+',\n\nEstos grupos de '+w.activity+' quedaron sin asistencia cargada desde el viernes pasado:\n\n'+w.missingGroups.map(function(g){return '• '+g;}).join('\n')+'\n\nPor favor recordales a los profes que completen la carga en https://ugiccba.com.ar/muni360/ .\n\nClub Ciudad de Buenos Aires - Unidad de Gestión Integral';
+ return {to:w.email,subject:'Muni360 · '+w.activity+': grupos sin asistencia',body:body};
 }

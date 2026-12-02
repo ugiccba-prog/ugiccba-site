@@ -427,7 +427,7 @@ Las migraciones 033 y 034 y el puente institucional estaban publicados. Se despl
 - **Proyecto Apps Script institucional:** vinculado a **«Muni360 · Planilla madre»** (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`, proyecto Apps Script `1WROZUnJ_QcdvFa-N3OzByjePd0P1qxX2n7ZL3CZ12Sdi-xhoyeH1zukv`). Carpeta local de publicación: `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre` (en Windows `clasp` requiere `$env:NODE_OPTIONS='--use-system-ca'`).
 - **Archivos publicados (4 + manifiesto `appsscript.json`):**
   1. `PuenteUtilidades.gs` (`ceb6bfa6…`): define `sha` e `instalarDisparadorPuenteUGI()` (verifica propiedades, marcas, libro activo, propietario e instala el disparador único `tareasSupabaseUGI` cada 5 minutos).
-  2. `MantenimientoOriginal.gs` (`54a49211…`): se conserva en producción la versión operativa vigente sin las alertas semanales de viernes del repositorio, hasta que Dirección autorice publicarlas.
+  2. `MantenimientoOriginal.gs` (`54a49211…`): versión operativa al momento de la mudanza, previa a la habilitación del aviso de asistencia documentada abajo.
   3. `SheetsInstitucional.gs` (`087bd782…`).
   4. `PlantillasMuni360.gs` (`93256dd6…`).
 - **Propiedades del script (9, sin secretos en el repo):**
@@ -441,3 +441,9 @@ Las migraciones 033 y 034 y el puente institucional estaban publicados. Se despl
 - **Disparador único:** `tareasSupabaseUGI` cada 5 minutos (instalado mediante `instalarDisparadorPuenteUGI` tras apagar `enviarAvisosAccesoUGI` en el proyecto anterior).
 - **Migración `035_retirar_piloto.sql`:** aplicada en `kaalffshnrkxviqaymhv` el 02/12/2026 a las 13:38 UTC. Simplifica `mc_private.worker_auth` para validar únicamente mediante `mc_private.source_auth` y elimina el esquema `mp_private` y las funciones `public.mp_*` del piloto de noviembre sin tocar `mc_private`.
 - **Planilla madre anterior:** «Muni360 · Planilla Madre de Control (Oficial)» (`1s8bmpNq_4RkxKQjm2Rn2_fBqZ7aWrI8suetSSxix-uA`, que alojaba el proyecto de Apps Script viejo `11B4Nfn84rYQU51pSzz0W1L9U3Z7XStXFH69Gt9obNZO-eFgY8Z5CFkZP`) quedó en la papelera de `ugiccba@gmail.com` sin vaciar.
+
+## Migración 036 y aviso semanal de asistencia · 02/12/2026
+
+- Aplicar `036_asistencia_semanal.sql` antes de actualizar Apps Script. Reemplaza el cálculo del aviso semanal con el padrón vigente y las marcas de asistencia agrupadas por ID. La función interna carece de permiso de ejecución para usuarios web. La Edge Function no requiere un despliegue para este cambio.
+- `MantenimientoOriginal.gs` (`dbebee7c…`) habilita el aviso de asistencia a Coordinación desde las 09:00 ART los viernes en el disparador existente. Se cotejó el proyecto completo con `clasp pull` tras publicar. La copia privada de publicación contiene la versión cotejada.
+- Validación: 199 pruebas del servidor y tres recorridos en Edge aprobados. En producción, consulta de solo lectura sobre 25 actividades, sin grupos pendientes ni avisos abiertos al desplegar. Queda pendiente observar el primer envío programado con faltantes reales.
