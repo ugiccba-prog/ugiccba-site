@@ -140,6 +140,21 @@ test('no archiva si hay pendientes y no pierde cola si storage está lleno',asyn
   const c=makeClient({fetch:async()=>{throw Error('offline');}});await c.enqueue(payload);await assert.rejects(()=>c.enqueue({tipo:'RESET_DATOS',deporte:dep}),/pendientes/);
   const d=makeClient({storage:{getItem:()=>null,setItem:()=>{throw Error('quota');}}});await assert.rejects(()=>d.enqueue(payload),/espacio/);assert.equal(d.queue.length,0);
 });
+test('archivar comprueba los pendientes guardados por otra pestaña', async () => {
+  const store = storage();
+  const offline = async () => { throw Error('offline'); };
+  const firstTab = makeClient({storage: store, fetch: offline});
+  const secondTab = makeClient({storage: store, fetch: offline});
+  await firstTab.enqueue(payload);
+  const pending = store.getItem(firstTab.storageKey);
+
+  await assert.rejects(
+    () => secondTab.enqueue({tipo: 'RESET_DATOS', deporte: dep, modo: 'TEMPORADA'}),
+    {code: 'PENDIENTES'}
+  );
+  assert.equal(store.getItem(firstTab.storageKey), pending);
+});
+
 test('dos pestañas no pisan la cola durable',async()=>{
   const store=storage();let tail=Promise.resolve();
   const lock=fn=>{const task=tail.then(fn);tail=task.catch(()=>{});return task;};

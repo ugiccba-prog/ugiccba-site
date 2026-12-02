@@ -16,7 +16,7 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true,...(process.env.MUNI360_BROWSER_PATH?{executablePath:process.env.MUNI360_BROWSER_PATH}:{})});
  const results=[];
  try{
-  for(const portal of ['muni360/deportes','muni360/colonia'])for(const width of [360,390,1440])for(const profile of ['direccion','profe']){
+  for(const portal of ['muni360','muni360/deportes','muni360/colonia','muni360/coyfd'])for(const width of [360,390,1440])for(const profile of ['direccion','profe']){
    const height=width===1440?1000:844,context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1}),page=await context.newPage(),errors=[],businessRequests=[];
    page.on('dialog',dialog=>dialog.accept('360,demo'));page.on('pageerror',error=>errors.push(error.message));
    await page.route('**/*',route=>{
@@ -28,7 +28,11 @@ const server=http.createServer((req,res)=>{
    await page.locator('#demo-password').fill('360,demo');
    await page.locator('#demo-form button[type=submit]').click();
    await page.locator('#app-screen').waitFor({state:'visible'});
-   if(portal==='muni360/deportes'){await page.locator('#sel-categoria').selectOption({label:'Sub-14'});await page.locator('#sel-equipo').selectOption('A');}
+   const category=page.locator('#sel-categoria'),team=page.locator('#sel-equipo');
+   const baseArea=['muni360/colonia','muni360/coyfd'].includes(portal);
+   const demoCategory={'muni360/colonia':'Grupo 8 años','muni360/coyfd':'Grupo 9-10 años'};
+   await category.selectOption(demoCategory[portal]||'Sub-14');
+   await team.selectOption(baseArea?'General':'A');
    await page.waitForFunction(()=>{const el=document.getElementById('toast');return !el||getComputedStyle(el).opacity==='0'||getComputedStyle(el).display==='none';},{},{timeout:6000});
    if(profile==='profe')await page.evaluate(()=>{sesion.rol='Profe';sesion.esAdminTotal=false;sesion.canManageUsers=false;sesion.capabilities={};actualizarCabeceraYPestanas();renderAsistencia();});
    if(profile==='profe'){
@@ -41,13 +45,15 @@ const server=http.createServer((req,res)=>{
     }
     assert.equal(await page.locator('#tab-btn-auditoria').isVisible(),false,'professor audit tab hidden');
     assert.equal(await page.locator('#tab-btn-padron').isVisible(),false,'professor padron tab hidden');
-    assert.equal(await page.locator('#nav-tabs .tab:visible').count(),portal==='muni360/deportes'?5:10,'menú compacto de Deportes para Profe');
+    assert.equal(await page.locator('#nav-tabs .tab:visible').count(),5,'menú compacto para Profe');
     if(width<1050)await page.locator('#portal-backdrop').click({position:{x:width-10,y:10}});
     await page.evaluate(()=>cambiarTab('auditoria'));assert.equal(await page.locator('#tab-auditoria').isVisible(),false);
    }else if(profile==='direccion'&&width>=1050)assert.equal(await page.locator('#tab-btn-auditoria').isVisible(),true,'management retains changes');
    assert.equal(await page.locator('#nav-tabs .tab').first().getAttribute('data-tab'),'inicio');
-   if(portal==='muni360/colonia'){if(width<1050)await page.locator('#portal-menu').click();await page.locator('#nav-tabs [data-tab="asistencia"]').click();}
-   const rows=page.locator('#lista-asist .asist-row');assert.ok(await rows.count()>0);
+   if(width<1050)await page.locator('#portal-menu').click();
+   await page.locator('#nav-tabs [data-tab="asistencia"]').click();
+   const rows=page.locator('#lista-asist .asist-row');
+   await rows.first().waitFor({state:'visible'});
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'page overflow');
    assert.equal(await page.locator('#modo-cancha').count(),0,'removed mode button');
    const firstRowTop=(await rows.first().boundingBox()).y;
@@ -60,13 +66,18 @@ const server=http.createServer((req,res)=>{
    const tiny=await page.locator('#lista-asist .sem-btn,#lista-asist .pat button').evaluateAll(els=>els.filter(el=>{const r=el.getBoundingClientRect();return r.width>0&&(r.width<44||r.height<44);}).length);
    assert.equal(tiny,0,'attendance targets must be at least 44px');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'cancha overflow');
-   const first=rows.first(),player=await first.getAttribute('data-jugador');
-   await page.locator('#buscar-alumno-asist').fill(player);assert.equal(await rows.count(),1);
+   const first=rows.first(),playerKey=await first.getAttribute('data-jugador');
+   const playerName=await first.locator('.asist-name > span:not([aria-hidden])').textContent();
+   await page.locator('#buscar-alumno-asist').fill(playerName);
+   assert.equal(await rows.count(),1,'busca por nombre visible en '+portal);
+   assert.equal(await rows.first().getAttribute('data-jugador'),playerKey);
    await rows.first().locator('[data-e="A"]').click();assert.equal(await rows.first().locator('[data-e="A"]').getAttribute('aria-pressed'),'true');
    await rows.first().locator('[data-e="P"]').click();
    await rows.first().locator('[data-sem="A"]').click();assert.equal(await rows.first().locator('[data-sem="A"]').getAttribute('aria-pressed'),'true');
    await rows.first().locator('[data-sem="V"]').click();assert.equal(await rows.first().locator('[data-sem="V"]').getAttribute('aria-pressed'),'true');
-   if(portal==='muni360/deportes'){await rows.first().locator('[data-sem="V"]').click();assert.equal(await rows.first().locator('[data-sem="V"]').getAttribute('aria-pressed'),'false');await rows.first().locator('[data-sem="V"]').click();assert.equal(await rows.first().locator('[data-sem="V"]').getAttribute('aria-pressed'),'true');}
+   const green=rows.first().locator('[data-sem="V"]');
+   await green.click();assert.equal(await green.getAttribute('aria-pressed'),'false');
+   await green.click();assert.equal(await green.getAttribute('aria-pressed'),'true');
    await page.locator('#buscar-alumno-asist').fill('');
    await rows.last().locator('[data-e="P"]').scrollIntoViewIfNeeded();
    const target=await rows.last().locator('[data-e="P"]').boundingBox(),save=await page.locator('#btn-guardar-asist').boundingBox();
@@ -76,12 +87,11 @@ const server=http.createServer((req,res)=>{
    await page.locator('#btn-toggle-filtros').click();assert.equal(await page.locator('#card-filtros').isVisible(),true);
    await page.locator('#btn-listo-filtros').click();
    if(width<1050)await page.locator('#portal-menu').click();
-   const evalTab=page.locator('[data-tab="evaluacion"]');
-   if(await evalTab.isVisible()){
-    await evalTab.click();assert.equal(await page.locator('#btn-guardar-asist').isVisible(),false);
-    await page.locator('#lista-eval button').first().click();assert.equal(await page.locator('#panel-gestos').isVisible(),true);
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'evaluation overflow');
-   }
+   await page.locator('#nav-tabs [data-tab="evaluacion"]').click();
+   assert.equal(await page.locator('#btn-guardar-asist').isVisible(),false);
+   await page.locator('#lista-eval button').first().click();
+   assert.equal(await page.locator('#panel-gestos').isVisible(),true);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'evaluation overflow');
    if(width<1050)await page.locator('#portal-menu').click();
    await page.locator('[data-tab="asistencia"]').click();await page.evaluate(()=>scrollTo(0,0));
    await page.screenshot({path:path.join(output,portal.replaceAll('/','-')+'-'+profile+'-'+width+'.png'),fullPage:false});

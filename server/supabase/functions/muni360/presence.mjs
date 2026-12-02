@@ -6,6 +6,10 @@ export function presenceDate(value,now){
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T12:00:00Z'))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date)throw Error('Fecha inválida.');
  return date;
 }
+export function attendanceCode(value) {
+ // Algunas cargas anteriores guardaron el semáforo sin el separador «|».
+ return String(value || '').match(/^([PAT])(?:\s*\||\s+Sem:[VARN]\s*$|\s*$)/)?.[1] || '';
+}
 export function dailyPresence(activity,state,date){
  const roster=(state.padron||[]).filter(p=>p.activo!==false),groups=new Map(),aliases=new Map();
  const ensure=r=>{const k=group(r);if(!groups.has(k))groups.set(k,{categoria:r.categoria||'Sin categoría',equipo:r.equipo||'General',people:new Map()});return groups.get(k);};
@@ -16,8 +20,8 @@ export function dailyPresence(activity,state,date){
  for(const r of state.asistencia||[]){
   if(r.fecha!==date)continue;
   const g=ensure(r),id=person(r);if(!g.people.has(id))g.people.set(id,new Set());
-  const match=String(r.estado||'').match(/^([PAT])(?:\s*\||\s*$)/);
-  if(match)g.people.get(id).add(match[1]);
+  const code=attendanceCode(r.estado);
+  if(code)g.people.get(id).add(code);
  }
  const count=people=>{
   const out={presentes:0,tardes:0,ausentes:0,sinRegistrar:0,conflictos:0,registrados:0};

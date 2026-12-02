@@ -20,4 +20,31 @@ const call=(uid,body,path='/api/operations')=>handler(uid)({token:'SQL_TEST_NOT_
 const load=(uid='teacher')=>call(uid,{tipo:'LECTURA',deporte:areas[0]});
 function operation(s,type,extra={}){const d={tipo:type,deporte:areas[0],categoria:'Mini',equipo:'A',fecha:'2026-11-20',...extra},key=resource(d),rk=resource({tipo:'PADRON',categoria:d.categoria,equipo:d.equipo});return {...d,requestId:randomUUID(),accessVersion:s.accessVersion||'11111111-2222-4333-8444-555555555555',revision:s.versiones[key]||0,temporada:s.temporada,rosterRevision:s.versiones[rk]||0,roster:s.padron.filter(p=>p.categoria===d.categoria&&p.equipo===d.equipo).map(p=>[p.id,p.jugador])};}
 
-export {db,rpc,call,load,operation,areas};
+// Se sirve como script en los recorridos locales. Comparte el mismo perfil y contrato
+// de transporte en todos, sin inicializar Firebase ni enviar solicitudes a Google.
+function mockGoogle() {
+  const owner = new URLSearchParams(location.search).get('qa') === 'owner';
+  const token = owner ? 'owner' : 'teacher';
+
+  async function call(path, body = {}) {
+    const response = await fetch('/api/backend', {
+      method: 'POST',
+      body: JSON.stringify({...body, path, idToken: token})
+    });
+    const result = await response.json();
+    if (!result.ok) throw Object.assign(Error(result.error), {code: result.codigo});
+    return result;
+  }
+
+  window.MuniGoogle = {
+    configured: () => true,
+    getToken: async () => token,
+    call,
+    syncSheets: deporte => call('/api/sheets/sync', {deporte}),
+    observe: fn => queueMicrotask(() => fn({uid: token})),
+    login: async () => {},
+    logout: async () => {}
+  };
+}
+
+export {db,rpc,call,load,operation,areas,mockGoogle};

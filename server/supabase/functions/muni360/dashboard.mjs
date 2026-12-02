@@ -1,5 +1,5 @@
 import {AccessError} from './policy.mjs';
-import {dailyPresence,presenceDate} from './presence.mjs';
+import {attendanceCode,dailyPresence,presenceDate} from './presence.mjs';
 const round1=n=>Math.round(n*10)/10;
 const round2=n=>Math.round(n*100)/100;
 const groupName=(value,fallback)=>String(value||fallback);
@@ -9,9 +9,15 @@ function semaforo(registros){
  const observados=counts.verde+counts.amarillo+counts.rojo;
  return {...counts,observados,promedio:observados?round2((counts.verde*3+counts.amarillo*2+counts.rojo)/observados):null,pctVerde:observados?round1(counts.verde/observados*100):null};
 }
-function metricas(inscripciones,registros){
- const presentes=registros.filter(r=>['P','T'].includes(String(r.estado||'').charAt(0))).length;
- return {inscripciones,registros:registros.length,presentes,asistencia:registros.length?round1(presentes/registros.length*100):null,semaforo:semaforo(registros)};
+function metricas(inscripciones,attendance){
+ let registros=0,presentes=0;
+ for(const r of attendance){
+  const code=attendanceCode(r.estado);
+  if(!code)continue;
+  registros++;
+  if(code!=='A')presentes++;
+ }
+ return {inscripciones,registros,presentes,asistencia:registros?round1(presentes/registros*100):null,semaforo:semaforo(attendance)};
 }
 function sortText(a,b){return a.localeCompare(b,'es',{numeric:true});}
 export function summarize(activity,state,days,now){
@@ -23,9 +29,9 @@ export function summarize(activity,state,days,now){
  const sums={inscripciones:roster.length,grupos:new Set(roster.map(p=>JSON.stringify([p.categoria,p.equipo]))).size,registros:0,presentes:0,ausentes:0,sinRegistrar:0,observaciones:0,alertas:0,evaluaciones:evaluations.length,notas:0,sumaNotas:0,sesiones:sesiones.filter(inPeriod).length};
  const trend={};
  for(const r of attendance){
-  const e=String(r.estado||''),code=e.charAt(0),m=String(r.fecha).slice(0,7);
+  const e=String(r.estado||''),code=attendanceCode(e),m=String(r.fecha).slice(0,7);
   trend[m]??={mes:m,registros:0,presentes:0};
-  if(['P','T','A'].includes(code)){sums.registros++;trend[m].registros++;if(code!=='A'){sums.presentes++;trend[m].presentes++;}else sums.ausentes++;}else sums.sinRegistrar++;
+  if(code){sums.registros++;trend[m].registros++;if(code!=='A'){sums.presentes++;trend[m].presentes++;}else sums.ausentes++;}else sums.sinRegistrar++;
   if(/Sem:[VAR]/.test(e))sums.observaciones++;
   if(/Sem:[AR]/.test(e))sums.alertas++;
  }

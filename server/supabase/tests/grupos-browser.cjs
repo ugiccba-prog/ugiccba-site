@@ -24,14 +24,13 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname.endsWith('/assets/scripts/muni360-config.js')){res.writeHead(200,{'Content-Type':mime['.js']});return res.end('window.MUNI_CONFIG='+JSON.stringify({backend:'supabase',apiBaseUrl:'http://127.0.0.1:'+port+'/api/backend'})+';');}
   if(url.pathname.endsWith('/assets/scripts/muni360-google.js')){
    res.writeHead(200,{'Content-Type':mime['.js']});
-   // Mismo Google simulado que browser-flow.cjs (plantilla evaluada).
-   const plantilla=fs.readFileSync(path.join(__dirname,'browser-flow.cjs'),'utf8').match(/return res\.end\(`(\(function\(\)\{const owner=[\s\S]*?)`\);\n/)[1];
-   return res.end(new Function('return `'+plantilla+'`;')());
+   return res.end('('+fixture.mockGoogle.toString()+')();');
   }
   let name=decodeURIComponent(url.pathname).replace(/^\//,'');if(name.endsWith('/'))name+='index.html';
   const file=path.resolve(root,name),first=name.split('/')[0];
   if(!file.startsWith(root+path.sep)||!['muni360','assets','escudo-ccba.png'].includes(first)){res.writeHead(403);return res.end();}
-  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(fs.readFileSync(file));
+  const bytes=fs.readFileSync(file);
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});res.end(bytes);
  }catch(error){res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:error.message}));}
 });
 async function until(check,ms=15000){const end=Date.now()+ms;while(Date.now()<end){if(await check())return;await new Promise(r=>setTimeout(r,100));}throw Error('No se llegó a la condición esperada');}

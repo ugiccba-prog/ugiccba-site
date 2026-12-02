@@ -96,10 +96,10 @@
       if (this.stopped) throw new ApiError('Volvé a ingresar.', 'SESION');
       const snapshot = this.snapshots[payload.deporte];
       if (!snapshot) throw new ApiError('Primero conectá y actualizá esta actividad.', 'SIN_DATOS');
-      if (payload.tipo === 'RESET_DATOS' && this.queue.length) throw new ApiError('Enviá las cargas pendientes antes de archivar.', 'PENDIENTES');
       let entry;
       await this.lock(async () => {
         this.queue = JSON.parse(this.storage.getItem(this.storageKey) || '[]');
+        if (payload.tipo === 'RESET_DATOS' && this.queue.length) throw new ApiError('Enviá las cargas pendientes antes de archivar.', 'PENDIENTES');
         const key = keyFor(payload), preceding = this.queue.filter(x => x.payload.deporte === payload.deporte && keyFor(x.payload) === key).length;
         entry = { payload: { ...payload, requestId: this.id(), revision: (snapshot.versiones[key] || 0) + preceding, temporada: snapshot.temporada, ...(['apps-script','supabase'].includes(this.transport)?{roster:rosterFor(snapshot,payload),rosterRevision:snapshot.versiones[keyFor({tipo:'PADRON',categoria:payload.categoria,equipo:payload.equipo})]||0}:{}) }, usuarioVersion: this.session.versionUsuario };
         this.queue.push(entry);
@@ -148,8 +148,14 @@
       if(automatic&&this.now()<this.nextRetryAt)return false;
       await this.lock(async () => {
         this.queue = JSON.parse(this.storage.getItem(this.storageKey) || '[]');
-        const entry = this.queue[0];
-        if (entry && entry.code === 'SESION' && this.session.expiresAt > Date.now()) { delete entry.error; delete entry.code; this.persist(); }
+        if (this.session.expiresAt <= Date.now()) return;
+        const expiredEntries = this.queue.filter(entry => entry.code === 'SESION');
+        if (!expiredEntries.length) return;
+        expiredEntries.forEach(entry => {
+          delete entry.error;
+          delete entry.code;
+        });
+        this.persist();
       });
       return this.flush();
     }
