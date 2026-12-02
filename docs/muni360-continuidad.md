@@ -6,9 +6,9 @@ Esta sección es la referencia actual para continuar. Las notas de abajo documen
 
 - **Código:** `main` con el [PR #34](https://github.com/ugiccba-prog/ugiccba-site/pull/34) integrado.
 - **Edge Function:** `muni360` v34 con `verify_jwt: false` (publicada el 01/12 a las 21:40 ART). Se conserva `muni360-verificacion` (v7) como función de prueba.
-- **Base:** migraciones hasta la 034. 25 usuarios, 25 actividades, 0 personas y 0 grupos. Equipos habilitado en Colonia y Hockey sobre Patines Caballeros.
+- **Base:** migraciones hasta la **035** (piloto `mp_private` y funciones `mp_*` retirados). 25 usuarios, 25 actividades, 0 personas y 0 grupos. Equipos habilitado en Colonia y Hockey sobre Patines Caballeros.
 - **Planillas:** cada actividad usa «Muni360 Oficial · <actividad>» en la carpeta `Muni360 › 01 · Planillas por Actividad (Oficiales)`, junto con `Muni360 · Planilla madre` y `Muni360 · Padrón general`. Las 25 planillas anteriores (`Muni360 - Supabase - <actividad>`) están en la papelera de `ugiccba@gmail.com`.
-- **Puente institucional:** `SheetsInstitucional.gs` publicado el 02/12 a las 09:50 ART (SHA-256 `087bd782…`). El proyecto de Apps Script está vinculado a `Muni360 · Planilla Madre de Control (Oficial)`, en la carpeta `Muni360`. **No borrar ese archivo:** con él se pierde el puente y se corta la sincronización.
+- **Puente institucional:** proyecto nuevo de Apps Script vinculado a `Muni360 · Planilla madre` (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), publicado desde `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre` con 4 archivos (`PuenteUtilidades` `ceb6bfa6…`, `MantenimientoOriginal` `54a49211…` en su versión operativa sin alertas semanales, `SheetsInstitucional` `087bd782…`, `PlantillasMuni360` `93256dd6…`), 9 propiedades del script y único disparador `tareasSupabaseUGI` cada 5 minutos. La madre anterior (`Muni360 · Planilla Madre de Control (Oficial)`, `1s8bmpNq_4RkxKQjm2Rn2_fBqZ7aWrI8suetSSxix-uA`) está en la papelera de `ugiccba@gmail.com` (sin vaciar).
 - **Portal:** `/muni360/` coincide con `main` (SHA-256 `d146fc69…`). Los controles de planilla están en la pestaña Padrón.
 - El recambio y su verificación están en las secciones del 02/12/2026 al final de este archivo.
 
@@ -546,3 +546,30 @@ Todo en solo lectura salvo lo indicado.
 **Control final (10:08 ART).** 25 `sincronizado`, `outbox = 0`, `con_error = 0`, ningún destino fuera de `active`, 25 lecturas listas y 0 personas. Registros de funciones entre 09:40 y 10:10 ART: 131 respuestas HTTP 200 y ninguna otra.
 
 Pendiente: vaciar la papelera de `ugiccba@gmail.com` solo si Dirección lo decide (hasta entonces las 25 planillas anteriores se pueden recuperar). Siguen abiertos los pendientes menores de [muni360-traspaso-pendientes.md](muni360-traspaso-pendientes.md); el de `SheetsCompleto.gs` ahora incluye el título viejo de las planillas.
+
+### Mudanza del puente a la planilla madre nueva y retiro del piloto (035) · 02/12/2026
+
+Base verificada en `kaalffshnrkxviqaymhv` tras aplicar `035_retirar_piloto.sql` (13:38 UTC / 10:38 ART) y mudar el puente institucional de Apps Script desde `Muni360 · Planilla Madre de Control (Oficial)` hacia `Muni360 · Planilla madre`. Todas las horas indicadas son ART (UTC-3).
+
+1. **Verificación de la migración 035 (10:42 ART):** control de solo lectura con 25 `sincronizado`, `outbox = 0`, `con_error = 0`, 0 destinos fuera de `active`, 25 lecturas listas y `ultima_lectura = 10:41:44`. En `edge_logs` desde las 13:38 UTC, ciclo completo de las 10:40:57–10:41:44 ART con 58 respuestas HTTP 200 (`/rpc/mc_source_tasks`, `mc_reset_worker`, `mc_retire_worker`, `mc_worker_jobs`, `mc_worker_targets`, `mc_worker_equipos`, `mc_worker_grupos_config`, `mc_worker_padron_batch`) y cero `401`/`403` o «Mantenimiento no autorizado».
+2. **Traslado de propiedades y cambio de puente (12:04–12:32 ART):**
+   - El proyecto viejo superaba el límite de 50 propiedades visibles en la interfaz web de Apps Script; las dos propiedades faltantes (`UGI_SUPABASE_MAINTENANCE_KEY` y el ID de `UGI_SUPABASE_RESET_BACKUP_FOLDER`) se recuperaron con un archivo temporal en el editor que luego se eliminó y desde la carpeta privada correspondiente en Drive, sin dejar secretos en código ni en archivos del repositorio.
+   - Se borró el disparador `enviarAvisosAccesoUGI` del proyecto viejo (quedó con 0 disparadores).
+   - En el proyecto nuevo (`apps-script-madre`, 4 archivos + `appsscript.json`, 9 propiedades) se ejecutó `instalarDisparadorPuenteUGI()` con `ugiccba@gmail.com`: terminó con `PUENTE_INSTALADO {"retirados":0}` a las **12:32:30 ART** dejando el único disparador `tareasSupabaseUGI` cada 5 minutos.
+3. **Verificación del puente nuevo antes del retiro de la madre vieja (12:36–13:00 ART):**
+   - **Pasada 1 (12:36:56–12:37:47 ART):** 61 llamadas HTTP 200 identificadas en `edge_logs` con el nuevo ID de Apps Script (`UAEmdDd8U-JSmQNdxSJISiSda3C6TerkqMA`), incluida `/rpc/mc_backup` (12:36:58 ART); `ultima_lectura = 12:37:47`, `private_backup_checked_at = 12:37:05`.
+   - **Pasada 2 (12:42:00–12:43:00 ART):** 120 llamadas acumuladas HTTP 200 del proyecto nuevo, cero errores; `25 sincronizado`, `outbox = 0`, `con_error = 0`, 25 listas, `ultima_lectura = 12:43:00`, `private_backup_checked_at = 12:42:03`.
+   - Dirección confirmó en Apps Script que `tareasSupabaseUGI` figuraba **Completada** y en Drive que se creó `Muni360-Supabase-2026-12-02.json.gz` en la carpeta `02 · Respaldos Privados Supabase (No borrar)`.
+   - **Regeneración de Judo en `/muni360/` (Dirección UGI, pestaña Padrón):** solicitada a las 12:54:28 ART (`solicitada`, `outbox = 1`) y confirmada a las **12:57:02 ART** (`sincronizado`, versión 7, `outbox = 0`, `/rpc/mc_worker_projection_ack` HTTP 200); control a las 12:59:58 ART con 25 `sincronizado`, 25 listas, `ultima_lectura = 12:57:37` y 0 errores en `edge_logs`.
+4. **Retiro de la madre anterior y verificación posterior (13:20–13:34 ART):**
+   - «Muni360 · Planilla Madre de Control (Oficial)» (`1s8bmpNq_4RkxKQjm2Rn2_fBqZ7aWrI8suetSSxix-uA`) se movió a la papelera de `ugiccba@gmail.com` sin vaciarla.
+   - Verificadas 3 pasadas posteriores en Supabase (13:21:57, 13:27:01 y 13:31:58 ART; 177 llamadas HTTP 200 desde el proyecto nuevo, 0 errores): control a las 13:27:54 ART (`ultima_lectura = 13:27:53`, `private_backup_checked_at = 13:27:05`) y control final a las **13:34:34 ART** con **25 `sincronizado`**, `outbox = 0`, `con_error = 0`, 0 destinos fuera de `active`, **25 listas**, `ultima_lectura = 13:32:50` y `private_backup_checked_at = 13:32:01`.
+5. **Verificación local en Windows (sobre la rama `feature/muni360-puente-madre-nueva`):**
+   - `npm run test:muni360`: **227/227** aprobadas.
+   - `npm run test:mental`: **15/15** aprobadas.
+   - `npm run lint:js` y `npm run lint:css`: **0 errores**.
+   - `npm run check:muni360-public`: **39 archivos públicos** verificados.
+   - `npm run test:server` (PGlite): **198/198** aprobadas (incluidas las pruebas nuevas `puente-utilidades.test.cjs` y `retirar-piloto.test.mjs`).
+   - `npm run check:server:browser` (Edge): aprobados `browser-flow.cjs` (106 llamadas API en los 3 portales), `grupos-browser.cjs` y `deporte-browser.cjs`.
+
+**Pendiente para decidir con Dirección (sin publicar):** `server/supabase/tools/MantenimientoOriginal.gs` del repositorio incorpora alertas semanales por correo los viernes a coordinadores (soportadas por el servidor); se mantiene en producción la versión `54a49211…` hasta recibir autorización expresa. También queda pendiente confirmar/vaciar la papelera de `ugiccba@gmail.com` solo si Dirección lo decide.
