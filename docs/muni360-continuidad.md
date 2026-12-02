@@ -4,13 +4,14 @@
 
 Esta sección es la referencia actual para continuar. Las notas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
-- **Código:** `main` con el [PR #34](https://github.com/ugiccba-prog/ugiccba-site/pull/34) integrado.
+- **Código:** `main` en `f978f07` con el [PR #35](https://github.com/ugiccba-prog/ugiccba-site/pull/35) integrado (puente en la planilla madre nueva y migración 035).
 - **Edge Function:** `muni360` v34 con `verify_jwt: false` (publicada el 01/12 a las 21:40 ART). Se conserva `muni360-verificacion` (v7) como función de prueba.
 - **Base:** migraciones hasta la **035** (piloto `mp_private` y funciones `mp_*` retirados). 25 usuarios, 25 actividades, 0 personas y 0 grupos. Equipos habilitado en Colonia y Hockey sobre Patines Caballeros.
 - **Planillas:** cada actividad usa «Muni360 Oficial · <actividad>» en la carpeta `Muni360 › 01 · Planillas por Actividad (Oficiales)`, junto con `Muni360 · Planilla madre` y `Muni360 · Padrón general`. Las 25 planillas anteriores (`Muni360 - Supabase - <actividad>`) están en la papelera de `ugiccba@gmail.com`.
 - **Puente institucional:** proyecto nuevo de Apps Script vinculado a `Muni360 · Planilla madre` (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), publicado desde `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre` con 4 archivos (`PuenteUtilidades` `ceb6bfa6…`, `MantenimientoOriginal` `54a49211…` en su versión operativa sin alertas semanales, `SheetsInstitucional` `087bd782…`, `PlantillasMuni360` `93256dd6…`), 9 propiedades del script y único disparador `tareasSupabaseUGI` cada 5 minutos. La madre anterior (`Muni360 · Planilla Madre de Control (Oficial)`, `1s8bmpNq_4RkxKQjm2Rn2_fBqZ7aWrI8suetSSxix-uA`) está en la papelera de `ugiccba@gmail.com` (sin vaciar).
 - **Portal:** `/muni360/` coincide con `main` (SHA-256 `d146fc69…`). Los controles de planilla están en la pestaña Padrón.
 - El recambio y su verificación están en las secciones del 02/12/2026 al final de este archivo.
+- **Pendiente con Dirección:** publicar o no las alertas semanales de `MantenimientoOriginal.gs` (producción sigue en `54a49211…`) y vaciar o no la papelera de `ugiccba@gmail.com` (madre anterior y 25 planillas viejas, recuperables 30 días). Pendientes menores de código en [muni360-traspaso-pendientes.md](muni360-traspaso-pendientes.md).
 
 ### Verificación previa al recambio · 02/12/2026
 
