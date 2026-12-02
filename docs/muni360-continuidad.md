@@ -1,13 +1,23 @@
-# Muni360 · Continuidad vigente al 01/12/2026
+# Muni360 · Continuidad vigente al 02/12/2026
 
-## 02/12/2026 · Recambio de planillas pendiente
+## Estado vigente al 02/12/2026
+
+Esta sección es la referencia actual para continuar. Las notas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
+
+- **Código:** `main` con el [PR #34](https://github.com/ugiccba-prog/ugiccba-site/pull/34) integrado.
+- **Edge Function:** `muni360` v34 con `verify_jwt: false` (publicada el 01/12 a las 21:40 ART). Se conserva `muni360-verificacion` (v7) como función de prueba.
+- **Base:** migraciones hasta la 034. 25 usuarios, 25 actividades, 0 personas y 0 grupos. Equipos habilitado en Colonia y Hockey sobre Patines Caballeros.
+- **Planillas:** cada actividad usa «Muni360 Oficial · <actividad>» en la carpeta `Muni360 › 01 · Planillas por Actividad (Oficiales)`, junto con `Muni360 · Planilla madre` y `Muni360 · Padrón general`. Las 25 planillas anteriores (`Muni360 - Supabase - <actividad>`) están en la papelera de `ugiccba@gmail.com`.
+- **Puente institucional:** `SheetsInstitucional.gs` publicado el 02/12 a las 09:50 ART (SHA-256 `087bd782…`). El proyecto de Apps Script está vinculado a `Muni360 · Planilla Madre de Control (Oficial)`, en la carpeta `Muni360`. **No borrar ese archivo:** con él se pierde el puente y se corta la sincronización.
+- **Portal:** `/muni360/` coincide con `main` (SHA-256 `d146fc69…`). Los controles de planilla están en la pestaña Padrón.
+- El recambio y su verificación están en las secciones del 02/12/2026 al final de este archivo.
+
+### Verificación previa al recambio · 02/12/2026
 
 La consulta de producción registró 24 usuarios, 25 actividades y cero personas, inscripciones y grupos. Los 25 destinos anteriores seguían activos. Las 25 lecturas estaban listas, con cero filas de CargaPadron y 25 filas de Equipos procedentes de las planillas anteriores. La cola estaba vacía.
 
-La cuenta institucional estaba autenticada en clasp. La ejecución remota de prepararLibrosInstitucionalesUGI devolvió NOT_FOUND al leer el almacenamiento. Quedan pendientes la verificación de los archivos institucionales, la preparación de las 25 planillas nuevas con sus permisos y el cambio de enlaces con relectura. Durante esta comprobación se mantuvieron los destinos anteriores.
+La cuenta institucional estaba autenticada en clasp. La ejecución remota de prepararLibrosInstitucionalesUGI devolvió NOT_FOUND al leer el almacenamiento. En ese momento faltaban verificar los archivos institucionales, preparar las 25 planillas nuevas con sus permisos y cambiar los enlaces con relectura; se completó después (ver las secciones del 02/12/2026 al final). Durante esta comprobación se mantuvieron los destinos anteriores.
 
-
-Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
 ## Cierre del 01/12/2026 · todo publicado
 
