@@ -12,6 +12,7 @@ Punto de partida: [../AGENTS.md](../AGENTS.md) (reglas y comandos para personas 
 - [muni360-decision.md](muni360-decision.md): arquitectura elegida (Supabase, Firebase Auth y Sheets) y costos.
 - [muni360-planillas.md](muni360-planillas.md): planillas oficiales y estructura en Google Drive.
 - [muni360-planillas-ciclo-de-vida.md](muni360-planillas-ciclo-de-vida.md): retiro seguro, reconexión y estado de la copia a Sheets (migración 034).
+- [muni360-traspaso-pendientes.md](muni360-traspaso-pendientes.md): qué falta publicar de las planillas, con prompt para otra IA.
 - [MUNI360_AVISOS_ACCESO.md](MUNI360_AVISOS_ACCESO.md): avisos por correo y gestión de accesos.
 
 ### Muni360: funciones
