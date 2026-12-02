@@ -185,15 +185,27 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
   var reset=syncInputs?rpc('mc_reset_worker',{p_action:'list'}):null;
   var reserved=new Set(reset&&reset.pending?reset.targets.map(function(t){return t.activity;}):[]);
   if(syncInputs)procesarBorradoPruebasUGI(rpc,props,reset);
+  // Un retiro de planilla espera a que termine cualquier borrado de prueba.
+  if(syncInputs&&!(reset&&reset.pending)){try{procesarRetirosUGI(rpc,props);}catch(retiroError){console.error('MUNI360_RETIRO: no se pudo procesar el retiro; se reintenta en la próxima pasada.');}}
   if(reset&&reset.pending)rpc('mc_worker_targets',{}).forEach(function(t){
    if(!reserved.has(t.activity))actualizarStagingPadronUGI(t,rpc,props);
   });
-  var jobs=rpc('mc_worker_jobs',{p_limit:5}),verified=0;
+  var jobs=rpc('mc_worker_jobs',{p_limit:5}),verified=0,failed=[];
   jobs.forEach(function(job){
+   // Cada planilla se procesa aparte: si una falla se registra y las demás siguen.
+   try{
    var prop='MC_DESTINO_'+Utilities.base64EncodeWebSafe(job.activity),sheet=job.sheet_id||props.getProperty(prop),tables=tablasSupabaseUGI(job),marker='MUNI360_SUPABASE_MIGRATION_V1';
+   var titulo='Muni360 - Supabase - '+job.activity;
+   // Si Drive creó el archivo pero se perdió la respuesta, se adopta en vez de crear otro.
+   if(!sheet){var huerfana=buscarPlanillaHuerfanaUGI(titulo,job.activity,marker);if(huerfana){sheet=huerfana;props.setProperty(prop,sheet);}}
    if(!sheet){
     var names=['Resumen','CargaPadron','Padrón'].concat(Object.keys(tables).filter(function(t){return t.indexOf('Asist · ')===0;}),Object.keys(tables).filter(function(t){return !['Resumen','Padron'].includes(t)&&t.indexOf('Asist · ')!==0;}),['ControlMuni360']);
-    var book=Sheets.Spreadsheets.create({properties:{title:'Muni360 - Supabase - '+job.activity},sheets:names.map(function(title,i){return {properties:{title:title,sheetId:i,gridProperties:{rowCount:1000,columnCount:14}}};})});sheet=book.spreadsheetId;props.setProperty(prop,sheet);
+    var book=Sheets.Spreadsheets.create({properties:{title:titulo},sheets:names.map(function(title,i){return {properties:{title:title,sheetId:i,gridProperties:{rowCount:1000,columnCount:14}}};})});sheet=book.spreadsheetId;props.setProperty(prop,sheet);
+    Sheets.Spreadsheets.Values.update({values:[[marker],[job.activity]]},sheet,"'ControlMuni360'!A1:A2",{valueInputOption:'RAW'});
+    prepararCargaPadronUGI(sheet,[],[]);
+   }
+   // Un destino propio sin marca (la creación se interrumpió antes de escribirla) se completa; uno ajeno se rechaza.
+   if(!job.sheet_id&&props.getProperty(prop)===sheet&&!(Sheets.Spreadsheets.Values.get(sheet,"'ControlMuni360'!A1:A2").values||[]).length){
     Sheets.Spreadsheets.Values.update({values:[[marker],[job.activity]]},sheet,"'ControlMuni360'!A1:A2",{valueInputOption:'RAW'});
     prepararCargaPadronUGI(sheet,[],[]);
    }
@@ -242,11 +254,98 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
    var titles=Object.keys(tables),actual=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:titles.map(function(t){return "'"+t+"'";}),valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
    titles.forEach(function(t,i){var expected=tables[t],cols=Math.max.apply(null,expected.map(function(r){return r.length;}));function canonical(rows){return JSON.stringify(rows.map(function(r){return Array.from({length:cols},function(_,j){return String(r[j]??'');});}));}if(canonical(expected)!==canonical(actual[i].values||[]))throw Error('Sheets no confirmó '+t+'; no se marca como sincronizado.');});
    var ack=rpc('mc_worker_projection_ack',{p_activity:job.activity,p_version:job.version,p_sheet:sheet});if(ack.verified!==true||ack.version!==job.version)throw Error('Confirmación incompleta.');verified++;
+   }catch(fallo){failed.push({activity:job.activity,message:registrarFalloProyeccionUGI(rpc,job,fallo)});}
   });
   // La proyección no altera la entrada del padrón.
   if(syncInputs&&!reset.pending)rpc('mc_worker_targets',{}).forEach(function(t){actualizarStagingPadronUGI(t,rpc,props);});
-  console.log('MUNI360_SUPABASE_SYNC '+JSON.stringify({verified:verified}));return {verified:verified};
+  console.log('MUNI360_SUPABASE_SYNC '+JSON.stringify({verified:verified,failed:failed.length}));
+  // Las demás planillas ya se procesaron; el disparador igual informa el fallo.
+  if(failed.length)throw Error('No se actualizaron '+failed.length+' planilla(s) y las demás siguieron: '+failed[0].message);
+  return {verified:verified};
  }finally{lock.releaseLock();}
+}
+// Anota el fallo de una planilla (sin datos personales ni identificadores de archivo) para que el estado lo muestre.
+function registrarFalloProyeccionUGI(rpc,job,e){
+ var message=String(e&&e.message||e||'Error sin detalle').replace(/[A-Za-z0-9_-]{25,}/g,'…').slice(0,160);
+ try{rpc('mc_worker_projection_failure',{p_activity:job.activity,p_version:job.version,p_error:message});}catch(ignore){}
+ console.error('MUNI360_PROYECCION: falló una planilla y las demás continúan. '+message);
+ return message;
+}
+// Busca un archivo que este proyecto creó para la actividad y quedó sin registrar. Nunca crea otro si hay dudas.
+function buscarPlanillaHuerfanaUGI(titulo,activity,marker){
+ var owner=Session.getEffectiveUser().getEmail().toLowerCase(),files=DriveApp.getFilesByName(titulo),found=[];
+ while(files.hasNext()){
+  var f=files.next();
+  if(f.isTrashed()||f.getMimeType()!=='application/vnd.google-apps.spreadsheet'||f.getOwner().getEmail().toLowerCase()!==owner)continue;
+  var control;
+  try{control=Sheets.Spreadsheets.Values.get(f.getId(),"'ControlMuni360'!A1:A2").values||[];}catch(sinControl){continue;}
+  if(!control.length||(control[0]&&control[0][0]===marker&&control[1]&&control[1][0]===activity))found.push(f.getId());
+ }
+ if(found.length>1)throw Error('Hay varias planillas con el nombre de '+activity+' en Drive. Revisalas antes de crear otra.');
+ return found[0]||null;
+}
+// Retiro seguro: suspende la sincronización de una planilla sin borrar ni modificar el archivo ni sus permisos.
+// Antes de confirmar lee CargaPadron y Equipos, verifica que no haya cargas sin leer, guarda un respaldo privado
+// verificado y vuelve a leer para descartar ediciones simultáneas. Cualquier duda deja la planilla sincronizando.
+function procesarRetirosUGI(rpc,props){
+ var job=rpc('mc_retire_worker',{p_action:'list'});
+ if(!job.pending)return false;
+ function cerrar(error,final){
+  var message=String(error&&error.message||error||'Error sin detalle').replace(/[A-Za-z0-9_-]{25,}/g,'…').slice(0,160);
+  try{rpc('mc_retire_worker',{p_action:'fail',p_job:job.id,p_report:{error:message,final:Boolean(final)}});}catch(ignore){}
+  console.error('MUNI360_RETIRO: no se retiró la planilla de una actividad. '+message);
+  return true;
+ }
+ try{
+  var owner=Session.getEffectiveUser().getEmail().toLowerCase(),folderId=props.getProperty('UGI_SUPABASE_RESET_BACKUP_FOLDER');
+  var folder=folderId?DriveApp.getFolderById(folderId):DriveApp.createFolder('Muni360 - Respaldos exclusivos de borrado de pruebas');
+  function privado(f){return f.getSharingAccess()===DriveApp.Access.PRIVATE&&f.getOwner().getEmail().toLowerCase()===owner&&f.getEditors().concat(f.getViewers()).every(function(u){return u.getEmail().toLowerCase()===owner;});}
+  if(!privado(folder))throw Error('El respaldo debe quedar en una carpeta privada del propietario.');
+  if(!folderId)props.setProperty('UGI_SUPABASE_RESET_BACKUP_FOLDER',folder.getId());
+  var first=leerEntradaRetiroUGI(job);
+  if(first.error)return cerrar(first.error,true);
+  var name='Muni360-retiro-'+job.id+'.json.gz',raw=JSON.stringify({formato:'MUNI360_RETIRO_PLANILLA_V1',retiro:job.id,actividad:job.activity,planilla:job.sheetId,cargaPadron:first.cargaPadron,equipos:first.equipos});
+  function huella(text){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,text,Utilities.Charset.UTF_8).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');}
+  function contenido(file){if(!privado(file))throw Error('El respaldo no es privado.');return Utilities.ungzip(file.getBlob()).getDataAsString('UTF-8');}
+  var report,existing=folder.getFilesByName(name);
+  if(existing.hasNext()){
+   var file=existing.next();
+   if(existing.hasNext()||contenido(file)!==raw)throw Error('El respaldo existente no coincide con la planilla actual.');
+   report={fileId:file.getId(),sha256:huella(raw)};
+  }else{
+   var created=folder.createFile(Utilities.gzip(Utilities.newBlob(raw,'application/json',name.replace(/\.gz$/,'')),name));
+   if(contenido(created)!==raw)throw Error('El respaldo no superó la lectura de verificación.');
+   report={fileId:created.getId(),sha256:huella(raw)};
+  }
+  if(job.backup&&job.backup.sha256&&job.backup.sha256!==report.sha256)return cerrar('La planilla cambió desde el respaldo anterior.',true);
+  rpc('mc_retire_worker',{p_action:'backup_saved',p_job:job.id,p_report:report});
+  var second=leerEntradaRetiroUGI(job);
+  if(second.error||JSON.stringify(second.cargaPadron)!==JSON.stringify(first.cargaPadron)||JSON.stringify(second.equipos)!==JSON.stringify(first.equipos))return cerrar('La planilla se editó durante el retiro.',true);
+  var done=rpc('mc_retire_worker',{p_action:'confirm',p_job:job.id,p_report:{sourceHash:first.hash,sourceRows:first.filas}});
+  if(done.ok!==true)throw Error('El servidor no confirmó el retiro.');
+  return true;
+ }catch(e){return cerrar(e,false);}
+}
+// Lectura sin escritura de lo que Coordinación puede haber cargado: no toca el archivo.
+function leerEntradaRetiroUGI(job){
+ var sheet=job.sheetId,marcador=Sheets.Spreadsheets.Values.get(sheet,"'ControlMuni360'!A1:A2").values||[];
+ if(!marcador[0]||marcador[0][0]!=='MUNI360_SUPABASE_MIGRATION_V1'||!marcador[1]||marcador[1][0]!==job.activity)return {error:'El archivo no coincide con la planilla registrada de la actividad.'};
+ var lecturas=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:["'CargaPadron'!A1:G1","'CargaPadron'!A2:G"],valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
+ var head=(lecturas[0].values||[])[0]||[],rows=lecturas[1].values||[];
+ if(!CARGA_PADRON_ENCABEZADO_UGI.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return {error:'CargaPadron todavía no tiene el formato vigente: esperá la próxima lectura.'};
+ var staging=filasCargaPadronUGI(rows,null).staging,hash=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(staging)));
+ // Filas nuevas sin ID o con datos distintos de la última lectura dan otra huella: son cargas sin leer.
+ if(hash!==job.sourceHash||staging.length!==job.sourceRows)return {error:'CargaPadron tiene cambios que Muni360 todavía no leyó. Esperá la próxima lectura y revisá el padrón.'};
+ var formulas=Sheets.Spreadsheets.Values.get(sheet,"'CargaPadron'!A1:G",{valueRenderOption:'FORMULA'}).values||[],equipos=null;
+ if(Array.isArray(job.equipos)){
+  var valores=Sheets.Spreadsheets.Values.get(sheet,"'Equipos'!A2:C",{valueRenderOption:'UNFORMATTED_VALUE'}).values||[];
+  function trio(g,t,e){return [textoEquipoUGI(g),textoEquipoUGI(t)||'General',(textoEquipoUGI(e)||'Activo').toLowerCase()];}
+  var hoja=valores.filter(function(r){return r&&(textoEquipoUGI(r[0])||textoEquipoUGI(r[1])||textoEquipoUGI(r[2]));}).map(function(r){return trio(r[0],r[1],r[2]);}),leidos=job.equipos.map(function(e){return trio(e.equipoGrupo,e.tira,e.estado);});
+  function orden(a){return a.map(function(x){return JSON.stringify(x);}).sort();}
+  if(JSON.stringify(orden(hoja))!==JSON.stringify(orden(leidos)))return {error:'Equipos tiene cambios que Muni360 todavía no leyó. Esperá la próxima lectura y revisá el padrón.'};
+  equipos=Sheets.Spreadsheets.Values.get(sheet,"'Equipos'!A1:E",{valueRenderOption:'FORMULA'}).values||[];
+ }
+ return {hash:hash,filas:staging.length,cargaPadron:formulas,equipos:equipos};
 }
 // CargaPadron: la pestaña que editan Coordinación y Dirección. Included in both bridge variants.
 // Formato (igual en todas las planillas): Apellido | Nombre | DNI | Equipo/Grupo | Tira/Subgrupo | Estado | ID fila (oculto)

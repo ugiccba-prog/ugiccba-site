@@ -97,3 +97,91 @@ test('ordena el padrón y los grupos activos antes de las demás vistas sin reno
   assert.deepEqual(order,['Resumen','CargaPadron',padron,asist,'Cuestionarios',archivada,'Pestaña propia']);
  }
 });
+
+function lifecycle(){
+ const e=institutional(),failures=[],created=[];
+ const old=e.c.UrlFetchApp.fetch;let jobs=[e.job];
+ e.c.UrlFetchApp.fetch=(url,opt)=>{
+  const name=url.split('/').at(-1),p=JSON.parse(opt.payload);
+  if(name==='mc_worker_jobs')return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(jobs)};
+  if(name==='mc_worker_projection_failure'){failures.push(p);return {getResponseCode:()=>200,getContentText:()=>'{"ok":true}'};}
+  return old(url,opt);
+ };
+ e.c.actualizarStagingPadronUGI=()=>{};
+ e.c.prepararCargaPadronUGI=()=>false;
+ e.c.Session={getEffectiveUser:()=>({getEmail:()=>'owner@example.invalid'})};
+ e.c.Sheets.Spreadsheets.create=body=>{created.push(body.properties.title);return {spreadsheetId:'CREATED_SHEET_ID_1234567890'};};
+ return Object.assign(e,{failures,created,setJobs:v=>jobs=v});
+}
+test('una planilla caída no frena a las demás: se registra el fallo y el resto se confirma',()=>{
+ const e=lifecycle(),bad={...structuredClone(e.job),activity:'Actividad caída',sheet_id:'CAIDA_SHEET_ID_1234567890ABC'};
+ e.setJobs([bad,e.job]);
+ assert.throws(()=>e.c.sincronizarMuni360SupabaseOriginalUGI(),/No se actualizaron 1 planilla.*Destino rechazado/);
+ assert.equal(e.acks,1,'la segunda planilla se confirmó después de la que falló');
+ assert.equal(e.failures.length,1);assert.equal(e.failures[0].p_activity,'Actividad caída');
+ assert.doesNotMatch(e.failures[0].p_error,/CAIDA_SHEET_ID/);
+});
+test('si Drive creó el archivo pero se perdió la respuesta, se adopta en vez de crear otro',()=>{
+ const e=lifecycle(),owner={getEmail:()=>'owner@example.invalid'},title='Muni360 - Supabase - '+e.job.activity;
+ e.setJobs([{...e.job,sheet_id:null}]);
+ const file=(id,extra={})=>({getId:()=>id,isTrashed:()=>false,getMimeType:()=>'application/vnd.google-apps.spreadsheet',getOwner:()=>owner,...extra});
+ let found=[];
+ e.c.DriveApp={getFilesByName:name=>{assert.equal(name,title);const list=[...found];return {hasNext:()=>list.length>0,next:()=>list.shift()};}};
+ // Un solo archivo propio sin marcar (creación interrumpida): se adopta, no se crea otro.
+ found=[file('ADOPTED_SHEET_ID_12345678901')];
+ const wrote=[];
+ e.c.Sheets.Spreadsheets.Values.get=(sheet,range)=>range.includes('ControlMuni360')?{values:[['MUNI360_SUPABASE_MIGRATION_V1'],[e.job.activity]]}:{values:[]};
+ e.c.Sheets.Spreadsheets.Values.update=(body,sheet,range)=>wrote.push(range);
+ assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);
+ assert.deepEqual(e.created,[]);
+ assert.equal(e.c.PropertiesService.getScriptProperties().getProperty('MC_DESTINO_'+Buffer.from(e.job.activity).toString('base64url')),'ADOPTED_SHEET_ID_12345678901');
+ // Dos candidatos: no se crea un tercero ni se elige uno al azar.
+ found=[file('DUP_ONE_SHEET_ID_123456789012'),file('DUP_TWO_SHEET_ID_123456789012')];
+ e.c.PropertiesService.getScriptProperties().setProperty('MC_DESTINO_'+Buffer.from(e.job.activity).toString('base64url'),'');
+ assert.throws(()=>e.c.sincronizarMuni360SupabaseOriginalUGI(),/varias planillas/);
+ assert.deepEqual(e.created,[]);
+ // Archivos en la papelera, ajenos o de otra actividad no cuentan; sin candidatos se crea uno solo.
+ found=[file('TRASHED_SHEET_ID_123456789012',{isTrashed:()=>true}),file('FOREIGN_SHEET_ID_123456789012',{getOwner:()=>({getEmail:()=>'otra@example.invalid'})})];
+ e.c.sincronizarMuni360SupabaseOriginalUGI();
+ assert.deepEqual(e.created,[title]);
+});
+test('un destino propio sin marca se completa y uno registrado en el servidor con otra marca se rechaza',()=>{
+ const e=lifecycle(),prop='MC_DESTINO_'+Buffer.from(e.job.activity).toString('base64url');
+ let marker=[];const wrote=[];
+ e.c.Sheets.Spreadsheets.Values.get=(sheet,range)=>range.includes('ControlMuni360')?{values:marker}:{values:[]};
+ e.c.Sheets.Spreadsheets.Values.update=(body,sheet,range)=>{wrote.push(range);if(range.includes('ControlMuni360'))marker=body.values;};
+ e.setJobs([{...e.job,sheet_id:null}]);
+ e.c.PropertiesService.getScriptProperties().setProperty(prop,'OWN_SHEET_ID_1234567890123');
+ assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);
+ assert.ok(wrote.includes("'ControlMuni360'!A1:A2"));
+ // Con destino registrado en el servidor nunca se reescribe la marca: se rechaza.
+ marker=[];wrote.length=0;e.setJobs([e.job]);
+ assert.throws(()=>e.c.sincronizarMuni360SupabaseOriginalUGI(),/Destino rechazado/);
+ assert.ok(!wrote.includes("'ControlMuni360'!A1:A2"));
+});
+test('un grupo nuevo o renombrado queda entre los grupos activos, detrás de Resumen, CargaPadron y Padrón',()=>{
+ const {c}=setup();
+ function reorder(titles,tables){
+  const meta=titles.map((title,index)=>({title,index,sheetId:title}));
+  const order=[...titles];
+  for(const r of c.estilosYOrdenSheetsUGI('ficticia',meta,tables)){
+   const u=r.updateSheetProperties;
+   if(u?.fields==='index'){const [t]=order.splice(order.indexOf(u.properties.sheetId),1);order.splice(u.properties.index,0,t);}
+  }
+  return order;
+ }
+ const activa=[['Jugador'],['Persona ficticia']];
+ // Libro existente con la pestaña histórica Padron, un grupo y una pestaña propia.
+ const base=['Resumen','CargaPadron','Padron','Asist · U13 · A','Cuestionarios','Pestaña propia','ControlMuni360'];
+ // Alta: la pestaña del grupo nuevo se agregó al final y debe subir junto a las demás.
+ const alta=reorder([...base,'Asist · U13 · B'],{'Asist · U13 · A':activa,'Asist · U13 · B':activa});
+ assert.deepEqual(alta.slice(0,5),['Resumen','CargaPadron','Padron','Asist · U13 · A','Asist · U13 · B']);
+ assert.equal(alta.at(-1),'ControlMuni360');assert.ok(alta.includes('Pestaña propia'));
+ // Renombre: la pestaña conserva su identidad y su lugar con el nombre nuevo.
+ const renombrada=reorder(['Resumen','CargaPadron','Padron','Asist · U13 · Roja','Asist · U13 · B','Cuestionarios','ControlMuni360'],{'Asist · U13 · Roja':activa,'Asist · U13 · B':activa});
+ assert.deepEqual(renombrada.slice(0,5),['Resumen','CargaPadron','Padron','Asist · U13 · Roja','Asist · U13 · B']);
+ // Un grupo archivado sin registros sale de los activos y queda con el resto.
+ const archivada=reorder(base.concat('Asist · U12 · A'),{'Asist · U13 · A':activa,'Asist · U12 · A':[['Jugador'],['Sin registros de esta temporada']]});
+ assert.ok(archivada.indexOf('Asist · U12 · A')>archivada.indexOf('Cuestionarios'));
+ assert.equal(archivada[3],'Asist · U13 · A');
+});

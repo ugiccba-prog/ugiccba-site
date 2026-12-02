@@ -108,9 +108,26 @@ function prepararLibrosInstitucionalesUGI(){
 function obtenerLibroInstitucionalUGI(context,property,title){
   var id=context.props.getProperty(property);
   if(id)return SpreadsheetApp.openById(id);
+  // Si Drive creó el libro pero se perdió la respuesta, se adopta el existente en vez de duplicarlo.
+  var adopted=buscarLibroInstitucionalHuerfanoUGI(title);
+  if(adopted){context.props.setProperty(property,adopted.getId());return adopted;}
   var book=SpreadsheetApp.create(title);
   context.props.setProperty(property,book.getId());
   return book;
+}
+
+// Sólo adopta un archivo propio, con ese título exacto y con las pestañas que crea este proceso: nunca uno ajeno.
+function buscarLibroInstitucionalHuerfanoUGI(title){
+  var owner=Session.getEffectiveUser().getEmail().toLowerCase(),files=DriveApp.getFilesByName(title),found=[];
+  var known=['Hoja 1','Sheet1','Resumen','Actividades','Personas','Inscripciones'];
+  while(files.hasNext()){
+    var file=files.next();
+    if(file.isTrashed()||file.getOwner().getEmail().toLowerCase()!==owner)continue;
+    var book=SpreadsheetApp.openById(file.getId());
+    if(book.getSheets().every(function(tab){return known.indexOf(tab.getName())>=0;}))found.push(book);
+  }
+  if(found.length>1)throw Error('Hay varios libros llamados «'+title+'» en Drive. Revisalos antes de crear otro.');
+  return found[0]||null;
 }
 
 function prepararCabeceraInstitucionalUGI(book,title,headers){

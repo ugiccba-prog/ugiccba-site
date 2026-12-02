@@ -434,6 +434,15 @@ Base revisada: `main` en `ef7c961e` (incluye PR #29 y #30). La consulta de PR ab
 
 La rama `feature/muni360-sheets-v2` prepara una madre de navegación y un padrón general independiente con pestañas vacías de Personas e Inscripciones. En cada libro nuevo, el orden es Resumen, CargaPadron, Padrón, vistas de grupos activos y el resto. Se conserva el nombre histórico `Padron` cuando ya existe. Dirección propietaria puede pedir la creación o regeneración de la vista de la actividad. Regenerar usa la planilla registrada y la proyección evita sobrescribir `CargaPadron` y `Equipos`. Los errores de conexión informan la operación y el código HTTP.
 
-Pendiente: retiro seguro de destinos, validación en una cuenta de Drive con archivos ficticios y eventual puesta en marcha autorizada. No se aplicó SQL, no se ejecutó el alta de libros en Google y no se publicó la rama. Ver [operación y despliegue](muni360-despliegue-supabase-sheets.md).
+Pendiente: validación en una cuenta de Drive con archivos ficticios y eventual puesta en marcha autorizada. No se aplicó SQL, no se ejecutó el alta de libros en Google y no se publicó la rama. Ver [operación y despliegue](muni360-despliegue-supabase-sheets.md).
+
+#### Segunda etapa (01/12/2026): retiro seguro, estado honesto de la copia y robustez
+
+Detalle completo, con hallazgos reproducidos, qué se probó, qué se simuló y qué falta, en [muni360-planillas-ciclo-de-vida.md](muni360-planillas-ciclo-de-vida.md). Resumen:
+
+- **Migración 034** (sin aplicar): estados de la copia (`solicitada`, `procesando`, `error`, `sincronizado`), retiro y reconexión de planillas, y fallos por planilla. Rutas nuevas de Dirección: `/api/sheets/status`, `/retire`, `/retire/cancel`, `/reconnect`.
+- **Corregido:** «Sheets verificado» podía aparecer con una regeneración de la misma versión todavía en cola; una planilla con error frenaba a las demás; un archivo creado por Drive con la respuesta perdida se duplicaba o quedaba rechazado; los libros madre y padrón general se podían duplicar.
+- **Retiro:** suspende la sincronización sin tocar el archivo ni sus permisos; se bloquea ante copia pendiente, lectura incompleta, borrado de prueba, cargas sin aplicar o sin leer; guarda un respaldo privado verificado y vuelve a leer antes de confirmar. Se puede reconectar el mismo archivo.
+- **Verificación local (datos ficticios, Google simulado):** 227 pruebas del portal, 191 del servidor, 15 del Gimnasio Mental, lint, paquete público (39 archivos) y los tres recorridos de `check:server:browser` en Edge. **Nada se comprobó contra Google ni Supabase reales y nada se aplicó ni se publicó.**
 
 Verificación local con datos ficticios. Pasaron 225 pruebas del portal y 165 del servidor, incluidas la creación reiterada de los libros, el orden de vistas, los permisos y la conservación de una carga pendiente. También se verificó el paquete público generado.
