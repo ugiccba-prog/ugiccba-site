@@ -1,16 +1,15 @@
 # Muni360 · Ciclo de vida de las planillas de Sheets (migración 034)
 
-Estado al 02/12/2026 00:20 UTC (01/12 21:20 ART): **base y puente publicados; falta la Edge Function y el portal.** Rama `feature/muni360-sheets-v2` subida a GitHub, sin integrar en `main`.
+**Publicado en producción.** Las migraciones 033 y 034, el puente institucional, la función v34 y el portal están activos. Dirección UGI verificó la regeneración, el retiro y la reconexión con Judo.
 
 | Pieza | Estado | Verificación |
 |---|---|---|
 | Migraciones 033 y 034 | **Aplicadas en producción** (con autorización de Dirección) | 25/25 destinos activos, 24 usuarios, 25 lecturas listas y recientes, la cola de 10 trabajos intacta; `anon` no ejecuta `mc_sheet_status` y sigue ejecutando `mc_worker_jobs` |
 | `SheetsInstitucional.gs` y `PlantillasMuni360.gs` | **Publicados con clasp** | Se descargaron con `clasp pull` y coinciden por SHA-256 (`609803ca…` y `93256dd6…`). Respaldo previo en `Projects\Muni360-Privado\respaldo-src-20261201` |
 | Primer ciclo del puente nuevo | Funciona | La cola bajó de 10 a 7, cero errores, primera `sheet_confirmed_at` registrada |
-| Edge Function `muni360` (v33 → nueva) | **Pendiente** | Sin sesión de la CLI de Supabase no hay despliegue verificable (ver abajo) |
-| Portal (`/muni360/`) | **Pendiente** | Rama subida; falta integrarla en `main` |
+| Edge Function `muni360` | **v34 activa** | Los 11 archivos descargados coinciden con el repositorio |
+| Portal (`/muni360/`) | **Publicado** | PR #31 integrado con cuatro controles en verde. El HTML servido coincide por SHA-256 con `main` |
 
-Mientras falte la Edge Function, la versión 33 sigue sirviendo con la base nueva: no existen aún las rutas de estado, retiro y reconexión, y `Actualizar vistas` mantiene su comportamiento anterior.
 
 ## Qué resuelve
 
@@ -88,21 +87,20 @@ Sin cambios de diseño respecto del commit anterior (madre independiente sin dep
 - `bridge.test.cjs` y `muni360-sheet-templates.test.cjs`: aislamiento por planilla, adopción de archivos huérfanos (uno, dos, ajenos, papelera), marca faltante, alta y renombre de grupos, libros institucionales y portal.
 - Completo: 227 pruebas del portal, 191 del servidor, 15 del Gimnasio Mental, lint JS/CSS, `check:muni360-public` y los tres recorridos de `check:server:browser` en Edge (Windows).
 
-**Simulado (no probado contra el servicio real):** Google Sheets, Drive, permisos del archivo, la carpeta privada, el bloqueo de script de Apps Script y la concurrencia real entre sesiones. La concurrencia se probó por intercalado secuencial de las llamadas; la garantía real se apoya en `for update` sobre la fila de la actividad, que serializa solicitud, confirmación y retiro.
+**En las pruebas locales se simularon** Google Sheets, Drive, permisos del archivo, la carpeta privada, el bloqueo de script de Apps Script y la concurrencia real entre sesiones. La concurrencia se probó por intercalado secuencial de las llamadas; la garantía real se apoya en `for update` sobre la fila de la actividad, que serializa solicitud, confirmación y retiro.
 
-**Comprobado en entorno real:** nada. No se tocó Supabase ni Google de producción.
+**Ensayo en producción.** El historial de Judo registra el retiro bloqueado, el retiro con respaldo y la reconexión. Los detalles y los límites de la prueba con Google se documentan en [continuidad](muni360-continuidad.md).
 
 ## Pendiente
 
-- Aplicar 034 en un entorno separado y repetir las pruebas con archivos de Google de prueba (cuenta propietaria) antes de producción: retiro con CargaPadron editada a mano, doble ejecución simultánea del disparador, borrado de Drive entre pasos.
+- Reproducir con archivos de prueba dos disparadores simultáneos y la pérdida del archivo entre pasos.
 - Recorrido en navegador del retiro (la interfaz sólo tiene prueba de código fuente y los recorridos existentes siguen en verde).
 - El índice de planillas de `PlantillasMuni360.gs` (`mc_prepare_sheet_templates`) todavía lista una planilla retirada como una más.
 - `SheetsCompleto.gs` (variante histórica) no recibió estos cambios; sólo `SheetsInstitucional.gs` y `PlantillasMuni360.gs`.
 - Aviso visible dentro de un archivo retirado.
-- La lista de PR abiertos no se pudo consultar desde esta PC (sin GitHub CLI); el commit anterior informa cero. `main` local coincide con `origin/main` (`ef7c961e`).
 
 ## Puesta en marcha
 
-**Hecho el 01/12/2026:** pasos 1 y 3. **Falta:** 2 y 4. Para el paso 2 la CLI de Supabase necesita una sesión (`npx supabase login`, o la variable `SUPABASE_ACCESS_TOKEN`); transcribir los 11 archivos a mano por el conector no permite comparar byte a byte, así que no se hizo.
+La puesta en marcha quedó completa el 01/12/2026 con el portal del PR #31 y la verificación de Judo.
 
 Orden: (1) aplicar `034_sheet_lifecycle.sql` (después de 033; es transaccional y no toca registros); (2) desplegar `server/supabase/functions/muni360/` (11 archivos, `verify_jwt: false`, comparar byte a byte); (3) publicar `SheetsInstitucional.gs` y `PlantillasMuni360.gs`; (4) integrar y publicar el portal. Si el puente nuevo queda publicado antes que 034, la primera llamada a `mc_retire_worker` falla y se ignora (se registra) sin afectar la sincronización; si 034 se aplica antes que el puente, el puente viejo sigue funcionando (sólo ve destinos activos). Reversión: el puente y la función previos siguen siendo compatibles con la base nueva.

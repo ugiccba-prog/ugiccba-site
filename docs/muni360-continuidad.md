@@ -450,3 +450,33 @@ Verificación local con datos ficticios. Pasaron 225 pruebas del portal y 165 de
 ## Publicación de Sheets del 01/12/2026, 21:40 ART
 
 La función de producción `muni360` v34 salió desde `27de996` con Supabase CLI 2.75.0. Los 11 archivos descargados después del despliegue coincidieron por SHA-256 con los del repositorio. El POST a la ruta de estado sin sesión respondió HTTP 401 con «Ingresá con Google». Se consultaron los registros del proyecto tras el despliegue. Pasaron 227 pruebas del portal, 191 del servidor, 15 del Gimnasio Mental, lint JS/CSS, la verificación de 39 archivos públicos y los tres recorridos en Edge con datos ficticios. La publicación de Pages y el ensayo de Dirección se verifican por separado.
+
+### Verificación en producción de las planillas (solo Judo) · 01/12/2026, 22:38–23:03 ART
+
+Base: `main` en `b4025c1` (PR #31 integrado), Edge Function `muni360` v34, migraciones 033 y 034, puente publicado. Portal `https://ugiccba.com.ar/muni360/` con la cuenta Dirección UGI y solo la actividad Judo. Datos únicamente ficticios. Las horas son ART (UTC-3).
+
+**Consultas de control** (solo lectura, `kaalffshnrkxviqaymhv`), antes de empezar y después de la reconexión: 25 `sincronizado`, `outbox = 0`, `con_error = 0` y `sheet_targets` con `state <> 'active'` vacío. Durante las pruebas el `outbox` pasó por 1 mientras había una solicitud en cola y volvió a 0. Al terminar, `staging` de Judo tiene 0 filas y `ready = true`.
+
+| Prueba | Resultado |
+|---|---|
+| 1. Estado de Sheets visible | Con Judo seleccionada, `#sheet-state` mostró «Sheets confirmado tras leer Google · 1/12/2026, 09:16:04». |
+| 2. Crear o regenerar planilla | Solicitud a las 22:38:29. El portal mostró «Solicitud recibida: el puente todavía no la tomó», después «Procesando: falta la confirmación tras leer Google» (22:41:03) y al final «Sheets confirmado tras leer Google · 22:41:05» (visible a las 22:41:19, por el sondeo de 15 s). Nunca dijo «verificado» antes de la confirmación. El servidor pasó por `solicitada`, `procesando` y `sincronizado`. |
+| 3. Actualizar vistas con la cola pendiente | Dos clics (22:39:33 y 22:39:49) con la planilla en `solicitada`. El portal respondió «La copia está solicitada y todavía no empezó.» y `function_edge_logs` registró dos respuestas HTTP 409 en esos instantes. Nunca apareció «verificado». |
+| 4a. Retiro bloqueado | Fila ficticia en `CargaPadron!A2:E2` (`PruebaRetiro \| Ficticio \| 99000001 \| Cadetes \| General`) y retiro pedido a las 22:42:34, antes de la lectura de 5 minutos. A las 22:46:01 el retiro quedó `failed` con «CargaPadron tiene cambios que Muni360 todavía no leyó. Esperá la próxima lectura y revisá el padrón.» y el destino volvió a `active`/`sincronizado`. Permisos de Drive sin cambios. |
+| 4b. Retiro limpio | Retiro pedido a las 22:53:22 con Judo al día. A las 22:56:04 quedó `retired`, con respaldo privado guardado (SHA-256 `42cdca79…aef4c`, `source_rows = 0`). Antes y después: mismo `etag`, mismo `modifiedTime`, misma carpeta padre, mismo ID y mismos permisos (`ugiccba@gmail.com` propietario y `machadojuanignacio@gmail.com` escritor). El portal mostró «Planilla retirada: no se sincroniza». |
+| 4c. Reconexión | Reconexión pedida a las 22:56:57 (`reconnected`). Pasó por `solicitada` con `ready = false` (exige lectura nueva) y llegó a `sincronizado` a las 23:01:02, con `ready = true`. Mismo ID, misma carpeta y mismos permisos. El `modifiedTime` del archivo cambió a las 23:01:02 porque el puente regeneró las vistas al reconectar. |
+
+Registros de funciones entre 22:30 y 23:05: 70 respuestas HTTP 200 y 2 respuestas HTTP 409 (las dos de la prueba 3). Sin 401 ni 5xx.
+
+Detalles a tener en cuenta:
+- Después de pedir el retiro bloqueado, y antes de que el puente lo cerrara, la lectura normal alcanzó la fila ficticia (`staging` con 1 fila y las columnas `Estado` e `ID fila` completadas por el puente). Se borró solo `A2:E2`: las columnas F y G están protegidas y las maneja el puente. La lectura limpia llegó a las 22:52:07.
+- La fila ficticia se escribió y borró con el conector de Google Sheets, no con el CLI `gsheets`.
+- El cuadro de confirmación de «Retirar planilla» se aceptó con un reemplazo temporal de `window.confirm` en la pestaña, para no bloquear la automatización; el texto se leyó y coincide con lo documentado. El clic humano sobre ese cuadro no se ejercitó. El primer clic de la prueba 3 fue programático y el segundo, real.
+- Los registros de funciones no muestran la ruta de cada llamada: los 409 se atribuyen a los clics por su horario.
+- El retiro bloqueado tardó unos 3,5 minutos en cerrarse (ciclo de 5 minutos del puente).
+
+No se verificó en producción: cancelar un retiro, dos disparadores simultáneos, un archivo borrado entre pasos, ni las rutas con cuentas de Coordinación o Profe (siguen cubiertas solo por pruebas locales). Quedan los pendientes menores de `muni360-traspaso-pendientes.md` sin tocar (índice de planillas retiradas en `PlantillasMuni360.gs`, `SheetsCompleto.gs`, aviso dentro de una planilla retirada, recorrido en navegador del retiro).
+
+### Contraste independiente del cierre · 02/12/2026
+
+Se cotejaron los 11 archivos de la función publicada con Git y el HTML servido por Pages con `main` (SHA-256 `85eb848cbc8f90b88651deedc4e9dffc64feedefa0e05770422246ffefda2925`). Los registros del intervalo del ensayo muestran 70 respuestas 200 y dos 409 de v34. El historial de Judo contiene los estados `failed`, `retired` con respaldo y `reconnected`. Al revisar, las 25 actividades figuraban sincronizadas, la cola estaba vacía, todos los destinos estaban activos y la carga de Judo estaba lista con cero filas. La revisión fue de solo lectura.
