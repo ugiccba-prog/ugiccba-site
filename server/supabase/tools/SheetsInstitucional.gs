@@ -195,7 +195,10 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
    // Cada planilla se procesa aparte: si una falla se registra y las demás siguen.
    try{
    var prop='MC_DESTINO_'+Utilities.base64EncodeWebSafe(job.activity),sheet=job.sheet_id||props.getProperty(prop),tables=tablasSupabaseUGI(job),marker='MUNI360_SUPABASE_MIGRATION_V1';
-   var titulo='Muni360 - Supabase - '+job.activity;
+   var titulo='Muni360 Oficial · '+job.activity;
+   // El servidor manda: la propiedad local sigue al destino registrado y nunca revive una planilla en la papelera.
+   if(job.sheet_id){if(props.getProperty(prop)!==job.sheet_id)props.setProperty(prop,job.sheet_id);}
+   else if(sheet&&DriveApp.getFileById(sheet).isTrashed()){props.deleteProperty(prop);sheet=null;}
    // Si Drive creó el archivo pero se perdió la respuesta, se adopta en vez de crear otro.
    if(!sheet){var huerfana=buscarPlanillaHuerfanaUGI(titulo,job.activity,marker);if(huerfana){sheet=huerfana;props.setProperty(prop,sheet);}}
    if(!sheet){

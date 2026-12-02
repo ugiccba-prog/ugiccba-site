@@ -7,7 +7,7 @@ test('lost ack repeats snapshot replacement without appending duplicate rows',()
 const exportSource=fs.readFileSync(require('node:path').join(__dirname,'../tools/ExportarDesdeSheets.gs'),'utf8');
 test('export is pinned, preserves Unicode across chunks and sends no credentials to logs',()=>{let chunks=[],logs=[];const secret='mci_'+'c'.repeat(64),state={padron:[],asistencia:[],evaluaciones:[],fichas:{note:'x'.repeat(49980)+'🏑'.repeat(100)},gestos:[],email:'',sesiones:[]},properties={UGI_SUPABASE_IMPORT_KEY:secret};const c={console:{log:s=>logs.push(s)},PropertiesService:{getScriptProperties:()=>({getProperty:k=>properties[k],setProperty:(k,v)=>properties[k]=v})},configUGI:()=>({project:'muni360-ugi-ensayo',owner:'owner',secret:'INTERNAL_ID_SECRET',id:'PRIVATE_SHEET',map:{Test:'VIEW'}}),LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},SHEETS_METADATA_CACHE_UGI:null,sha:v=>crypto.createHash('sha256').update(typeof v==='string'?v:JSON.stringify(v)).digest('hex'),loadUsersUGI:()=>({users:[],history:{}}),readTablesUGI:()=>({}),rowsUGI:()=>[],loadActivityUGI:()=>({state,meta:{},versions:{},receipts:[],audit:{},archives:{}}),UrlFetchApp:{fetch(url,opt){assert.equal(url,'https://kaalffshnrkxviqaymhv.supabase.co/rest/v1/rpc/mc_import_part');const p=JSON.parse(opt.payload);assert.equal(p.p_secret,secret);chunks.push(p);return {getResponseCode:()=>200,getContentText:()=>'{"ok":true}'};}}};vm.createContext(c);vm.runInContext(exportSource,c);assert.equal(c.exportarMuni360ASupabase().unidades,2);for(const unit of ['global','Test']){const parts=chunks.filter(p=>p.p_unit===unit).sort((a,b)=>a.p_part-b.p_part),raw=parts.map(p=>p.p_body).join('');assert.equal(crypto.createHash('sha256').update(raw).digest('hex'),parts[0].p_checksum);JSON.parse(raw);}assert.ok(logs.every(s=>!s.includes(secret)&&!s.includes('INTERNAL_ID_SECRET')));});
 
-function institutional(){const e=setup(),props={UGI_SUPABASE_MAINTENANCE_KEY:'mci_fake'};e.c.PropertiesService.getScriptProperties=()=>({getProperty:k=>props[k],setProperty:(k,v)=>props[k]=v});e.c.sha=s=>crypto.createHash('sha256').update(s).digest('hex');const old=e.c.UrlFetchApp.fetch;e.c.UrlFetchApp.fetch=(url,opt)=>url.endsWith('mc_reset_worker')?{getResponseCode:()=>200,getContentText:()=>'{"pending":false}'}:url.endsWith('mc_worker_targets')?{getResponseCode:()=>200,getContentText:()=>"[]"}:old(url,opt);vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../tools/SheetsInstitucional.gs'),'utf8'),e.c);return e;}
+function institutional(){const e=setup(),props={UGI_SUPABASE_MAINTENANCE_KEY:'mci_fake'};e.c.PropertiesService.getScriptProperties=()=>({getProperty:k=>props[k],setProperty:(k,v)=>props[k]=v,deleteProperty:k=>{delete props[k];}});e.c.sha=s=>crypto.createHash('sha256').update(s).digest('hex');const old=e.c.UrlFetchApp.fetch;e.c.UrlFetchApp.fetch=(url,opt)=>url.endsWith('mc_reset_worker')?{getResponseCode:()=>200,getContentText:()=>'{"pending":false}'}:url.endsWith('mc_worker_targets')?{getResponseCode:()=>200,getContentText:()=>"[]"}:old(url,opt);vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../tools/SheetsInstitucional.gs'),'utf8'),e.c);return e;}
 test('institutional copy handles a large season in bounded batches without duplicating rows',()=>{const e=institutional();e.job.state.asistencia=Array.from({length:5000},(_,i)=>({fecha:'2026-11-01',categoria:'Mini',equipo:'A',jugador:'Ficticio '+i,estado:'P | Sem:N',clima:'N',puntosCiudad:0}));assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);assert.equal(e.saved.Asistencia.length,5001);assert.ok(e.writes>1);assert.equal(e.saved.Asistencia[1][7],0);assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);assert.equal(e.saved.Asistencia.length,5001);});
 test('CargaPadron refresh runs without projection jobs and certifies unchanged reads',()=>{const e=institutional();let begins=0,finishes=0;e.c.UrlFetchApp.fetch=(url,opt)=>{const target=url.split('/').at(-1),p=JSON.parse(opt.payload);let result;if(target==='mc_reset_worker')result={pending:false};else if(target==='mc_worker_jobs')result=[];else if(target==='mc_worker_targets')result=[{activity:'Test',sheet_id:'TEST_NEW_SHEET_ID_123456789'}];else if(target==='mc_worker_padron_batch'&&p.p_action==='begin')result={ok:true,unchanged:++begins>1};else if(target==='mc_worker_padron_batch'&&p.p_action==='finish'){finishes++;result={ok:true,rows:0};}else throw Error('Unexpected RPC '+target);return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(result)};};assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,0);assert.equal(begins,1);assert.equal(finishes,1);e.c.sincronizarMuni360SupabaseOriginalUGI();assert.equal(begins,2);assert.equal(finishes,1);});
 
@@ -122,7 +122,7 @@ test('una planilla caída no frena a las demás: se registra el fallo y el resto
  assert.doesNotMatch(e.failures[0].p_error,/CAIDA_SHEET_ID/);
 });
 test('si Drive creó el archivo pero se perdió la respuesta, se adopta en vez de crear otro',()=>{
- const e=lifecycle(),owner={getEmail:()=>'owner@example.invalid'},title='Muni360 - Supabase - '+e.job.activity;
+ const e=lifecycle(),owner={getEmail:()=>'owner@example.invalid'},title='Muni360 Oficial · '+e.job.activity;
  e.setJobs([{...e.job,sheet_id:null}]);
  const file=(id,extra={})=>({getId:()=>id,isTrashed:()=>false,getMimeType:()=>'application/vnd.google-apps.spreadsheet',getOwner:()=>owner,...extra});
  let found=[];
@@ -151,6 +151,7 @@ test('un destino propio sin marca se completa y uno registrado en el servidor co
  e.c.Sheets.Spreadsheets.Values.get=(sheet,range)=>range.includes('ControlMuni360')?{values:marker}:{values:[]};
  e.c.Sheets.Spreadsheets.Values.update=(body,sheet,range)=>{wrote.push(range);if(range.includes('ControlMuni360'))marker=body.values;};
  e.setJobs([{...e.job,sheet_id:null}]);
+ e.c.DriveApp={getFileById:()=>({isTrashed:()=>false})};
  e.c.PropertiesService.getScriptProperties().setProperty(prop,'OWN_SHEET_ID_1234567890123');
  assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);
  assert.ok(wrote.includes("'ControlMuni360'!A1:A2"));
@@ -158,6 +159,23 @@ test('un destino propio sin marca se completa y uno registrado en el servidor co
  marker=[];wrote.length=0;e.setJobs([e.job]);
  assert.throws(()=>e.c.sincronizarMuni360SupabaseOriginalUGI(),/Destino rechazado/);
  assert.ok(!wrote.includes("'ControlMuni360'!A1:A2"));
+});
+test('la propiedad local sigue al destino del servidor y una planilla en la papelera no se reutiliza',()=>{
+ const e=lifecycle(),prop='MC_DESTINO_'+Buffer.from(e.job.activity).toString('base64url'),props=e.c.PropertiesService.getScriptProperties();
+ // Con destino registrado, una propiedad vieja se reemplaza por el del servidor.
+ props.setProperty(prop,'OLD_SHEET_ID_12345678901234');
+ assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);
+ assert.equal(props.getProperty(prop),e.job.sheet_id);
+ // Sin destino registrado, una propiedad que apunta a un archivo en la papelera se descarta: se crea uno nuevo con el título vigente.
+ const leidas=[];
+ e.c.Sheets.Spreadsheets.Values.get=(sheet,range)=>{leidas.push(sheet);return {values:range.includes('ControlMuni360')?[['MUNI360_SUPABASE_MIGRATION_V1'],[e.job.activity]]:[]};};
+ e.c.DriveApp={getFileById:id=>({isTrashed:()=>id==='OLD_TRASHED_ID_1234567890123'}),getFilesByName:()=>({hasNext:()=>false})};
+ e.c.Sheets.Spreadsheets.Values.update=()=>{};
+ e.setJobs([{...e.job,sheet_id:null}]);props.setProperty(prop,'OLD_TRASHED_ID_1234567890123');
+ assert.equal(e.c.sincronizarMuni360SupabaseOriginalUGI().verified,1);
+ assert.deepEqual(e.created,['Muni360 Oficial · '+e.job.activity]);
+ assert.equal(props.getProperty(prop),'CREATED_SHEET_ID_1234567890');
+ assert.ok(!leidas.includes('OLD_TRASHED_ID_1234567890123'));
 });
 test('un grupo nuevo o renombrado queda entre los grupos activos, detrás de Resumen, CargaPadron y Padrón',()=>{
  const {c}=setup();

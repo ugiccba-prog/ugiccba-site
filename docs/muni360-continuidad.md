@@ -1,6 +1,23 @@
-# Muni360 · Continuidad vigente al 01/12/2026
+# Muni360 · Continuidad vigente al 02/12/2026
 
-Esta sección es la referencia actual para continuar. Las notas históricas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
+## Estado vigente al 02/12/2026
+
+Esta sección es la referencia actual para continuar. Las notas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
+
+- **Código:** `main` con el [PR #34](https://github.com/ugiccba-prog/ugiccba-site/pull/34) integrado.
+- **Edge Function:** `muni360` v34 con `verify_jwt: false` (publicada el 01/12 a las 21:40 ART). Se conserva `muni360-verificacion` (v7) como función de prueba.
+- **Base:** migraciones hasta la 034. 25 usuarios, 25 actividades, 0 personas y 0 grupos. Equipos habilitado en Colonia y Hockey sobre Patines Caballeros.
+- **Planillas:** cada actividad usa «Muni360 Oficial · <actividad>» en la carpeta `Muni360 › 01 · Planillas por Actividad (Oficiales)`, junto con `Muni360 · Planilla madre` y `Muni360 · Padrón general`. Las 25 planillas anteriores (`Muni360 - Supabase - <actividad>`) están en la papelera de `ugiccba@gmail.com`.
+- **Puente institucional:** `SheetsInstitucional.gs` publicado el 02/12 a las 09:50 ART (SHA-256 `087bd782…`). El proyecto de Apps Script está vinculado a `Muni360 · Planilla Madre de Control (Oficial)`, en la carpeta `Muni360`. **No borrar ese archivo:** con él se pierde el puente y se corta la sincronización.
+- **Portal:** `/muni360/` coincide con `main` (SHA-256 `d146fc69…`). Los controles de planilla están en la pestaña Padrón.
+- El recambio y su verificación están en las secciones del 02/12/2026 al final de este archivo.
+
+### Verificación previa al recambio · 02/12/2026
+
+La consulta de producción registró 24 usuarios, 25 actividades y cero personas, inscripciones y grupos. Los 25 destinos anteriores seguían activos. Las 25 lecturas estaban listas, con cero filas de CargaPadron y 25 filas de Equipos procedentes de las planillas anteriores. La cola estaba vacía.
+
+La cuenta institucional estaba autenticada en clasp. La ejecución remota de prepararLibrosInstitucionalesUGI devolvió NOT_FOUND al leer el almacenamiento. En ese momento faltaban verificar los archivos institucionales, preparar las 25 planillas nuevas con sus permisos y cambiar los enlaces con relectura; se completó después (ver las secciones del 02/12/2026 al final). Durante esta comprobación se mantuvieron los destinos anteriores.
+
 
 ## Cierre del 01/12/2026 · todo publicado
 
@@ -487,3 +504,45 @@ Se cotejaron los 11 archivos de la función publicada con Git y el HTML servido 
 - Padrón distingue la revisión y sincronización de la apertura de Drive. La recuperación local queda en un desplegable y Usuarios y permisos sigue en el menú.
 - Dirección consulta el estado real de la planilla desde Padrón. El mantenimiento existente queda bajo Ver detalles. Se retiraron del menú los controles de activación y verificación anteriores. Si falla la consulta, se muestra Estado sin verificar. El intervalo de cinco minutos es el programado para el puente, y no certifica una ejecución.
 - Verificación previa a la publicación: 227 pruebas Muni360, comprobación de los 39 archivos públicos y Stylelint del CSS. Chrome en 320, 390, 768 y 1440 px con datos ficticios y respuestas simuladas de Sheets. La comprobación de este cambio con una sesión real en producción queda pendiente.
+
+### Recambio a las planillas nuevas · cierre verificado · 02/12/2026
+
+Estado al retomar (08:25 ART): los 25 destinos de `sheet_targets` ya apuntaban a las planillas nuevas («Muni360 Oficial · <actividad>», en la misma carpeta de Drive) y las lecturas de `staging` se habían reiniciado a las 08:21 (`ready = false`). Había 25 trabajos en cola, sin errores. El cambio de destinos lo hizo la sesión anterior; en esta sesión no se volvió a tocar ningún destino ni se escribió en Supabase ni en Drive.
+
+Qué se hizo ahora: solo observar hasta que el puente terminara. El puente proyectó las planillas a razón de unas 3 cada 3 minutos (3 → 6 → 12 → 18 → 21 → 25 planillas `sincronizado`). Las 25 lecturas de CargaPadron y Equipos quedaron listas a los pocos minutos y a las 09:07 la cola ya estaba en 0.
+
+Verificación final (09:07 ART, solo lectura):
+
+| Control | Resultado |
+|---|---|
+| Estados de las copias | 25 `sincronizado` |
+| Cola | `outbox = 0`, `con_error = 0` |
+| Destinos | 25, todos `active`, con 25 IDs distintos; ninguno es la planilla anterior de Judo |
+| Lecturas | 25 listas; `staging` sin filas de CargaPadron |
+| Datos | 0 personas |
+| Registros de funciones (08:10–09:10) | 43 respuestas HTTP 200, ninguna otra |
+| Drive (Judo, Colonia y COYFD) | Propietario `ugiccba@gmail.com` y escritor `machadojuanignacio@gmail.com`; la de Judo en la carpeta esperada, privada, con CargaPadron vacía salvo los encabezados |
+
+Límites al momento del cierre: de los permisos de Drive se revisaron tres planillas y el portal no se recorrió. Lo que faltaba se verificó después; ver la sección siguiente.
+
+### Verificación completa, puente corregido y planillas anteriores retiradas · 02/12/2026
+
+Todo en solo lectura salvo lo indicado.
+
+**Drive (09:20–09:40 ART).** Las 25 planillas «Muni360 Oficial · <actividad>» están en la carpeta `01 · Planillas por Actividad (Oficiales)`. En las 25 se comprobó el título, la marca de `ControlMuni360` (`MUNI360_SUPABASE_MIGRATION_V1` y el nombre de su actividad) y que CargaPadron está vacía. Todas son privadas, con propietario `ugiccba@gmail.com` y escritor `machadojuanignacio@gmail.com`. La pestaña Equipos existe solo en Colonia y Hockey sobre Patines Caballeros (las dos actividades con `equipos_habilitado`) y está vacía. La madre (`Muni360 · Planilla madre`) tiene los 25 enlaces de Actividades idénticos a los 25 destinos de `sheet_targets`, más el enlace al padrón general. El padrón general tiene Personas e Inscripciones solo con encabezados. Madre y padrón general tienen los mismos dos permisos. Supabase: 25 lecturas listas, sin filas de CargaPadron ni propuestas de Equipos (las 25 propuestas ficticias de las planillas anteriores ya no figuran), 0 grupos y 0 personas.
+
+**Hallazgo.** Las planillas oficiales se crearon fuera del código del repositorio: el puente publicado (`609803ca…`, igual a `main`) seguía creando y adoptando planillas por el título `Muni360 - Supabase - <actividad>`, y las 25 planillas anteriores conservaban la misma marca. Mientras cada destino tiene su ID en el servidor ese camino no se usa, pero si un destino quedara sin ID el puente podía tomar la planilla vieja, por título o por la propiedad `MC_DESTINO_*` del script.
+
+**Corrección del puente (`SheetsInstitucional.gs`).** El puente crea y adopta solo con el título `Muni360 Oficial · <actividad>`. Con destino registrado, la propiedad local se iguala al del servidor. Sin destino registrado, una propiedad que apunta a un archivo en la papelera se descarta. Si Drive no puede abrir el archivo de esa propiedad, la planilla queda en error y se reintenta: no se crea otra. Prueba nueva en `bridge.test.cjs` (falla sin el cambio). Pasaron 192 pruebas del servidor, 227 del portal, 15 del Gimnasio Mental, lint JS/CSS, `check:muni360-public` y los tres recorridos de `check:server:browser` en Edge. `SheetsCompleto.gs` (variante histórica, no publicada) no se cambió.
+
+**Publicación (09:50 ART).** Respaldo de los 11 archivos publicados en `C:\Users\Juan Machado\Projects\Muni360-Privado\respaldo-src-20261202`. `clasp push` desde `apps-script-institucional` y `clasp pull` a un directorio aparte: `SheetsInstitucional.js` publicado coincide con el repositorio (SHA-256 `087bd7828d7ac2e7e0fca636a01df34ea8dbc0f6790484acd7bf1eb071331893`) y los otros 10 archivos no cambiaron. En esta PC clasp necesita `NODE_OPTIONS=--use-system-ca` (sin eso falla con «unable to verify the first certificate»).
+
+**Planillas anteriores (09:53 ART).** A pedido de Dirección, las 25 planillas `Muni360 - Supabase - <actividad>` se movieron a la papelera de `ugiccba@gmail.com` desde Drive (se pueden recuperar durante 30 días). Se seleccionaron por fecha de modificación y se comprobó, antes de borrar, que la selección eran exactamente esas 25. La carpeta quedó con 27 archivos: las 25 oficiales, la madre y el padrón general. No se tocaron la madre histórica que aloja el script, los respaldos diarios `Muni360-Supabase-AAAA-MM-DD.json.gz` ni la carpeta `02 · Respaldos Privados Supabase (No borrar)`. El historial de `sheet_retirements` conserva el ID de la planilla anterior de Judo como registro.
+
+**Después de publicar y borrar.** Dos lecturas del puente (09:51 y 09:56 ART) con 25 lecturas listas, 25 `sincronizado`, `outbox = 0`, sin errores y ningún destino fuera de `active`. El HTML servido en `/muni360/` coincide con `main` (SHA-256 `d146fc69…`).
+
+**Portal (10:02–10:08 ART), con Dirección UGI.** Once secciones (Inicio, Equipos, Lista, Evaluar, Análisis, Alerta individual, Herramientas, Agenda, Avisos, Cambios y Padrón) sin errores en pantalla ni de JavaScript. Las 25 actividades del selector muestran «Sheets confirmado tras leer Google» con hora posterior al recambio (08:26 a 09:06). «Abrir padrón en Drive» de Judo abre la planilla oficial. Desde el PR #33 los controles de planilla están en la pestaña Padrón y «Actualizar vistas de Sheets» ya no existe. «Crear o regenerar planilla» en Judo (10:04) pasó por «Solicitud recibida», «Procesando» (10:07:20) y «Sheets confirmado tras leer Google · 10:07:45»: versión 7, mismo archivo y ninguno nuevo en Drive. Fue la primera proyección con el puente corregido.
+
+**Control final (10:08 ART).** 25 `sincronizado`, `outbox = 0`, `con_error = 0`, ningún destino fuera de `active`, 25 lecturas listas y 0 personas. Registros de funciones entre 09:40 y 10:10 ART: 131 respuestas HTTP 200 y ninguna otra.
+
+Pendiente: vaciar la papelera de `ugiccba@gmail.com` solo si Dirección lo decide (hasta entonces las 25 planillas anteriores se pueden recuperar). Siguen abiertos los pendientes menores de [muni360-traspaso-pendientes.md](muni360-traspaso-pendientes.md); el de `SheetsCompleto.gs` ahora incluye el título viejo de las planillas.

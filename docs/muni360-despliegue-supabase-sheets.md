@@ -415,3 +415,7 @@ La migración `muni360_equipos_habilitados_032` quedó aplicada y el puente inst
 ### Función v34 en producción · 01/12/2026, 21:40 ART
 
 Las migraciones 033 y 034 y el puente institucional estaban publicados. Se desplegó `muni360` con la CLI 2.75.0, `--use-api` y `--no-verify-jwt`. La CLI confirmó la versión 34 activa. La descarga a un directorio separado coincidió con los 11 archivos locales de `27de996` por SHA-256. La función exigió sesión en la prueba de estado.
+
+### Puente institucional · 02/12/2026, 09:50 ART
+
+`SheetsInstitucional.gs` crea y adopta planillas solo con el título `Muni360 Oficial · <actividad>`, mantiene la propiedad `MC_DESTINO_*` igual al destino del servidor y no reutiliza una planilla en la papelera. Publicado con `clasp push` (con `NODE_OPTIONS=--use-system-ca` en esta PC) y verificado con `clasp pull`: SHA-256 `087bd782…`, los otros 10 archivos sin cambios. Respaldo previo en `Muni360-Privado\respaldo-src-20261202`. Detalle en [muni360-continuidad.md](muni360-continuidad.md).
