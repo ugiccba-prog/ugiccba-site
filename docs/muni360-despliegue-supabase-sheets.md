@@ -472,3 +472,5 @@ Aplicar la migración 038 en orden. Después publicar el puente institucional, l
 ### Planificación mensual de Colonia (039)
 
 Las hojas con título Colonia AAAA-MM usan las cinco primeras columnas de CargaPadron. El puente publica una lectura de solo nombres y grupos para Coordinación y Dirección en el turno de Colonia. El DNI permanece en la planilla oficial para la importación vigente. Colonia por confirmar documenta las incidencias y queda fuera del padrón. Publicar después de la 038 y comprobar tanto el recuento mensual como que el padrón vigente conserva sus filas.
+
+**Verificación de producción del 04/12/2026.** Migraciones 038 y 039 aplicadas después de la 037. Función muni360 v36 activa con verify_jwt desactivado y los once archivos verificados frente al código. Puente institucional publicado y verificado tras releer los cinco archivos. SHA-256 de SheetsInstitucional.js publicado: db5cc60e11cd35eed71bfab0376df384dcb2b972335232e0ee3584eaf7803800. A las 11:17:15 ART el puente registró 48 y 119 filas de planificación para diciembre y enero. CargaPadron mantuvo 48 filas vigentes y la cola estaba vacía. La prueba de baja se realizó con datos ficticios.
