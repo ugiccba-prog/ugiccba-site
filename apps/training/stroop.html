@@ -1,18 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HPX70B00SH"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    // Sin Google Signals ni personalización de anuncios: el sitio lo usan familias y menores.
-    gtag('config', 'G-HPX70B00SH', { allow_google_signals: false, allow_ad_personalization_signals: false });
-  </script>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Test de Stroop del Gimnasio Mental UGI - Club Ciudad de Buenos Aires: entrená la atención selectiva y el control de impulsos." />
 <link rel="icon" type="image/png" href="../../assets/images/favicon.png">
@@ -106,8 +96,10 @@
   #flash.tarde{background:radial-gradient(circle,rgba(255,214,0,.28),transparent 70%);opacity:1}
 
   /* ---------- Tipografía general de pantallas ---------- */
-  h1{font-size:clamp(1.9rem,7vw,2.8rem);margin:0 0 .4rem;letter-spacing:-.02em}
-  h1 span{color:var(--sky)}
+  h1,.centro h2{font-size:clamp(1.9rem,7vw,2.8rem);margin:0 0 .4rem;letter-spacing:-.02em}
+  h1 span,.centro h2 span{color:var(--sky)}
+  .oculto{display:none!important}
+  .campos-ranking{display:flex;flex-direction:column;gap:.8rem;width:100%;max-width:330px}
   .centro{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;
           text-align:center;gap:1rem;max-width:520px;margin:0 auto;width:100%;overflow-y:auto}
   p{margin:0;line-height:1.55;opacity:.85}
@@ -156,6 +148,7 @@
 <div id="flash"></div>
 
 <!-- ============================ INICIO ============================ -->
+<main>
 <section id="p-inicio" class="pantalla activa">
   <div class="centro">
     <p class="chico" style="letter-spacing:.2em;text-transform:uppercase">Gimnasio Mental · Módulo 02</p>
@@ -169,19 +162,23 @@
 
     <p class="chico">4 rondas de práctica + 24 de test. Menos de 3 minutos.</p>
 
-    <div class="campo">
-      <label for="nombre">Nombre y apellido</label>
-      <input type="text" id="nombre" autocomplete="name" placeholder="Juan Pérez">
-    </div>
-    <div class="campo">
-      <label for="deporte">Deporte / puesto</label>
-      <input type="text" id="deporte" autocomplete="off" placeholder="Hockey · Volante">
+    <label class="check"><input type="checkbox" id="chk-ranking"> Quiero anotar mi marca en la tabla del club</label>
+    <div id="ranking-campos" class="campos-ranking oculto">
+      <div class="campo">
+        <label for="nombre">Nombre y apellido</label>
+        <input type="text" id="nombre" autocomplete="name" placeholder="Juan Pérez">
+      </div>
+      <div class="campo">
+        <label for="deporte">Deporte / puesto</label>
+        <input type="text" id="deporte" autocomplete="off" placeholder="Hockey · Volante">
+      </div>
     </div>
 
     <label class="check"><input type="checkbox" id="chk-daltonico">
       Modo con símbolos (alternativa al color; sin ranking)</label>
 
-    <button class="btn" id="btn-practica">EMPEZAR PRÁCTICA</button>
+    <button type="button" class="btn" id="btn-practica">EMPEZAR PRÁCTICA</button>
+    <p class="chico" id="aviso" role="alert"></p>
     <a class="salir" href="../../pages/jugadores.html">← Portal de Jugadores</a>
   </div>
 </section>
@@ -208,17 +205,17 @@
 <!-- ====================== FIN DE LA PRÁCTICA ====================== -->
 <section id="p-listo" class="pantalla">
   <div class="centro">
-    <h1>Ahora va <span>en serio</span></h1>
+    <h2>Ahora va <span>en serio</span></h2>
     <p>24 rondas. Lo más rápido que puedas, pero sin equivocarte.</p>
     <p class="chico">Recordá: <b>ignorá lo que dice la palabra</b>. Solo importa de qué color está pintada.</p>
-    <button class="btn" id="btn-test">ARRANCAR TEST</button>
+    <button type="button" class="btn" id="btn-test">ARRANCAR TEST</button>
   </div>
 </section>
 
 <!-- ========================== RESULTADOS ========================== -->
 <section id="p-fin" class="pantalla">
   <div class="centro">
-    <h1>Resultados</h1>
+    <h2>Resultados</h2>
     <div class="tarjetas">
       <div class="tarjeta"><div class="n" id="r-aciertos">–</div><div class="e">Aciertos / 24</div></div>
       <div class="tarjeta"><div class="n" id="r-precision">–</div><div class="e">Precisión</div></div>
@@ -228,10 +225,11 @@
     </div>
     <p id="interpretacion"></p>
     <p id="estado-envio" role="status" aria-live="polite">Guardando…</p>
-    <button class="btn" id="btn-repetir">REPETIR</button>
+    <button type="button" class="btn" id="btn-repetir">REPETIR</button>
     <a class="salir" href="../../pages/jugadores.html">← Portal de Jugadores</a>
   </div>
 </section>
+</main>
 
 <script src="./ugi-envio.js"></script>
 <script>
@@ -527,6 +525,11 @@ if (!window.UGI) {
       efecto_stroop_ms: m.efecto_stroop_ms
     };
 
+    if (!enviarRanking) {
+      $('estado-envio').textContent = 'Modo sin ranking: tu marca quedó sólo en esta pantalla.';
+      return;
+    }
+
     UGI.enviarResultado(payload).then(function(r){
       $('estado-envio').textContent = UGI.estadoEnvio(r);
     });
@@ -540,9 +543,14 @@ if (!window.UGI) {
   }
 
   /* ================== ARRANQUE ================== */
+  var enviarRanking = false;
   var perfil = UGI.getPerfil();
   $('nombre').value  = perfil.nombre  || '';
   $('deporte').value = perfil.deporte || '';
+  $('chk-ranking').addEventListener('change', function(){
+    $('ranking-campos').classList.toggle('oculto', !this.checked);
+    $('aviso').textContent = '';
+  });
 
   $('chk-daltonico').addEventListener('change', function(){
     document.body.classList.toggle('daltonico', this.checked);
@@ -552,14 +560,22 @@ if (!window.UGI) {
   });
 
   $('btn-practica').addEventListener('click', function(){
-    var n = UGI.normalizarNombre($('nombre').value);
-    var d = $('deporte').value.trim();
-    if (n.length < 3 || !d){
-      alert('Completá tu nombre y tu deporte para poder registrar el resultado.');
-      return;
+    $('aviso').textContent = '';
+    $('nombre').removeAttribute('aria-invalid');
+    $('deporte').removeAttribute('aria-invalid');
+    enviarRanking = $('chk-ranking').checked;
+    if (enviarRanking) {
+      var n = UGI.normalizarNombre($('nombre').value);
+      var d = $('deporte').value.trim();
+      if (n.length < 3 || !d){
+        $('aviso').textContent = 'Completá tu nombre y tu deporte para anotar el resultado en la tabla.';
+        if (n.length < 3) { $('nombre').setAttribute('aria-invalid', 'true'); $('nombre').focus(); }
+        else { $('deporte').setAttribute('aria-invalid', 'true'); $('deporte').focus(); }
+        return;
+      }
+      jugador.nombre = n; jugador.deporte = d;
+      UGI.setPerfil(n, d);
     }
-    jugador.nombre = n; jugador.deporte = d;
-    UGI.setPerfil(n, d);
     pintarOpciones();
     iniciarFase('practica');
   });

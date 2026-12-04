@@ -24,7 +24,7 @@ Producción usa la Edge Function `muni360` v34, las migraciones hasta la 035 y e
 
 - **Proyecto Supabase:** `kaalffshnrkxviqaymhv` (`https://kaalffshnrkxviqaymhv.supabase.co`)
 - **Edge Function:** `muni360` (fuente en `server/supabase/functions/muni360/`, entrypoint `index.ts`, **`--no-verify-jwt`** porque la función valida criptográficamente el JWT de Firebase mediante `mc_identity`).
-- **Puente institucional de Google Sheets (Apps Script):** carpeta local `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre`, vinculado a «Muni360 · Planilla madre» (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), con 4 archivos: `PuenteUtilidades`, `MantenimientoOriginal`, `SheetsInstitucional` y `PlantillasMuni360`.
+- **Puente institucional de Google Sheets (Apps Script):** carpeta privada local `apps-script-madre`, vinculado a «Muni360 · Planilla madre» (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), con 4 archivos: `PuenteUtilidades`, `MantenimientoOriginal`, `SheetsInstitucional` y `PlantillasMuni360`.
 - **Frontend público:** `/muni360/` (generado con `npm run build:muni360-public`, publicado vía rama `main` en GitHub Pages).
 
 ---
@@ -325,7 +325,7 @@ npx supabase functions deploy muni360 --project-ref kaalffshnrkxviqaymhv --no-ve
 
 El archivo `server/supabase/tools/SheetsInstitucional.gs` organiza en `estilosYOrdenSheetsUGI` las pestañas `Asist · <grupo>` activas después de `AsistenciaPorGrupo` y mueve las vacías de temporada anterior (`Sin registros de esta temporada`) al final, antes de `EstadoSync`.
 
-1. Copiar `server/supabase/tools/SheetsInstitucional.gs` al proyecto privado de mantenimiento `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-institucional` (o reemplazar el contenido de `SheetsInstitucional` en el editor de Google Apps Script con la cuenta propietaria).
+1. Copiar `server/supabase/tools/SheetsInstitucional.gs` al proyecto privado de mantenimiento `apps-script-institucional` (o reemplazar el contenido de `SheetsInstitucional` en el editor de Google Apps Script con la cuenta propietaria).
 2. Si se usa `clasp`:
    ```powershell
    clasp push
@@ -430,7 +430,7 @@ Las migraciones 033 y 034 y el puente institucional estaban publicados. Se despl
 
 ## Puente en planilla madre nueva y migración 035 · 02/12/2026
 
-- **Proyecto Apps Script institucional:** vinculado a **«Muni360 · Planilla madre»** (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`, proyecto Apps Script `1WROZUnJ_QcdvFa-N3OzByjePd0P1qxX2n7ZL3CZ12Sdi-xhoyeH1zukv`). Carpeta local de publicación: `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre` (en Windows `clasp` requiere `$env:NODE_OPTIONS='--use-system-ca'`).
+- **Proyecto Apps Script institucional:** vinculado a **«Muni360 · Planilla madre»** (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`, proyecto Apps Script `1WROZUnJ_QcdvFa-N3OzByjePd0P1qxX2n7ZL3CZ12Sdi-xhoyeH1zukv`). Carpeta privada local de publicación: `apps-script-madre` (en Windows `clasp` requiere `$env:NODE_OPTIONS='--use-system-ca'`).
 - **Archivos publicados (4 + manifiesto `appsscript.json`):**
   1. `PuenteUtilidades.gs` (`ceb6bfa6…`): define `sha` e `instalarDisparadorPuenteUGI()` (verifica propiedades, marcas, libro activo, propietario e instala el disparador único `tareasSupabaseUGI` cada 5 minutos).
   2. `MantenimientoOriginal.gs` (`54a49211…`): versión operativa al momento de la mudanza, previa a la habilitación del aviso de asistencia documentada abajo.

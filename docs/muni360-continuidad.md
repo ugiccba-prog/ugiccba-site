@@ -19,7 +19,7 @@
 
 ## Afinado local en Windows · 02/12/2026
 
-La copia de `C:\Users\Juan\Repositorios\ugi` se actualizó desde `origin/main` hasta `98cb7f8`. Los ajustes se trabajaron en `afinado/calidad-local-20261202`.
+La copia de trabajo local se actualizó desde `origin/main` hasta `98cb7f8`. Los ajustes se trabajaron en `afinado/calidad-local-20261202`.
 
 - **Cola de Muni360.** Al renovar la sesión se vuelven a intentar los pendientes con error de sesión, incluso detrás de otra actividad con un conflicto que requiere revisión. Al archivar se lee la cola guardada bajo el mismo bloqueo que se usa para agregar cargas, así se tienen en cuenta los pendientes de otras pestañas.
 - **Sitio institucional.** Si el menú móvil está abierto al ampliar la ventana, se cierra y vuelve el desplazamiento de la página. Escape cierra el menú abierto y devuelve el foco a su botón.
@@ -39,7 +39,7 @@ Esta sección es la referencia actual para continuar. Las notas de abajo documen
 - **Edge Function:** `muni360` v34 con `verify_jwt: false` (publicada el 01/12 a las 21:40 ART). Se conserva `muni360-verificacion` (v7) como función de prueba.
 - **Base:** migraciones hasta la **036** (piloto `mp_private` y funciones `mp_*` retirados). 25 usuarios, 25 actividades, 0 personas y 0 grupos. Equipos habilitado en Colonia y Hockey sobre Patines Caballeros.
 - **Planillas:** cada actividad usa «Muni360 Oficial · <actividad>» en la carpeta `Muni360 › 01 · Planillas por Actividad (Oficiales)`, junto con `Muni360 · Planilla madre` y `Muni360 · Padrón general`. Las 25 planillas anteriores (`Muni360 - Supabase - <actividad>`) están en la papelera de `ugiccba@gmail.com`.
-- **Puente institucional:** proyecto nuevo de Apps Script vinculado a `Muni360 · Planilla madre` (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), publicado desde `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre` con 4 archivos (`PuenteUtilidades` `ceb6bfa6…`, `MantenimientoOriginal` `dbebee7c…` con el aviso semanal de asistencia, `SheetsInstitucional` `087bd782…`, `PlantillasMuni360` `93256dd6…`), 9 propiedades del script y único disparador `tareasSupabaseUGI` cada 5 minutos. La madre anterior (`Muni360 · Planilla Madre de Control (Oficial)`, `1s8bmpNq_4RkxKQjm2Rn2_fBqZ7aWrI8suetSSxix-uA`) está en la papelera de `ugiccba@gmail.com` (sin vaciar).
+- **Puente institucional:** proyecto nuevo de Apps Script vinculado a `Muni360 · Planilla madre` (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), publicado desde la carpeta privada del puente `apps-script-madre` con 4 archivos (`PuenteUtilidades` `ceb6bfa6…`, `MantenimientoOriginal` `dbebee7c…` con el aviso semanal de asistencia, `SheetsInstitucional` `087bd782…`, `PlantillasMuni360` `93256dd6…`), 9 propiedades del script y único disparador `tareasSupabaseUGI` cada 5 minutos. La madre anterior (`Muni360 · Planilla Madre de Control (Oficial)`, `1s8bmpNq_4RkxKQjm2Rn2_fBqZ7aWrI8suetSSxix-uA`) está en la papelera de `ugiccba@gmail.com` (sin vaciar).
 - **Portal:** `/muni360/` coincide con `main` (SHA-256 `d146fc69…`). Los controles de planilla están en la pestaña Padrón.
 - El recambio y su verificación están en las secciones del 02/12/2026 al final de este archivo.
 
@@ -60,7 +60,7 @@ Estado comprobado a las 15:51 ART. Código, función, puente y portal publicados
 - **Base:** migraciones hasta la 032. 25/25 lecturas listas y recientes; cola de proyección, avisos pendientes y borrados de prueba vacíos; 295 personas y 18 grupos; Equipos habilitado sólo en Colonia. Sin errores en los registros de la función, la API ni Postgres desde la publicación.
 - **Pruebas sobre `main` en Windows:** pasaron las 224 de Muni360, las 162 del servidor, las 15 del Gimnasio Mental, los tres recorridos en Edge (general, grupos y deporte), los controles de JavaScript y CSS y la comprobación de los 39 archivos públicos.
 - **Función `muni360-verificacion`:** se conserva a propósito (v7, `verify_jwt: true`, responde 410). Es la función de prueba que pide `AGENTS.md` para un despliegue transcripto a mano.
-- **Limpieza:** quedó sólo la rama `main` en GitHub y en esta PC. Se borraron las ramas ya integradas, las copias de trabajo temporales, los stashes, los registros de prueba de `scratch/` y la rama de formato de septiembre (PR #2, cerrado sin integrar). La vista previa de estadísticas de competencia (`feature/estadisticas-competencia`, sin PR), el respaldo del 30/11 y los stashes se archivaron en `C:\Users\Juan Machado\Repo\Muni360-Respaldos\ramas-y-stashes-20261201.bundle`, junto al archivo del 29/11; ahí mismo, un `LEEME.md` explica cómo recuperarlos. La carpeta `Muni360-Pendientes-Limpieza` se retiró: sus decisiones quedaron resueltas o pasaron a la lista de abajo. Para recuperar algo: `git bundle list-heads <archivo>` y `git fetch <archivo> <ref>:<rama>`.
+- **Limpieza:** quedó sólo la rama `main` en GitHub y en la copia local. Se borraron las ramas ya integradas, las copias de trabajo temporales, los stashes, los registros de prueba de `scratch/` y la rama de formato de septiembre (PR #2, cerrado sin integrar). La vista previa de estadísticas de competencia (`feature/estadisticas-competencia`, sin PR), el respaldo del 30/11 y los stashes se archivaron en un bundle de respaldo fuera del repositorio (`ramas-y-stashes-20261201.bundle`), junto al archivo del 29/11; ahí mismo, un `LEEME.md` explica cómo recuperarlos. La carpeta `Muni360-Pendientes-Limpieza` se retiró: sus decisiones quedaron resueltas o pasaron a la lista de abajo. Para recuperar algo: `git bundle list-heads <archivo>` y `git fetch <archivo> <ref>:<rama>`.
 
 **Pendiente (no requiere cambios de código):**
 
@@ -327,8 +327,8 @@ Detalle pendiente en el archivo: en la pantalla 3 las barras de 90% y 72% se ven
 ## Repositorio y computadoras
 
 - Repositorio: https://github.com/ugiccba-prog/ugiccba-site · rama oficial: `main`.
-- PC de casa, DESKTOP-G6MFIIR: `C:\Users\Juan\Repositorios\ugi`.
-- PC del club, Juan-M: `C:\Users\Juan Machado\Repo\ugiccba-site`.
+- Copia de desarrollo (equipo personal): clon local `ugi`.
+- Copia de desarrollo (equipo del club): clon local `ugiccba-site`.
 - Últimos cambios funcionales consolidados el 26/11/2026: acceso unificado exclusivo para `ugiccba@gmail.com` en los portales, mejoras de la revisión del 24/11 aplicadas en Supabase y [Competencia privada](muni360-competencia.md).
 - No retomar una copia antigua de ensayo, una rama anterior o un ZIP como base sin compararlos con `origin/main`. Revisar `git status` antes de sincronizar; conservar cambios locales y actualizar sin forzar ni borrar archivos.
 
@@ -386,7 +386,7 @@ La rama main del sitio no se modifica en esta etapa.
 ## Estado al 10/11/2026
 
 - Candidato Apps Script v3: Google/Firebase Spark, originales en Sheets privado y vistas por actividad.
-- Paquete aplicado en una copia real del repositorio en Windows: `C:\Users\Juan\Projects\ugiccba-site`.
+- Paquete aplicado en una copia local del repositorio en Windows (`ugiccba-site`).
 - Git, Node y VS Code disponibles. Se agrega comprobación de portabilidad de finales de línea Windows/Linux.
 - Servicios reales de Google todavía sin configurar ni probar; la demo sigue siendo ficticia.
 - No activar facturación, Cloud Run ni Firestore. No copiar secretos en GitHub.
@@ -511,7 +511,7 @@ Base: `main` en `b4025c1` (PR #31 integrado), Edge Function `muni360` v34, migra
 | 2. Crear o regenerar planilla | Solicitud a las 22:38:29. El portal mostró «Solicitud recibida: el puente todavía no la tomó», después «Procesando: falta la confirmación tras leer Google» (22:41:03) y al final «Sheets confirmado tras leer Google · 22:41:05» (visible a las 22:41:19, por el sondeo de 15 s). Nunca dijo «verificado» antes de la confirmación. El servidor pasó por `solicitada`, `procesando` y `sincronizado`. |
 | 3. Actualizar vistas con la cola pendiente | Dos clics (22:39:33 y 22:39:49) con la planilla en `solicitada`. El portal respondió «La copia está solicitada y todavía no empezó.» y `function_edge_logs` registró dos respuestas HTTP 409 en esos instantes. Nunca apareció «verificado». |
 | 4a. Retiro bloqueado | Fila ficticia en `CargaPadron!A2:E2` (`PruebaRetiro \| Ficticio \| 99000001 \| Cadetes \| General`) y retiro pedido a las 22:42:34, antes de la lectura de 5 minutos. A las 22:46:01 el retiro quedó `failed` con «CargaPadron tiene cambios que Muni360 todavía no leyó. Esperá la próxima lectura y revisá el padrón.» y el destino volvió a `active`/`sincronizado`. Permisos de Drive sin cambios. |
-| 4b. Retiro limpio | Retiro pedido a las 22:53:22 con Judo al día. A las 22:56:04 quedó `retired`, con respaldo privado guardado (SHA-256 `42cdca79…aef4c`, `source_rows = 0`). Antes y después: mismo `etag`, mismo `modifiedTime`, misma carpeta padre, mismo ID y mismos permisos (`ugiccba@gmail.com` propietario y `machadojuanignacio@gmail.com` escritor). El portal mostró «Planilla retirada: no se sincroniza». |
+| 4b. Retiro limpio | Retiro pedido a las 22:53:22 con Judo al día. A las 22:56:04 quedó `retired`, con respaldo privado guardado (SHA-256 `42cdca79…aef4c`, `source_rows = 0`). Antes y después: mismo `etag`, mismo `modifiedTime`, misma carpeta padre, mismo ID y mismos permisos (`ugiccba@gmail.com` propietario y cuenta autorizada de Dirección como editor). El portal mostró «Planilla retirada: no se sincroniza». |
 | 4c. Reconexión | Reconexión pedida a las 22:56:57 (`reconnected`). Pasó por `solicitada` con `ready = false` (exige lectura nueva) y llegó a `sincronizado` a las 23:01:02, con `ready = true`. Mismo ID, misma carpeta y mismos permisos. El `modifiedTime` del archivo cambió a las 23:01:02 porque el puente regeneró las vistas al reconectar. |
 
 Registros de funciones entre 22:30 y 23:05: 70 respuestas HTTP 200 y 2 respuestas HTTP 409 (las dos de la prueba 3). Sin 401 ni 5xx.
@@ -552,7 +552,7 @@ Verificación final (09:07 ART, solo lectura):
 | Lecturas | 25 listas; `staging` sin filas de CargaPadron |
 | Datos | 0 personas |
 | Registros de funciones (08:10–09:10) | 43 respuestas HTTP 200, ninguna otra |
-| Drive (Judo, Colonia y COYFD) | Propietario `ugiccba@gmail.com` y escritor `machadojuanignacio@gmail.com`; la de Judo en la carpeta esperada, privada, con CargaPadron vacía salvo los encabezados |
+| Drive (Judo, Colonia y COYFD) | Propietario `ugiccba@gmail.com` y editor autorizado de Dirección; la de Judo en la carpeta esperada, privada, con CargaPadron vacía salvo los encabezados |
 
 Límites al momento del cierre: de los permisos de Drive se revisaron tres planillas y el portal no se recorrió. Lo que faltaba se verificó después; ver la sección siguiente.
 
@@ -560,13 +560,13 @@ Límites al momento del cierre: de los permisos de Drive se revisaron tres plani
 
 Todo en solo lectura salvo lo indicado.
 
-**Drive (09:20–09:40 ART).** Las 25 planillas «Muni360 Oficial · <actividad>» están en la carpeta `01 · Planillas por Actividad (Oficiales)`. En las 25 se comprobó el título, la marca de `ControlMuni360` (`MUNI360_SUPABASE_MIGRATION_V1` y el nombre de su actividad) y que CargaPadron está vacía. Todas son privadas, con propietario `ugiccba@gmail.com` y escritor `machadojuanignacio@gmail.com`. La pestaña Equipos existe solo en Colonia y Hockey sobre Patines Caballeros (las dos actividades con `equipos_habilitado`) y está vacía. La madre (`Muni360 · Planilla madre`) tiene los 25 enlaces de Actividades idénticos a los 25 destinos de `sheet_targets`, más el enlace al padrón general. El padrón general tiene Personas e Inscripciones solo con encabezados. Madre y padrón general tienen los mismos dos permisos. Supabase: 25 lecturas listas, sin filas de CargaPadron ni propuestas de Equipos (las 25 propuestas ficticias de las planillas anteriores ya no figuran), 0 grupos y 0 personas.
+**Drive (09:20–09:40 ART).** Las 25 planillas «Muni360 Oficial · <actividad>» están en la carpeta `01 · Planillas por Actividad (Oficiales)`. En las 25 se comprobó el título, la marca de `ControlMuni360` (`MUNI360_SUPABASE_MIGRATION_V1` y el nombre de su actividad) y que CargaPadron está vacía. Todas son privadas, con propietario `ugiccba@gmail.com` y editor autorizado de Dirección. La pestaña Equipos existe solo en Colonia y Hockey sobre Patines Caballeros (las dos actividades con `equipos_habilitado`) y está vacía. La madre (`Muni360 · Planilla madre`) tiene los 25 enlaces de Actividades idénticos a los 25 destinos de `sheet_targets`, más el enlace al padrón general. El padrón general tiene Personas e Inscripciones solo con encabezados. Madre y padrón general tienen los mismos dos permisos. Supabase: 25 lecturas listas, sin filas de CargaPadron ni propuestas de Equipos (las 25 propuestas ficticias de las planillas anteriores ya no figuran), 0 grupos y 0 personas.
 
 **Hallazgo.** Las planillas oficiales se crearon fuera del código del repositorio: el puente publicado (`609803ca…`, igual a `main`) seguía creando y adoptando planillas por el título `Muni360 - Supabase - <actividad>`, y las 25 planillas anteriores conservaban la misma marca. Mientras cada destino tiene su ID en el servidor ese camino no se usa, pero si un destino quedara sin ID el puente podía tomar la planilla vieja, por título o por la propiedad `MC_DESTINO_*` del script.
 
 **Corrección del puente (`SheetsInstitucional.gs`).** El puente crea y adopta solo con el título `Muni360 Oficial · <actividad>`. Con destino registrado, la propiedad local se iguala al del servidor. Sin destino registrado, una propiedad que apunta a un archivo en la papelera se descarta. Si Drive no puede abrir el archivo de esa propiedad, la planilla queda en error y se reintenta: no se crea otra. Prueba nueva en `bridge.test.cjs` (falla sin el cambio). Pasaron 192 pruebas del servidor, 227 del portal, 15 del Gimnasio Mental, lint JS/CSS, `check:muni360-public` y los tres recorridos de `check:server:browser` en Edge. `SheetsCompleto.gs` (variante histórica, no publicada) no se cambió.
 
-**Publicación (09:50 ART).** Respaldo de los 11 archivos publicados en `C:\Users\Juan Machado\Projects\Muni360-Privado\respaldo-src-20261202`. `clasp push` desde `apps-script-institucional` y `clasp pull` a un directorio aparte: `SheetsInstitucional.js` publicado coincide con el repositorio (SHA-256 `087bd7828d7ac2e7e0fca636a01df34ea8dbc0f6790484acd7bf1eb071331893`) y los otros 10 archivos no cambiaron. En esta PC clasp necesita `NODE_OPTIONS=--use-system-ca` (sin eso falla con «unable to verify the first certificate»).
+**Publicación (09:50 ART).** Respaldo de los 11 archivos publicados en la carpeta privada de respaldos (`respaldo-src-20261202`). `clasp push` desde `apps-script-institucional` y `clasp pull` a un directorio aparte: `SheetsInstitucional.js` publicado coincide con el repositorio (SHA-256 `087bd7828d7ac2e7e0fca636a01df34ea8dbc0f6790484acd7bf1eb071331893`) y los otros 10 archivos no cambiaron. En Windows `clasp` necesita `NODE_OPTIONS=--use-system-ca` (sin eso falla con «unable to verify the first certificate»).
 
 **Planillas anteriores (09:53 ART).** A pedido de Dirección, las 25 planillas `Muni360 - Supabase - <actividad>` se movieron a la papelera de `ugiccba@gmail.com` desde Drive (se pueden recuperar durante 30 días). Se seleccionaron por fecha de modificación y se comprobó, antes de borrar, que la selección eran exactamente esas 25. La carpeta quedó con 27 archivos: las 25 oficiales, la madre y el padrón general. No se tocaron la madre histórica que aloja el script, los respaldos diarios `Muni360-Supabase-AAAA-MM-DD.json.gz` ni la carpeta `02 · Respaldos Privados Supabase (No borrar)`. El historial de `sheet_retirements` conserva el ID de la planilla anterior de Judo como registro.
 

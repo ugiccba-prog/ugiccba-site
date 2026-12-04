@@ -1,18 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HPX70B00SH"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    // Sin Google Signals ni personalización de anuncios: el sitio lo usan familias y menores.
-    gtag('config', 'G-HPX70B00SH', { allow_google_signals: false, allow_ad_personalization_signals: false });
-  </script>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Test de visión periférica del Gimnasio Mental UGI - Club Ciudad de Buenos Aires: entrená el campo visual y la atención dividida." />
 <meta name="theme-color" content="#07111a">
@@ -55,8 +45,12 @@
   .pantalla:not(#p-test){overflow-y:auto}
   .centro{margin:auto; width:100%; max-width:460px; display:flex; flex-direction:column; gap:1rem; text-align:center}
 
-  h1{font-size:clamp(1.6rem,6vw,2.4rem); margin:0; letter-spacing:-.02em}
-  h1 span{color:var(--sky)}
+  h1,.centro h2{font-size:clamp(1.6rem,6vw,2.4rem); margin:0; letter-spacing:-.02em}
+  h1 span,.centro h2 span{color:var(--sky)}
+  .oculto{display:none!important}
+  .check{display:flex;align-items:center;gap:.6rem;font-size:.85rem;opacity:.85;cursor:pointer;text-align:left;width:100%}
+  .check input{width:20px;height:20px;flex:none;accent-color:var(--sky)}
+  .campos-ranking{display:flex;flex-direction:column;gap:.8rem}
   p{margin:0; line-height:1.5}
   .chico{font-size:.82rem; opacity:.6; line-height:1.5}
 
@@ -122,6 +116,7 @@
 <body>
 
 <!-- ============================ INICIO ============================ -->
+<main>
 <section id="p-inicio" class="pantalla activa">
   <div class="centro">
     <p class="chico" style="letter-spacing:.2em;text-transform:uppercase">Gimnasio Mental · Módulo 03</p>
@@ -136,17 +131,20 @@
     <p class="chico">El destello se acorta cuando acertás y se alarga cuando fallás, hasta encontrar el
        mínimo que necesitás. Unos 3 minutos.</p>
 
-    <div class="campo">
-      <label for="nombre">Nombre y apellido</label>
-      <input type="text" id="nombre" autocomplete="name" placeholder="Juan Pérez">
-    </div>
-    <div class="campo">
-      <label for="deporte">Deporte / puesto</label>
-      <input type="text" id="deporte" autocomplete="off" placeholder="Hockey · Volante">
+    <label class="check"><input type="checkbox" id="chk-ranking"> Quiero anotar mi marca en la tabla del club</label>
+    <div id="ranking-campos" class="campos-ranking oculto">
+      <div class="campo">
+        <label for="nombre">Nombre y apellido</label>
+        <input type="text" id="nombre" autocomplete="name" placeholder="Juan Pérez">
+      </div>
+      <div class="campo">
+        <label for="deporte">Deporte / puesto</label>
+        <input type="text" id="deporte" autocomplete="off" placeholder="Hockey · Volante">
+      </div>
     </div>
 
-    <button class="btn" id="btn-practica">EMPEZAR PRÁCTICA</button>
-    <p class="chico" id="aviso"></p>
+    <button type="button" class="btn" id="btn-practica">EMPEZAR PRÁCTICA</button>
+    <p class="chico" id="aviso" role="alert"></p>
     <a class="salir" href="../../pages/jugadores.html">← Portal de Jugadores</a>
   </div>
 </section>
@@ -183,18 +181,18 @@
 <!-- ====================== FIN DE LA PRÁCTICA ====================== -->
 <section id="p-listo" class="pantalla">
   <div class="centro">
-    <h1>Ahora va <span>en serio</span></h1>
+    <h2>Ahora va <span>en serio</span></h2>
     <p>28 rondas. El destello se va a poner cada vez más corto.</p>
     <p class="chico">Acordate: los ojos clavados en el centro. Vas a fallar seguido y está bien —
        el test busca justo tu límite.</p>
-    <button class="btn" id="btn-test">ARRANCAR TEST</button>
+    <button type="button" class="btn" id="btn-test">ARRANCAR TEST</button>
   </div>
 </section>
 
 <!-- ========================== RESULTADOS ========================== -->
 <section id="p-fin" class="pantalla">
   <div class="centro">
-    <h1>Resultados</h1>
+    <h2>Resultados</h2>
     <div class="tarjetas">
       <div class="tarjeta destacado"><div class="n" id="r-umbral">–</div><div class="e">Umbral: lo mínimo que necesitás para ver de reojo</div></div>
       <div class="tarjeta"><div class="n" id="r-centro-ok">–</div><div class="e">Centro correcto</div></div>
@@ -202,13 +200,32 @@
     </div>
     <p class="chico" id="interpretacion"></p>
     <p id="estado-envio" role="status" aria-live="polite">Guardando…</p>
-    <button class="btn" id="btn-repetir">REPETIR</button>
+    <button type="button" class="btn" id="btn-repetir">REPETIR</button>
     <a class="salir" href="../../pages/jugadores.html">← Portal de Jugadores</a>
   </div>
 </section>
+</main>
 
 <script src="./ugi-envio.js"></script>
 <script>
+if (!window.UGI) {
+  console.warn('[UGI] ugi-envio.js no cargó: usando modo local sin envío.');
+  window.UGI = (function(){
+    var COLA='ugi_cola_envios_v1', PERFIL='ugi_perfil_v1';
+    function leer(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+    function escribir(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+    return {
+      getPerfil: function(){ return leer(PERFIL,{nombre:'',deporte:''}); },
+      setPerfil: function(n,d){ escribir(PERFIL,{nombre:n,deporte:d}); },
+      normalizarNombre: function(t){ return String(t||'').trim().replace(/\s+/g,' '); },
+      mediana: function(a){ if(!a||!a.length) return null; var b=a.slice().sort(function(x,y){return x-y;}); var m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; },
+      estadoEnvio: function(r){ return r.guardado ? 'Resultado guardado en este dispositivo. Se reintentará al volver a abrir el juego con conexión.' : 'No se pudo guardar: revisá el almacenamiento del navegador.'; },
+      pendientes: function(){ return leer(COLA,[]).length; },
+      enviarResultado: function(p){ var c=leer(COLA,[]); c.push(p); var guardado=escribir(COLA,c); return Promise.resolve({ok:false,guardado:guardado,motivo:'sin_modulo'}); },
+      reintentarCola: function(){ return Promise.resolve(0); }
+    };
+  })();
+}
 (function(){
   'use strict';
 
@@ -520,6 +537,11 @@
 
     mostrar('p-fin');
 
+    if (!enviarRanking) {
+      $('estado-envio').textContent = 'Modo sin ranking: tu marca quedó sólo en esta pantalla.';
+      return;
+    }
+
     UGI.enviarResultado({
       jugador: jugador.nombre,
       deporte: jugador.deporte,
@@ -539,9 +561,14 @@
   }
 
   /* ================== ARRANQUE ================== */
+  var enviarRanking = false;
   var perfil = UGI.getPerfil();
   $('nombre').value = perfil.nombre || '';
   $('deporte').value = perfil.deporte || '';
+  $('chk-ranking').addEventListener('change', function(){
+    $('ranking-campos').classList.toggle('oculto', !this.checked);
+    $('aviso').textContent = '';
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll('.forma'), function(b){
     b.addEventListener('click', function(){ responderCentro(b.getAttribute('data-figura')); });
@@ -566,14 +593,22 @@
   rueda.addEventListener('click', function(ev){ responderDonde(sectorDesdeToque(ev)); });
 
   $('btn-practica').addEventListener('click', function(){
-    var nom = UGI.normalizarNombre($('nombre').value);
-    var dep = $('deporte').value.trim();
-    if (nom.length < 3 || !dep){
-      $('aviso').textContent = 'Completá tu nombre y tu deporte para poder registrar el resultado.';
-      return;
+    $('aviso').textContent = '';
+    $('nombre').removeAttribute('aria-invalid');
+    $('deporte').removeAttribute('aria-invalid');
+    enviarRanking = $('chk-ranking').checked;
+    if (enviarRanking) {
+      var nom = UGI.normalizarNombre($('nombre').value);
+      var dep = $('deporte').value.trim();
+      if (nom.length < 3 || !dep){
+        $('aviso').textContent = 'Completá tu nombre y tu deporte para anotar el resultado en la tabla.';
+        if (nom.length < 3) { $('nombre').setAttribute('aria-invalid', 'true'); $('nombre').focus(); }
+        else { $('deporte').setAttribute('aria-invalid', 'true'); $('deporte').focus(); }
+        return;
+      }
+      jugador.nombre = nom; jugador.deporte = dep;
+      UGI.setPerfil(nom, dep);
     }
-    jugador.nombre = nom; jugador.deporte = dep;
-    UGI.setPerfil(nom, dep);
     fase = 'practica'; ronda = 0; msActual = 520;
     $('hud-fase').textContent = 'Práctica';
     mostrar('p-test'); ajustar(); siguienteRonda();

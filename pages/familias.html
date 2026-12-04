@@ -1,18 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HPX70B00SH"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    // Sin Google Signals ni personalización de anuncios: el sitio lo usan familias y menores.
-    gtag('config', 'G-HPX70B00SH', { allow_google_signals: false, allow_ad_personalization_signals: false });
-  </script>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Portal oficial de Familias y Socios de la UGI - Club Ciudad de Buenos Aires. Guía descargable El Otro Equipo, pautas de convivencia y autodiagnóstico." />
   <meta name="theme-color" content="#59bde9" />
@@ -37,7 +27,7 @@
   <style>
     /* VARIABLES Y BASE (Idéntico al sistema de diseño UGI) */
     :root {
-      --sky: #59bde9; --sky-light: #a9def1; --sky-dark: #2a8fc1;
+      --sky: #59bde9; --sky-light: #a9def1; --sky-dark: #166ea0;
       --navy: #082b49; --navy-soft: #143d5b; --cream: #f5f1e8; --paper: #fffdf8;
       --ink: #102b3c; --muted: #60727d; --line: rgba(8, 43, 73, 0.18);
       --radius: 1.5rem;
@@ -283,6 +273,9 @@
     }
     
     /* Estado Seleccionado Marcado en Alto Contraste */
+    .quiz-opt-radio:focus-visible + .quiz-opt-box {
+      outline: 3px solid var(--sky-dark); outline-offset: 2px;
+    }
     .quiz-opt-radio:checked + .quiz-opt-box {
       background: #eaf5fc; border-color: var(--navy);
       box-shadow: 0 4px 18px rgba(8,43,73,0.12);
@@ -305,6 +298,7 @@
       background: var(--navy-soft); transform: translateY(-2px); box-shadow: 0 10px 25px rgba(8,43,73,0.2);
     }
 
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .quiz-result-box {
       display: none; background: linear-gradient(135deg, var(--navy) 0%, var(--navy-soft) 100%);
       color: white; border-radius: var(--radius); padding: 3.5rem clamp(1.5rem, 5vw, 3.5rem); text-align: center;
@@ -390,7 +384,8 @@
       .quiz-opt-badge { width: 1.9rem; height: 1.9rem; min-width: 1.9rem; font-size: 0.8rem; }
       .quiz-opt-text { font-size: 0.92rem; line-height: 1.4; overflow-wrap: break-word; word-break: break-word; min-width: 0; }
       .btn-calc-quiz { width: 100%; padding: 1.05rem 1rem; font-size: clamp(0.78rem, 3.4vw, 0.88rem); white-space: normal; line-height: 1.35; text-align: center; }
-      .quiz-result-box { padding: 2.2rem 1.2rem; border-radius: 1.1rem; margin-top: 2rem; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .quiz-result-box { padding: 2.2rem 1.2rem; border-radius: 1.1rem; margin-top: 2rem; }
 
       /* Formulario de talleres */
       .workshop-form-card { padding: 2rem 1.1rem; margin-top: 3.5rem; border-radius: 1.1rem; }
@@ -516,7 +511,7 @@
             <div class="guide-actions">
               <a href="../assets/docs/El-Otro-Equipo-Guia-Familias-UGI.pdf" download="El-Otro-Equipo-Guia-Familias-UGI.pdf" class="btn-download-pdf">
                 <span>Descargar Guía Oficial en PDF</span>
-                <small class="guia-size">(4.5 MB)</small>
+                <small class="guia-size">(721 KB)</small>
               </a>
               <a href="#capitulos-detalle" class="fam-chapters-link">
                 Ver los 10 capítulos &darr;

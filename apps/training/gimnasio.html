@@ -162,8 +162,9 @@
 </head>
 <body>
 
-<!-- ============================ INICIO ============================ -->
-<main id="pantalla-inicio" class="pantalla">
+<!-- ============================ PANTALLAS ============================ -->
+<main>
+<section id="pantalla-inicio" class="pantalla">
   <div class="top">
     <span class="brand"><img src="../../escudo-ccba.png" alt="">UGI · Club Ciudad</span>
     <a href="../../pages/jugadores.html">← Portal de Jugadores</a>
@@ -212,20 +213,20 @@
   </details>
 
   <p class="nota">Tus récords se guardan sólo en este dispositivo. Si querés aparecer en una tabla de posiciones, lo decidís al final de cada partida. Para la Zona de Calma completa, entrá a <a href="../../ansiedad/index.html">Zona de Calma</a>.</p>
-</main>
+</section>
 
 <!-- ============================ CALMA ============================ -->
-<main id="pantalla-calma" class="pantalla calma oculta">
+<section id="pantalla-calma" class="pantalla calma oculta">
   <p class="eyebrow">Pausa de 30 segundos</p>
   <h2>Bajamos un cambio y jugamos</h2>
   <div class="calma-circulo" id="calma-circulo" aria-hidden="true"></div>
   <p class="calma-texto" id="calma-texto" aria-live="polite">Inhalá</p>
   <p id="calma-tiempo" class="bajada">30 s</p>
   <button type="button" class="btn btn-secundario" id="btn-calma-saltear" data-foco>Ya estoy, quiero jugar</button>
-</main>
+</section>
 
 <!-- ============================ INTRO ============================ -->
-<main id="pantalla-intro" class="pantalla oculta">
+<section id="pantalla-intro" class="pantalla oculta">
   <p class="eyebrow">Gimnasio Mental</p>
   <h2 id="intro-titulo"></h2>
   <p class="intro-linea" id="intro-linea"></p>
@@ -235,10 +236,10 @@
     <button type="button" class="btn" id="btn-jugar">Jugar</button>
     <button type="button" class="btn btn-secundario btn-chico" id="btn-intro-salir">Volver al inicio</button>
   </div>
-</main>
+</section>
 
 <!-- ============================ JUEGO ============================ -->
-<main id="pantalla-juego" class="pantalla oculta">
+<section id="pantalla-juego" class="pantalla oculta">
   <div class="hud" role="status" aria-live="off">
     <span class="hud-titulo" id="hud-titulo"></span>
     <b id="hud-marcador"></b>
@@ -249,10 +250,10 @@
   <div class="zona" id="zona"></div>
   <div class="hud-aviso" id="hud-aviso" aria-live="assertive"></div>
   <div class="pie-juego"><button type="button" class="btn btn-secundario btn-chico" id="btn-cortar">Terminar acá</button></div>
-</main>
+</section>
 
 <!-- ============================ RESULTADO ============================ -->
-<main id="pantalla-resultado" class="pantalla oculta">
+<section id="pantalla-resultado" class="pantalla oculta">
   <p class="eyebrow">Cómo te fue</p>
   <div id="resultado-tarjeta"></div>
   <p class="desafio-res" id="resultado-desafio" aria-live="polite"></p>
@@ -275,10 +276,8 @@
       <button type="button" class="btn btn-secundario btn-chico" id="btn-ver-tabla">Ver la tabla</button>
     </div>
   </details>
-</main>
-
 <!-- ============================ FIN DE RUTINA ============================ -->
-<main id="pantalla-rutina" class="pantalla oculta">
+<section id="pantalla-rutina" class="pantalla oculta">
   <p class="eyebrow">Rutina completa</p>
   <h2>¡3 minutos hechos!</h2>
   <div id="rutina-marcas"></div>
@@ -315,6 +314,7 @@
     <button type="button" class="btn btn-secundario" id="btn-rutina-compartir">Compartir desafío</button>
     <button type="button" class="btn btn-secundario btn-chico" id="btn-rutina-inicio">Volver al inicio</button>
   </div>
+</section>
 </main>
 
 <script src="ugi-envio.js"></script>

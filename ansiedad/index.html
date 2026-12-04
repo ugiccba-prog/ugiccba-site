@@ -1,18 +1,8 @@
 <!DOCTYPE html>
 <html lang="es-AR">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HPX70B00SH"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    // Sin Google Signals ni personalización de anuncios: el sitio lo usan familias y menores.
-    gtag('config', 'G-HPX70B00SH', { allow_google_signals: false, allow_ad_personalization_signals: false });
-  </script>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Zona de Calma y Enfoque UGI — Herramientas interactivas de regulación emocional, respiración 4-2-6, anclaje sensorial 5-4-3-2-1 y agenda visual DUA para deportistas del Club Ciudad de Buenos Aires.">
   <meta name="theme-color" content="#060d1a">
@@ -95,7 +85,7 @@
     .brand-badge {
       background: linear-gradient(135deg, var(--blue-ccba), var(--blue-dark));
       color: #fff;
-      font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; letter-spacing: -0.02em;
+      font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       font-weight: 800;
       font-size: 0.85rem;
       padding: 6px 10px;
@@ -248,7 +238,7 @@
       display: inline-block;
       background: rgba(0, 196, 140, 0.15);
       color: var(--green-ugi);
-      font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; letter-spacing: -0.02em;
+      font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       font-weight: 700;
       font-size: 0.72rem;
       padding: 4px 10px;
@@ -440,7 +430,7 @@
     }
 
     .breath-phase {
-      font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; letter-spacing: -0.02em;
+      font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       font-weight: 800;
       font-size: 0.88rem;
       letter-spacing: 0.5px;
@@ -737,11 +727,14 @@
       .thermo-card .emoji { margin-bottom: 0; font-size: 1.6rem; flex-shrink: 0; }
       .grounding-chips { padding-left: 0; margin-top: 10px; }
     }
+      .skip-link { position: fixed; left: 1rem; top: -5rem; z-index: 100; padding: 0.75rem 1rem; background: var(--blue-dark, #082b49); color: #fff; border-radius: 0.4rem; text-decoration: none; font-weight: 700; transition: top 180ms ease; }
+      .skip-link:focus { top: 1rem; }
       [role="button"]:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid var(--blue-ccba, #59bde9); outline-offset: 4px; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
   <header>
     <div class="brand">
@@ -754,34 +747,34 @@
     <a href="../pages/jugadores.html" class="back-link">← Portal de Jugadores</a>
   </header>
 
-  <main class="container">
+  <main id="contenido" class="container">
     <div class="hero-box">
       <h1>Zona de Calma y Enfoque</h1>
       <p>Entrená tu termostato interno. Elegí el problema que sentís hoy y probá distintas herramientas de cancha para recuperar tu mejor nivel.</p>
     </div>
 
     <!-- NAVEGACIÓN -->
-    <nav class="tabs" role="tablist">
-      <button class="tab-btn active" onclick="switchTab('vapor', this)">
+    <nav class="tabs" role="tablist" aria-label="Herramientas de Zona de Calma">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-vapor" onclick="switchTab('vapor', this)">
         <span class="icon">💨</span>
         <span>Fuego y Agua</span>
       </button>
-      <button class="tab-btn" onclick="switchTab('ancla', this)">
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-ancla" onclick="switchTab('ancla', this)">
         <span class="icon">⚓</span>
         <span>Ancla 5-4-3-2-1</span>
       </button>
-      <button class="tab-btn" onclick="switchTab('foco', this)">
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-foco" onclick="switchTab('foco', this)">
         <span class="icon">🎯</span>
         <span>Sin Presión</span>
       </button>
-      <button class="tab-btn" onclick="switchTab('agenda', this)">
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-agenda" onclick="switchTab('agenda', this)">
         <span class="icon">📋</span>
         <span>Mi Rutina</span>
       </button>
     </nav>
 
     <!-- SECCIÓN 1: MODELO FUEGO, AGUA Y VAPOR (CON MÚLTIPLES SOLUCIONES) -->
-    <section id="tab-vapor" class="tab-section active">
+    <section id="tab-vapor" class="tab-section active" role="tabpanel">
       <div class="card">
         <span class="step-badge">TERMOSTATO EMOCIONAL UGI</span>
         <h2 class="card-title">1. ¿Cómo está tu motor hoy?</h2>
@@ -790,17 +783,17 @@
         <div class="thermo-options">
           <div class="thermo-card fuego" onclick="selectState('fuego', this)">
             <span class="emoji">🔥</span>
-            <h4>Exceso Fuego</h4>
+            <h3>Exceso Fuego</h3>
             <p>Acelerado, con bronca, corazón a mil o tenso.</p>
           </div>
           <div class="thermo-card vapor" onclick="selectState('vapor', this)">
             <span class="emoji">💨</span>
-            <h4>Estado Vapor</h4>
+            <h3>Estado Vapor</h3>
             <p>Foco limpio: energía alta y mente en calma.</p>
           </div>
           <div class="thermo-card agua" onclick="selectState('agua', this)">
             <span class="emoji">💧</span>
-            <h4>Exceso Agua</h4>
+            <h3>Exceso Agua</h3>
             <p>Apagado, con miedo a fallar o sin ganas.</p>
           </div>
         </div>
@@ -819,13 +812,13 @@
               <span id="breath-timer" class="breath-timer">4-2-6</span>
             </div>
           </div>
-          <button id="breath-btn" class="btn-main" onclick="toggleBreathing()">Iniciar 3 Ciclos de Calma</button>
+          <button type="button" id="breath-btn" class="btn-main" onclick="toggleBreathing()">Iniciar 3 Ciclos de Calma</button>
         </div>
       </div>
     </section>
 
     <!-- SECCIÓN 2: ANCLAJE SENSORIAL 5-4-3-2-1 (LOS 5 PASOS COMPLETOS) -->
-    <section id="tab-ancla" class="tab-section">
+    <section id="tab-ancla" class="tab-section" role="tabpanel">
       <div class="card">
         <span class="step-badge">PROTOCOLO 5 - 4 - 3 - 2 - 1 COMPLETO</span>
         <h2 class="card-title">Aterrizaje Sensorial en Cancha</h2>
@@ -838,7 +831,7 @@
               <div class="grounding-left">
                 <div class="grounding-num">5</div>
                 <div class="grounding-text">
-                  <h4>Cosas que podés VER ahora</h4>
+                  <h3>Cosas que podés VER ahora</h3>
                   <p>Elegí 5 puntos visuales reales adentro del club:</p>
                 </div>
               </div>
@@ -859,7 +852,7 @@
               <div class="grounding-left">
                 <div class="grounding-num">4</div>
                 <div class="grounding-text">
-                  <h4>Cosas que podés TOCAR o SENTIR</h4>
+                  <h3>Cosas que podés TOCAR o SENTIR</h3>
                   <p>Registrá 4 sensaciones físicas en tu cuerpo:</p>
                 </div>
               </div>
@@ -879,7 +872,7 @@
               <div class="grounding-left">
                 <div class="grounding-num">3</div>
                 <div class="grounding-text">
-                  <h4>Sonidos que podés ESCUCHAR</h4>
+                  <h3>Sonidos que podés ESCUCHAR</h3>
                   <p>Identificá 3 sonidos distintos sin engancharte:</p>
                 </div>
               </div>
@@ -899,7 +892,7 @@
               <div class="grounding-left">
                 <div class="grounding-num">2</div>
                 <div class="grounding-text">
-                  <h4>Aromas o sensaciones de AIRE</h4>
+                  <h3>Aromas o sensaciones de AIRE</h3>
                   <p>Prestá atención a 2 registros al respirar o tomar agua:</p>
                 </div>
               </div>
@@ -918,7 +911,7 @@
               <div class="grounding-left">
                 <div class="grounding-num">1</div>
                 <div class="grounding-text">
-                  <h4>Tu Frase o Gesto de ANCLAJE</h4>
+                  <h3>Tu Frase o Gesto de ANCLAJE</h3>
                   <p>Elegí 1 compromiso corto para entrar a jugar ahora:</p>
                 </div>
               </div>
@@ -932,39 +925,39 @@
           </div>
         </div>
 
-        <button class="btn-main" style="margin-top: 8px;" onclick="resetGrounding()">Reiniciar los 5 Pasos</button>
+        <button type="button" class="btn-main" style="margin-top: 8px;" onclick="resetGrounding()">Reiniciar los 5 Pasos</button>
       </div>
     </section>
 
     <!-- SECCIÓN 3: BANCO DE HERRAMIENTAS "SIN PRESIÓN" (MÚLTIPLES SOLUCIONES POR PROBLEMA) -->
-    <section id="tab-foco" class="tab-section">
+    <section id="tab-foco" class="tab-section" role="tabpanel">
       <div class="card">
         <span class="step-badge">CAJA DE HERRAMIENTAS UGI</span>
         <h2 class="card-title">¿Qué problema querés destrabar?</h2>
         <p class="card-desc">Seleccioná lo que te está pasando hoy. Vas a ver varias soluciones distintas para elegir y tildar la que mejor te sirva en este momento:</p>
 
         <div class="problem-grid">
-          <button class="problem-btn" onclick="showProblemSolutions(0, this)">
+          <button type="button" class="problem-btn" onclick="showProblemSolutions(0, this)">
             <span>1. Miedo a equivocarme o fallar un pase/tiro</span>
             <span>▾</span>
           </button>
-          <button class="problem-btn" onclick="showProblemSolutions(1, this)">
+          <button type="button" class="problem-btn" onclick="showProblemSolutions(1, this)">
             <span>2. Nervios por la mirada o gritos de afuera</span>
             <span>▾</span>
           </button>
-          <button class="problem-btn" onclick="showProblemSolutions(2, this)">
+          <button type="button" class="problem-btn" onclick="showProblemSolutions(2, this)">
             <span>3. Bronca con el árbitro, un rival o un fallo</span>
             <span>▾</span>
           </button>
-          <button class="problem-btn" onclick="showProblemSolutions(3, this)">
+          <button type="button" class="problem-btn" onclick="showProblemSolutions(3, this)">
             <span>4. Ansiedad por si voy a jugar pocos minutos</span>
             <span>▾</span>
           </button>
-          <button class="problem-btn" onclick="showProblemSolutions(4, this)">
+          <button type="button" class="problem-btn" onclick="showProblemSolutions(4, this)">
             <span>5. Mucho ruido, gritos o sobrecarga en cancha</span>
             <span>▾</span>
           </button>
-          <button class="problem-btn" onclick="showProblemSolutions(5, this)">
+          <button type="button" class="problem-btn" onclick="showProblemSolutions(5, this)">
             <span>6. Me frustra no entender o que no salga un ejercicio</span>
             <span>▾</span>
           </button>
@@ -975,7 +968,7 @@
     </section>
 
     <!-- SECCIÓN 4: AGENDA VISUAL DE CANCHA (DUA - ANTICIPACIÓN CON OPCIONES POR FASE) -->
-    <section id="tab-agenda" class="tab-section">
+    <section id="tab-agenda" class="tab-section" role="tabpanel">
       <div class="card">
         <span class="step-badge">ACCESIBILIDAD COGNITIVA (DUA)</span>
         <h2 class="card-title">Mi Agenda Visual de Hoy</h2>
@@ -987,7 +980,7 @@
               <div class="agenda-left">
                 <div class="picto-box">👟</div>
                 <div class="agenda-info">
-                  <h4>1. Llegada y Transición</h4>
+                  <h3>1. Llegada y Transición</h3>
                   <p>Entro al club y cambio el chip del cole/casa a la cancha.</p>
                 </div>
               </div>
@@ -1005,7 +998,7 @@
               <div class="agenda-left">
                 <div class="picto-box">🏃</div>
                 <div class="agenda-info">
-                  <h4>2. Entrada en Calor</h4>
+                  <h3>2. Entrada en Calor</h3>
                   <p>Activo el cuerpo y suelto la tensión acumulada.</p>
                 </div>
               </div>
@@ -1023,7 +1016,7 @@
               <div class="agenda-left">
                 <div class="picto-box">🎯</div>
                 <div class="agenda-info">
-                  <h4>3. Circuito Técnico</h4>
+                  <h3>3. Circuito Técnico</h3>
                   <p>Practico destrezas divididas en pasos simples.</p>
                 </div>
               </div>
@@ -1041,7 +1034,7 @@
               <div class="agenda-left">
                 <div class="picto-box">🤝</div>
                 <div class="agenda-info">
-                  <h4>4. Juego / Partido Reducido</h4>
+                  <h3>4. Juego / Partido Reducido</h3>
                   <p>Aplico lo entrenado buscando sumar Tarjeta Verde.</p>
                 </div>
               </div>
@@ -1059,7 +1052,7 @@
               <div class="agenda-left">
                 <div class="picto-box">🧘</div>
                 <div class="agenda-info">
-                  <h4>5. Vuelta a la Calma y Cierre</h4>
+                  <h3>5. Vuelta a la Calma y Cierre</h3>
                   <p>Bajo pulsaciones y la calentura no entra al vestuario.</p>
                 </div>
               </div>
@@ -1073,7 +1066,7 @@
           </div>
         </div>
 
-        <button class="btn-main" style="margin-top: 14px;" onclick="resetAgenda()">Nueva Sesión (Limpiar Agenda)</button>
+        <button type="button" class="btn-main" style="margin-top: 14px;" onclick="resetAgenda()">Nueva Sesión (Limpiar Agenda)</button>
       </div>
     </section>
 
@@ -1115,9 +1108,13 @@
 
     function switchTab(tabId, btn) {
       document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
       document.getElementById('tab-' + tabId).classList.add('active');
       btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
     }
 
     // 1. BANCO DE SOLUCIONES PARA FUEGO, VAPOR Y AGUA
@@ -1209,7 +1206,7 @@
           <div class="solution-card" onclick="toggleSolutionCard(this)">
             <div class="sol-body">
               <span class="sol-tag">${item.tag}</span>
-              <h5>${item.title}</h5>
+              <h4>${item.title}</h4>
               <p>${item.desc}</p>
             </div>
             <div class="sol-check">✓</div>
@@ -1224,7 +1221,7 @@
     const appliedTools = new Set();
     function toggleSolutionCard(card) {
       card.classList.toggle('applied');
-      const tool = card.querySelector('h5').textContent;
+      const tool = card.querySelector('h4, h5').textContent;
       if (card.classList.contains('applied') && !appliedTools.has(tool)) {
         appliedTools.add(tool);
         incrementCounter();
@@ -1497,7 +1494,7 @@
           <div class="solution-card" onclick="toggleSolutionCard(this)">
             <div class="sol-body">
               <span class="sol-tag">${sol.tag}</span>
-              <h5>${sol.title}</h5>
+              <h4>${sol.title}</h4>
               <p>${sol.desc}</p>
             </div>
             <div class="sol-check">✓</div>

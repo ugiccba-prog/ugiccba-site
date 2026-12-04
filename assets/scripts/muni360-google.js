@@ -5,7 +5,7 @@
   const rememberKey='muni360_keep_signed_in';
   function remembered(){try{return root.localStorage.getItem(rememberKey)!=='false';}catch(_){return true;}}
   function setupRememberChoice(){
-    const doc=root.document,button=doc?.querySelector('#google-login, #google');
+    const doc=root.document,button=doc?.querySelector('#google-login, #google, #btnLogin');
     if(!button||doc.getElementById('keep-signed-in'))return;
     const label=doc.createElement('label'),input=doc.createElement('input'),text=doc.createElement('span');
     input.type='checkbox';input.id='keep-signed-in';input.checked=remembered();

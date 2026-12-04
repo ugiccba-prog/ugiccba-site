@@ -2,7 +2,22 @@ name: Muni 360 checks
 on:
   push:
     branches:
+      - 'main'
       - 'muni360/**'
+    paths:
+      - 'muni360/**'
+      - 'apps/muni360/source/**'
+      - 'comunidad/**'
+      - 'scripts/build-muni360-public.cjs'
+      - 'apps-script/**'
+      - 'scripts/build-apps-script.cjs'
+      - 'assets/vendor/**'
+      - 'archive/apps-script-v2/**'
+      - 'package.json'
+      - 'assets/scripts/muni360*.js'
+      - 'server/muni360/**'
+      - 'tests/**'
+      - '.github/workflows/muni360.yml'
   pull_request:
     paths:
       - 'muni360/**'
@@ -16,9 +31,7 @@ on:
       - 'package.json'
       - 'assets/scripts/muni360*.js'
       - 'server/muni360/**'
-      - 'admin/**'
       - 'tests/**'
-      - 'tests/muni360.test.cjs'
       - '.github/workflows/muni360.yml'
   workflow_dispatch:
 permissions:
@@ -30,5 +43,5 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
       - run: npm run test:muni360

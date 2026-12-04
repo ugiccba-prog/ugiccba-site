@@ -24,7 +24,8 @@ export function summarize(activity,state,days,now){
  const data=state||{};
  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date(now));
  const start=days?new Date(Date.parse(today+'T12:00:00Z')-(days-1)*86400000).toISOString().slice(0,10):'0000-01-01';
- const inPeriod=r=>typeof r.fecha==='string'&&r.fecha>=start&&r.fecha<=today;
+ const fechaDia=v=>{if(typeof v!=='string')return '';if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;const ts=Date.parse(v);return Number.isFinite(ts)?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date(ts)):'';};
+ const inPeriod=r=>{const d=fechaDia(r?.fecha);return Boolean(d)&&d>=start&&d<=today;};
  const attendance=(data.asistencia||[]).filter(inPeriod),evaluations=(data.evaluaciones||[]).filter(inPeriod),roster=(data.padron||[]).filter(p=>p.activo!==false),sesiones=data.sesiones||[];
  const sums={inscripciones:roster.length,grupos:new Set(roster.map(p=>JSON.stringify([p.categoria,p.equipo]))).size,registros:0,presentes:0,ausentes:0,sinRegistrar:0,observaciones:0,alertas:0,evaluaciones:evaluations.length,notas:0,sumaNotas:0,sesiones:sesiones.filter(inPeriod).length};
  const trend={};

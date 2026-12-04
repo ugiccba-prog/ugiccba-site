@@ -194,6 +194,19 @@
       mostrarEstadoReset(r);$('reset-confirm').value='';}
     catch(err){out.textContent=err.message;await consultarReset();}
   };
-  if(demo){$('back-portal').href='../muni360/?demo=1';catalog={roles:['Profe','Coordinación','Dirección UGI','Consulta','Reemplazante'],areas:['Hockey sobre Patines Caballeros','Hockey sobre Patines Damas','Colonia','COYFD','Básquet Caballeros']};users=[{uid:'demo-pending',nombre:'Profe de ejemplo',email:'profe@example.invalid',rol:'Profe',status:'pendiente',areas:[],revision:0},{uid:'demo-active',nombre:'Coordinación de ejemplo',email:'coordinacion@example.invalid',rol:'Coordinación',status:'activo',areas:catalog.areas.slice(0,2),revision:0}];$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('status').textContent='DEMOSTRACIÓN · Usuarios ficticios · Ningún cambio se envía a Google.';render();renderHistory();renderReset();}
-  else MuniGoogle.observe(async(user,error)=>{listRequest++;$('panel').classList.add('hidden');$('login').classList.remove('hidden');users=[];$('users').textContent='';$('history').textContent='';if(error){$('status').textContent=error.message;return;}if(!user){$('status').textContent='Ingresá con Google para verificar permisos.';return;}try{const me=await MuniGoogle.call('/api/me');if(!me.profile.canManageUsers||me.profile.status!=='activo')throw Error('Esta cuenta no puede administrar permisos.');catalog=me.catalog;if(Array.isArray(catalog.capabilities)&&!catalog.capabilities.includes('publicarComunidad'))catalog.capabilities=[...catalog.capabilities,'publicarComunidad'];$('login').classList.add('hidden');$('panel').classList.remove('hidden');renderReset();await load();await consultarReset();}catch(e){$('status').textContent=e.message;}});
+  if(demo){$('back-portal').href='../?demo=1';catalog={roles:['Profe','Coordinación','Dirección UGI','Consulta','Reemplazante'],areas:['Hockey sobre Patines Caballeros','Hockey sobre Patines Damas','Colonia','COYFD','Básquet Caballeros']};users=[{uid:'demo-pending',nombre:'Profe de ejemplo',email:'profe@example.invalid',rol:'Profe',status:'pendiente',areas:[],revision:0},{uid:'demo-active',nombre:'Coordinación de ejemplo',email:'coordinacion@example.invalid',rol:'Coordinación',status:'activo',areas:catalog.areas.slice(0,2),revision:0}];$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('status').textContent='DEMOSTRACIÓN · Usuarios ficticios · Ningún cambio se envía a Google.';render();renderHistory();renderReset();}
+  else {
+   let authSeq=0;
+   MuniGoogle.observe(async(user,error)=>{
+    const seq=++authSeq;listRequest++;$('panel').classList.add('hidden');$('login').classList.remove('hidden');users=[];$('users').textContent='';$('history').textContent='';
+    if(error){$('status').textContent=error.message;return;}
+    if(!user){$('status').textContent='Ingresá con Google para verificar permisos.';return;}
+    try{
+     const me=await MuniGoogle.call('/api/me');if(seq!==authSeq)return;
+     if(!me.profile.canManageUsers||me.profile.status!=='activo')throw Error('Esta cuenta no puede administrar permisos.');
+     catalog=me.catalog;if(Array.isArray(catalog.capabilities)&&!catalog.capabilities.includes('publicarComunidad'))catalog.capabilities=[...catalog.capabilities,'publicarComunidad'];
+     $('login').classList.add('hidden');$('panel').classList.remove('hidden');renderReset();await load();if(seq!==authSeq)return;await consultarReset();
+    }catch(e){if(seq===authSeq)$('status').textContent=e.message;}
+   });
+  }
 })();

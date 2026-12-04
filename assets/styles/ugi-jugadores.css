@@ -1,8 +1,8 @@
 /* UGI · estilos del portal de Jugadores (jugadores.html, jugadores-juegos.html, jugadores-material.html). */
     /* VARIABLES Y BASE (Identico a tu index.html) */
     :root {
-      --sky: #59bde9; --sky-light: #a9def1; --sky-dark: #2a8fc1;
-      --navy: #082b49; --navy-soft: #143d5b; --paper: #fffdf8;
+      --sky: #59bde9; --sky-light: #a9def1; --sky-dark: #166ea0;
+      --navy: #082b49; --navy-soft: #143d5b; --cream: #f5f1e8; --paper: #fffdf8;
       --ink: #102b3c; --muted: #60727d; --line: rgb(8 43 73 / 18%);
       --radius: 1.5rem;
       --display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, blinkmacsystemfont, "Segoe UI", roboto, sans-serif;
@@ -125,10 +125,11 @@
       font-family: var(--sans); outline: none; width: 100%; box-sizing: border-box;
       overflow-wrap: break-word; word-break: break-word;
     }
-    .semaforo-btn:hover {
+    .semaforo-btn:hover, .semaforo-btn:focus-visible {
       transform: translateY(-4px); box-shadow: 0 10px 24px rgb(8 43 73 / 10%);
       border-color: var(--sky-dark); background: white;
     }
+    .semaforo-btn:focus-visible { outline: 3px solid var(--sky-dark); outline-offset: 3px; }
     .semaforo-circle {
       width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center;
       justify-content: center; transition: transform 0.25s ease, box-shadow 0.25s ease;
@@ -277,13 +278,13 @@
     .diploma-sign-sub { font-size: 0.7rem; color: var(--muted); font-family: var(--sans); }
 
     .btn-print-diploma {
-      background: #b8860b; color: white; border: none; padding: 1rem 1.8rem;
+      background: #8a6300; color: white; border: none; padding: 1rem 1.8rem;
       cursor: pointer; border-radius: 999px; font-weight: 800; font-size: clamp(0.78rem, 3vw, 0.92rem);
-      letter-spacing: 0.03em; transition: all 0.25s ease; box-shadow: 0 6px 20px rgb(184 134 11 / 22%);
+      letter-spacing: 0.03em; transition: all 0.25s ease; box-shadow: 0 6px 20px rgb(138 99 0 / 22%);
       font-family: var(--sans); max-width: 100%; box-sizing: border-box;
     }
     .btn-print-diploma:hover {
-      background: #996e08; transform: translateY(-2px); box-shadow: 0 10px 26px rgb(184 134 11 / 30%);
+      background: #705000; transform: translateY(-2px); box-shadow: 0 10px 26px rgb(138 99 0 / 30%);
     }
 
     @media (max-width: 520px) {

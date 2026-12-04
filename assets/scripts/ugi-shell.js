@@ -11,11 +11,16 @@
     if (header) header.classList.toggle("scrolled", window.scrollY > 24);
   }
 
+  var main = document.querySelector("main");
+  var footer = document.querySelector("footer");
+
   function setMenu(open) {
     button.setAttribute("aria-expanded", String(open));
     if (label) label.textContent = open ? "Cerrar menú" : "Abrir menú";
     nav.classList.toggle("open", open);
     header.classList.toggle("menu-open", open);
+    if (main) main.inert = open;
+    if (footer) footer.inert = open;
     document.body.style.overflow = open ? "hidden" : "";
   }
 

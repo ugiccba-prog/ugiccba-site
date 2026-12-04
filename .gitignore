@@ -8,3 +8,5 @@ dist/
 .env.*
 .clasprc.json
 .clasp.json
+.codex-attachments/
+_to_delete/

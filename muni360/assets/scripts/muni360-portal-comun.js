@@ -50,8 +50,9 @@ function estadoSincronizacion(s) {
 }
 
 async function revisarPendiente() {
-  const entry = syncClient?.queue[0]; if (!entry) return;
+  const entry = syncClient?.queue.find(x => x.error) || syncClient?.queue[0]; if (!entry) return;
   const p = entry.payload;
+  const targetReqId = p.requestId;
   $('dua-modal-body').innerHTML = `<h3>Carga pendiente</h3><p>${esc(p.tipo)} · ${esc(p.deporte)} · ${esc(p.categoria || '')} · ${esc(p.equipo || '')} · ${esc(p.fecha || '')}</p><p>${esc(entry.error || 'Esperando confirmación')}</p><pre style="white-space:pre-wrap;max-height:240px;overflow:auto">${esc(JSON.stringify({...p, token: undefined}, null, 2))}</pre><p>Revisá los datos actuales antes de reemplazar. Una carga de otra temporada no se reenvía.</p><button type="button" class="btn-sec" id="cerrar-pendiente">Cerrar</button><button type="button" class="btn-sec" id="actualizar-pendiente">Ver datos actuales</button><button type="button" class="btn" id="confirmar-pendiente">Reenviar después de revisar</button><button type="button" class="btn-sec" id="descartar-pendiente">Descartar esta carga</button>`;
   $('dua-modal').classList.remove('hidden');
   $('cerrar-pendiente').onclick = () => $('dua-modal').classList.add('hidden');
@@ -60,11 +61,11 @@ async function revisarPendiente() {
   };
   $('confirmar-pendiente').onclick = async () => {
     if (!confirm('¿Revisaste los datos actuales y querés reenviar esta carga?')) return;
-    try { await syncClient.reviewAndRetry(); $('dua-modal').classList.add('hidden'); if (!syncClient.queue.length) await cargarAreaActiva(); } catch(e) { toast(e.message); }
+    try { await syncClient.reviewAndRetry(targetReqId); $('dua-modal').classList.add('hidden'); if (!syncClient.queue.length) await cargarAreaActiva(); } catch(e) { toast(e.message); }
   };
   $('descartar-pendiente').onclick = async () => {
     if (!confirm('¿Eliminar este pendiente del dispositivo? Si la carga ya llegó a Google, los datos guardados se conservan.')) return;
-    await syncClient.discardFirst(); $('dua-modal').classList.add('hidden'); await syncClient.flush(); if (!syncClient.queue.length) await cargarAreaActiva();
+    await syncClient.discardFirst(targetReqId); $('dua-modal').classList.add('hidden'); await syncClient.flush(); if (!syncClient.queue.length) await cargarAreaActiva();
   };
 }
 
@@ -125,7 +126,7 @@ async function recuperarFichasLocales() {
 }
 
 function esIngresoUnificado(s) {
-  return String(s?.email || '').trim().toLowerCase() === EMAIL_INGRESO_UNIFICADO;
+  return Boolean(s?.canManageUsers && String(s?.email || '').trim().toLowerCase() === 'ugiccba@gmail.com');
 }
 
 function permiso(nombre){return !!sesion?.esAdminTotal || sesion?.rol==='Dirección UGI' || !!sesion?.capabilities?.[nombre];}
@@ -180,7 +181,8 @@ function leerMapaDni() {
 
 function guardarDniJugador(jugador, dniLimpio) {
   const k = claveNombreDni(jugador);
-  const local = JSON.parse(almacen.getItem('muni360_dni_' + areaActiva) || '{}');
+  let local = {};
+  try { local = JSON.parse(almacen.getItem('muni360_dni_' + areaActiva) || '{}') || {}; } catch (_) { local = {}; }
   if (dniLimpio) local[k] = dniLimpio;
   else delete local[k];
   almacen.setItem('muni360_dni_' + areaActiva, JSON.stringify(local));
@@ -244,18 +246,18 @@ window.editarPasaporteDUA = function (jugador) {
   $('dua-modal-body').innerHTML = `
     <div class="spread" style="margin-bottom:10px;">
       <h3 style="font-size:1.05rem; color:var(--navy);">🧩 Configurar Apoyos DUA · ${esc(nombreBaseDua(jugador))}</h3>
-      <button type="button" class="btn-sec" onclick="$('dua-modal').classList.add('hidden')">✕</button>
+      <button type="button" class="btn-sec" aria-label="Cerrar" onclick="$('dua-modal').classList.add('hidden')">✕</button>
     </div>
     <div class="field">
-      <label>🗣️ 1. Comunicación y consignas que le sirven</label>
+      <label for="dua-in-com">🗣️ 1. Comunicación y consignas que le sirven</label>
       <input type="text" id="dua-in-com" placeholder="Ej: Consignas cortas, apoyo visual, anticipar cambios..." value="${esc(f.comunicacion)}">
     </div>
     <div class="field">
-      <label>⚡ 2. Disparadores sensoriales o qué evitar</label>
+      <label for="dua-in-des">⚡ 2. Disparadores sensoriales o qué evitar</label>
       <input type="text" id="dua-in-des" placeholder="Ej: Silbato fuerte, esperas largas en fila, gritos..." value="${esc(f.desborda)}">
     </div>
     <div class="field">
-      <label>🟢 3. Herramienta de calma / Qué lo regula en cancha</label>
+      <label for="dua-in-reg">🟢 3. Herramienta de calma / Qué lo regula en cancha</label>
       <input type="text" id="dua-in-reg" placeholder="Ej: Ser ayudante de materiales, pausa de 2 min en Zona de Calma..." value="${esc(f.regula)}">
     </div>
     <div style="display:flex; gap:8px; margin-top:12px;">
@@ -483,7 +485,7 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
         <button type="button" class="chip-check" data-act-chip="Colonia">☀️ Colonia</button>
         <button type="button" class="chip-check" data-act-chip="COYFD">🏃‍♂️ COYFD</button>
         <button type="button" class="chip-check" data-act-chip="Ciudad Integrado">🧩 Ciudad Integrado</button>
-        <select id="legajo-select-otro-dep" style="width:auto; min-height:30px; padding:3px 8px; font-size:0.74rem; border-radius:999px;">
+        <select id="legajo-select-otro-dep" aria-label="Sumar otra actividad deportiva" style="width:auto; min-height:30px; padding:3px 8px; font-size:0.74rem; border-radius:999px;">
           <option value="">+ Sumar otro deporte...</option>
           ${deportesExtraOpciones.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
         </select>
@@ -538,7 +540,7 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
 
     const pillsManualHtml = Array.from(actManuales)
       .filter(a => !nombresAuto.has(a))
-      .map(a => `<span class="act-pill">${esc(iconoActividadUgi(a))} <button type="button" data-quitar-act="${esc(a)}" style="border:none;background:none;color:#0369a1;font-weight:900;cursor:pointer;padding:0 2px;">×</button></span>`)
+      .map(a => `<span class="act-pill">${esc(iconoActividadUgi(a))} <button type="button" data-quitar-act="${esc(a)}" aria-label="Quitar ${esc(a)}" style="border:none;background:none;color:#0369a1;font-weight:900;cursor:pointer;padding:0 2px;">×</button></span>`)
       .join('');
 
     $('legajo-pills-actividades').innerHTML = (pillsAutoHtml + pillsManualHtml) || `<span class="hint">Sin actividades adicionales registradas.</span>`;
@@ -921,9 +923,9 @@ function renderFilasGestos() {
       <div class="gesto">
         <div class="gesto-nombre">${esc(nombreLimpio)}${badge}${!esUgi && !esArq && puedeEditarGestos() ? `<button type="button" class="btn-sec" data-eval-quitar-gesto="${esc(g)}" style="margin-left:8px;padding:4px 9px;min-height:30px;font-size:12px;" aria-label="Quitar gesto ${esc(g)} de futuras evaluaciones">Quitar</button>` : ""}${esUgi && !tiene ? '<small class="hint" style="display:block;font-weight:400">No evaluada</small>' : ''}</div>
         <div class="stepper ${tiene ? 'con-valor' : ''}" id="stepper-${gi}">
-          <button type="button" class="step-btn" data-step="-0.5" data-gi="${gi}">−</button>
-          <input type="number" class="nota-input" id="nota-input-${gi}" data-gi="${gi}" min="1" max="10" step="0.5" placeholder="-" value="${tiene ? val : ''}">
-          <button type="button" class="step-btn" data-step="0.5" data-gi="${gi}">+</button>
+          <button type="button" class="step-btn" data-step="-0.5" data-gi="${gi}" aria-label="Restar 0,5 a ${esc(nombreLimpio)}">−</button>
+          <input type="number" class="nota-input" id="nota-input-${gi}" data-gi="${gi}" aria-label="Nota para ${esc(nombreLimpio)}" min="1" max="10" step="0.5" placeholder="-" value="${tiene ? Number(val) : ''}">
+          <button type="button" class="step-btn" data-step="0.5" data-gi="${gi}" aria-label="Sumar 0,5 a ${esc(nombreLimpio)}">+</button>
         </div>
       </div>`;
   }).join('');
@@ -1032,7 +1034,7 @@ function renderCuestionariosAnalisis(cat, eq) {
         return `<div class="barra" style="margin:6px 0;"><div class="barra-top"><span>${esc(q.label)}</span><span>${q.avg != null ? esc(q.avg + ' / 5 ★ (' + q.count + ' resp.)') : 'Sin respuestas'}</span></div><div class="barra-bg"><div style="width:${pctW}%;background:${color};"></div></div></div>`;
       }
       if (q.type === 'single' || q.type === 'multi') {
-        const top = Object.entries(q.counts || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)}: <b>${v}</b>`).join(' · ');
+        const top = Object.entries(q.counts || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)}: <b>${Number(v) || 0}</b>`).join(' · ');
         return `<p class="hint" style="margin:5px 0;"><strong>${esc(q.label)}:</strong> ${top || 'Sin respuestas'}</p>`;
       }
       const texts = Array.isArray(q.texts) ? q.texts.slice(0, 5) : [];
@@ -1101,7 +1103,7 @@ function renderPadron() {
       <span>${esc(g)}</span>
       <div style="display:flex; align-items:center; gap:6px;">
         ${GESTOS_COMUNES_UGI.includes(g) ? '<span class="pill a">4C UGI</span>' : ''}
-        ${!esFijo ? `<button type="button" class="bitacora-del" data-quitar-gesto="${esc(g)}" title="Quitar variable personalizada">✕</button>` : ''}
+        ${!esFijo ? `<button type="button" class="bitacora-del" data-quitar-gesto="${esc(g)}" aria-label="Quitar variable ${esc(g)}" title="Quitar variable personalizada">✕</button>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -1227,18 +1229,8 @@ function renderAvisosPortal(){
   $('tab-avisos').innerHTML=window.MuniPortal.feed(avisosPortal,{activity:areaActiva,cat:$('sel-categoria').value,eq:$('sel-equipo').value||'General',demo:sesion?.modoDemo});
 }
 
-async function cargarAvisosPortal(force=false){
-  if(sesion?.modoDemo){avisosPortal={items:[],loaded:true,loading:false,error:''};renderAvisosPortal();return;}
-  if(avisosPortal.loading||avisosPortal.loaded&&!force){renderAvisosPortal();return;}
-  const generation=++avisosGeneration,uid=storageScope;
-  avisosPortal.loading=true;avisosPortal.error='';renderAvisosPortal();
-  try{
-    const response=await fetch(window.MUNI_CONFIG.apiBaseUrl,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:'/api/comunidad/feed'}),signal:AbortSignal.timeout(20000)});
-    const result=await response.json();
-    if(generation!==avisosGeneration||uid!==storageScope)return;
-    if(!response.ok||!result.ok||!Array.isArray(result.avisos))throw Error(result.error||'No se pudieron cargar los avisos.');
-    avisosPortal={items:result.avisos,loaded:true,loading:false,error:''};
-  }catch(e){if(generation!==avisosGeneration||uid!==storageScope)return;avisosPortal.loading=false;avisosPortal.error=e.message||'No se pudo actualizar la comunidad.';}
+async function cargarAvisosPortal(){
+  avisosPortal={items:[],loaded:true,loading:false,error:''};
   renderAvisosPortal();
 }
 

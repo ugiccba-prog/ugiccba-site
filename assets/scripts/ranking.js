@@ -48,6 +48,11 @@
     return '<p class="rank-aviso">' + texto + '</p>';
   }
 
+  function num(v) {
+    var n = Number(v);
+    return isFinite(n) ? n : 0;
+  }
+
   function tabla(juego, top) {
     var esReaccion = juego.indexOf('REACCION') === 0;
     var esVision = juego.indexOf('VISION') === 0;
@@ -58,13 +63,14 @@
       : '<th>Efecto Stroop</th><th class="oculta-chico">Precisión</th>';
 
     var filas = top.map(function (f) {
+      var puesto = num(f.puesto);
       var celdas = esVision
-        ? '<td class="dato">' + f.umbral + ' ms</td><td class="dato oculta-chico">' + (f.centro != null ? f.centro + '%' : '–') + '</td>'
+        ? '<td class="dato">' + num(f.umbral) + ' ms</td><td class="dato oculta-chico">' + (f.centro != null ? num(f.centro) + '%' : '–') + '</td>'
         : esReaccion
-        ? '<td class="dato">' + f.puntos + '</td><td class="dato oculta-chico">' + (f.reaccion ? f.reaccion + ' s' : '–') + '</td>'
-        : '<td class="dato">' + (f.efecto > 0 ? '+' : '') + f.efecto + ' ms</td><td class="dato oculta-chico">' + f.precision + '%</td>';
-      return '<tr class="' + (f.puesto <= 3 ? 'podio' : '') + '">' +
-               '<td class="puesto">' + f.puesto + '</td>' +
+        ? '<td class="dato">' + num(f.puntos) + '</td><td class="dato oculta-chico">' + (f.reaccion ? num(f.reaccion) + ' s' : '–') + '</td>'
+        : '<td class="dato">' + (num(f.efecto) > 0 ? '+' : '') + num(f.efecto) + ' ms</td><td class="dato oculta-chico">' + num(f.precision) + '%</td>';
+      return '<tr class="' + (puesto <= 3 ? 'podio' : '') + '">' +
+               '<td class="puesto">' + puesto + '</td>' +
                '<td>' + escapar(f.jugador) + '<span class="deporte">' + escapar(f.deporte || '') + '</span></td>' +
                celdas +
              '</tr>';
@@ -80,8 +86,8 @@
   }
 
   function escapar(t) {
-    return String(t).replace(/[&<>"]/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    return String(t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
@@ -114,11 +120,18 @@
   document.addEventListener('DOMContentLoaded', function () {
     var botones = document.querySelectorAll('.rank-tab');
     if (!botones.length) return;
+    var caja = document.getElementById('rank-cuerpo');
+    if (caja) caja.setAttribute('aria-live', 'polite');
 
-    Array.prototype.forEach.call(botones, function (b) {
+    Array.prototype.forEach.call(botones, function (b, idx) {
+      b.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
       b.addEventListener('click', function () {
-        Array.prototype.forEach.call(botones, function (o) { o.classList.remove('activo'); });
+        Array.prototype.forEach.call(botones, function (o) {
+          o.classList.remove('activo');
+          o.setAttribute('aria-pressed', 'false');
+        });
         b.classList.add('activo');
+        b.setAttribute('aria-pressed', 'true');
         pintar(b.getAttribute('data-juego'));
       });
     });

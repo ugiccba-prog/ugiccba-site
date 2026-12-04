@@ -26,10 +26,11 @@ await db.query(
   ]
 );
 
-function makeHandler(uid = null, notify = null) {
+function makeHandler(uid = null, notify = null, comunidadEnabled = true) {
   return createHandler({
     rpc,
     notify,
+    comunidadEnabled,
     verify: async token => {
       assert.ok(token, 'Expected auth token for protected endpoint');
       return { uid, email: `${uid}@example.invalid`, nombre: `Nombre ${uid}` };
@@ -37,8 +38,19 @@ function makeHandler(uid = null, notify = null) {
   });
 }
 
-const callPublic = (path, body = {}) => makeHandler(null)({ token: '', path, body });
-const callAs = (uid, path, body = {}, notify = null) => makeHandler(uid, notify)({ token: `tok-${uid}`, path, body });
+const callPublic = (path, body = {}, comunidadEnabled = true) => makeHandler(null, null, comunidadEnabled)({ token: '', path, body });
+const callAs = (uid, path, body = {}, notify = null, comunidadEnabled = true) => makeHandler(uid, notify, comunidadEnabled)({ token: `tok-${uid}`, path, body });
+
+await test('Comunidad desactivada por defecto devuelve 503 NO_DISPONIBLE sin ejecutar operaciones', async () => {
+  await assert.rejects(
+    () => callPublic('/api/comunidad/feed', {}, false),
+    err => err.code === 'NO_DISPONIBLE' && err.status === 503
+  );
+  await assert.rejects(
+    () => callAs('owner', '/api/comunidad/session', {}, null, false),
+    err => err.code === 'NO_DISPONIBLE' && err.status === 503
+  );
+});
 
 await test('UTF-8 clean across all Comunidad Muni files without mojibake', () => {
   const files = [

@@ -74,3 +74,76 @@ test('Muni360Sync: reviewAndRetry y discardFirst operan sobre el primer pendient
   assert.equal(client.queue.length,1);
   assert.equal(client.queue[0].payload.deporte,'Tenis');
 });
+
+test('Muni360Sync: cola local corrupta se envía a cuarentena sin trabar el arranque',()=>{
+  const {Client}=require('../assets/scripts/muni360-sync.js');
+  const store=new Map([['muni360_supabase_v1_pending_profe','{json roto']]);
+  let statusMsg='';
+  const client=new Client({
+    url:'https://example.invalid',
+    transport:'supabase',
+    storage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,v)},
+    session:{usuario:'profe',versionUsuario:'v1',expiresAt:Date.now()+600000},
+    getToken:async()=>'tok',
+    lock:fn=>fn(),
+    onStatus:s=>{statusMsg=s.message;},
+    fetch:async()=>({ok:true,json:async()=>({ok:true})})
+  });
+  assert.deepEqual(client.queue,[]);
+  assert.equal(store.get('muni360_supabase_v1_pending_profe'),'[]');
+  const quarantineKey=[...store.keys()].find(k=>k.startsWith('muni360_supabase_v1_pending_profe_corrupt_'));
+  assert.ok(quarantineKey);
+  assert.equal(store.get(quarantineKey),'{json roto');
+  assert.match(statusMsg,/cuarentena|aisl/i);
+});
+
+test('revisarPendiente elige el ítem con error antes que el primero y pasa su requestId',async()=>{
+  const source=fs.readFileSync('assets/scripts/muni360-portal-comun.js','utf8');
+  const start=source.indexOf('async function revisarPendiente()');
+  const end=source.indexOf('function esSoloConsulta()');
+  const els=new Map(),$=id=>{if(!els.has(id))els.set(id,{id,innerHTML:'',textContent:'',classList:{add(){},remove(){}},append(){}});return els.get(id);};
+  const modalBody={id:'dua-modal-body',innerHTML:'',append(){}};
+  const modal={classList:{removed:[],add(){},remove(c){this.removed.push(c);}}};
+  els.set('dua-modal-body',modalBody);els.set('dua-modal',modal);
+  els.set('confirmar-pendiente',{});els.set('descartar-pendiente',{});els.set('cerrar-pendiente',{});els.set('actualizar-pendiente',{});
+  let retriedReq=null,discardedReq=null;
+  const ctx=vm.createContext({
+    $,esc:s=>String(s??''),confirm:()=>true,toast(){},cargarAreaActiva:async()=>{},
+    syncClient:{
+      queue:[
+        {payload:{requestId:'req-ok-1',tipo:'ASISTENCIA',deporte:'Tenis',categoria:'Sub 12',equipo:'A',fecha:'2026-12-04'}},
+        {payload:{requestId:'req-err-2',tipo:'EVALUACION',deporte:'Colonia',categoria:'6 años',equipo:'B',fecha:'2026-12-04'},error:'Conflicto simulado'}
+      ],
+      reviewAndRetry:async id=>{retriedReq=id;},
+      discardFirst:async id=>{discardedReq=id;},
+      flush:async()=>{},read:async()=>({})
+    }
+  });
+  vm.runInContext(source.slice(start,end),ctx);
+  await ctx.revisarPendiente();
+  assert.match(modalBody.innerHTML,/Conflicto simulado/);
+  assert.match(modalBody.innerHTML,/Colonia/);
+  await els.get('confirmar-pendiente').onclick();
+  assert.equal(retriedReq,'req-err-2');
+  await els.get('descartar-pendiente').onclick();
+  assert.equal(discardedReq,'req-err-2');
+});
+
+test('todo el código HTML y JS público está libre de Google Analytics / gtag',()=>{
+  const path=require('node:path');
+  const banned=[new RegExp('google'+'tagmanager','i'),new RegExp('google-'+'analytics','i'),new RegExp('G-'+'HPX70B00SH','i')];
+  const skip=new Set(['.git','node_modules']);
+  const hits=[];
+  (function walk(dir){
+    for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+      if(skip.has(entry.name))continue;
+      const full=path.join(dir,entry.name);
+      if(entry.isDirectory()){walk(full);continue;}
+      if(!/\.(html|js|mjs|cjs|ts)$/i.test(entry.name))continue;
+      if(full.endsWith(path.join('tests','muni360-review-fixes.test.cjs')))continue;
+      const txt=fs.readFileSync(full,'utf8');
+      if(banned.some(re=>re.test(txt)))hits.push(path.relative('.',full));
+    }
+  })('.');
+  assert.deepEqual(hits,[]);
+});

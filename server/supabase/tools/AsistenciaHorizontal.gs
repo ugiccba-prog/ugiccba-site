@@ -26,7 +26,7 @@ function tablasAsistenciaHorizontalUGI(state,activity){
   var aliases=g.aliases.get(norm(name)),id=r.jugadorId?'id:'+r.jugadorId:aliases&&aliases.size===1?Array.from(aliases)[0]:'nombre:'+norm(name);
   if(!g.people.has(id))g.people.set(id,{name:inactive.has(id)?name+' (baja)':name,marks:new Map()});
   g.dates.add(date);activityDates.add(date);
-  var match=String(r.estado||'').match(/^([PAT])(?:\s*\||\s*$)/);if(!match)return;
+  var match=String(r.estado||'').match(/^([PAT])(?:\s*\||\s+Sem:[VARN]\s*$|\s*$)/);if(!match)return;
   var marks=g.people.get(id).marks;if(!marks.has(date))marks.set(date,new Set());var withFood=food&&['P','T'].indexOf(match[1])>=0&&/(?:^|\|)\s*(?:🍴\s*)?(?:Comida|Comedor)\s*(?:\||$)/i.test(String(r.estado||''));marks.get(date).add(match[1]+(withFood?' 🍴':''));
  });
  Array.from(groups.values()).sort(function(a,b){return a.cat.localeCompare(b.cat,'es',{numeric:true})||a.eq.localeCompare(b.eq,'es',{numeric:true});}).forEach(function(g){

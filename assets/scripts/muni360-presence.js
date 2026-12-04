@@ -15,7 +15,7 @@
   date.value=Muni360Time.dateIso();let request=0;
   find('mp-today').onclick=()=>{date.value=Muni360Time.dateIso();refresh();};
   date.onchange=refresh;find('mp-refresh').onclick=refresh;refreshCurrent=refresh;
-  const row=(label,x,total=false)=>'<tr'+(total?' class="mp-total"':'')+'><th scope="row">'+esc(label)+'</th><td>'+ (x.sinRegistros?'Sin registros':x.presentes)+'</td></tr>';
+  const row=(label,x,total=false)=>'<tr'+(total?' class="mp-total"':'')+'><th scope="row">'+esc(label)+'</th><td>'+ (x.sinRegistros?'Sin registros':(Number(x.presentes)||0))+'</td></tr>';
   async function refresh(){
    const seq=++request,selected=date.value;results.replaceChildren();
    if(!selected||Muni360Time.dateIso(selected)!==selected){status.textContent='Elegí una fecha válida.';return;}

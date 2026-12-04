@@ -180,6 +180,7 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
   var props=PropertiesService.getScriptProperties(),key='sb_publishable_TbXCJ2YSkmPcNDjio7kgAg_Kzzz1lSs',secret=props.getProperty('UGI_SUPABASE_MAINTENANCE_KEY')||props.getProperty('UGI_SUPABASE_IMPORT_KEY'),url='https://kaalffshnrkxviqaymhv.supabase.co';
   if(!secret)throw Error('Falta la credencial privada institucional.');
   function rpc(name,args){var r=UrlFetchApp.fetch(url+'/rest/v1/rpc/'+name,{method:'post',contentType:'application/json',headers:{apikey:key},payload:JSON.stringify(Object.assign({},args,{p_secret:secret})),muteHttpExceptions:true});if(r.getResponseCode()!==200)throw Error('El puente no confirmó '+name+' (HTTP '+r.getResponseCode()+').');return JSON.parse(r.getContentText());}
+  var startedAt=Date.now();
   // Process a queued owner reset under the same script lock as normal projections.
   var syncInputs=!(opciones&&opciones.soloPlantillas);
   var reset=syncInputs?rpc('mc_reset_worker',{p_action:'list'}):null;
@@ -260,7 +261,7 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
    }catch(fallo){failed.push({activity:job.activity,message:registrarFalloProyeccionUGI(rpc,job,fallo)});}
   });
   // La proyección no altera la entrada del padrón.
-  if(syncInputs&&!reset.pending)rpc('mc_worker_targets',{}).forEach(function(t){actualizarStagingPadronUGI(t,rpc,props);});
+  if(syncInputs&&!reset.pending)rpc('mc_worker_targets',{}).forEach(function(t){if(Date.now()-startedAt<240000)actualizarStagingPadronUGI(t,rpc,props);});
   console.log('MUNI360_SUPABASE_SYNC '+JSON.stringify({verified:verified,failed:failed.length}));
   // Las demás planillas ya se procesaron; el disparador igual informa el fallo.
   if(failed.length)throw Error('No se actualizaron '+failed.length+' planilla(s) y las demás siguieron: '+failed[0].message);
@@ -389,7 +390,7 @@ function prepararCargaPadronUGI(sheet,head,rows){
  var want=CARGA_PADRON_ENCABEZADO_UGI;
  if(head&&want.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return false;
  var libro=Sheets.Spreadsheets.get(sheet,{fields:'properties.locale,sheets(properties,protectedRanges,conditionalFormats)'});
- var separador=separadorFormulasUGI(libro.properties.locale);
+ var separador=typeof separadorFormulasUGI==='function'?separadorFormulasUGI((libro.properties||{}).locale):';';
  var tab=libro.sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
  var gid=tab&&tab.properties;
  if(!gid)throw Error('Falta la pestaña CargaPadron.');
@@ -459,7 +460,7 @@ function tablasAsistenciaHorizontalUGI(state,activity){
   var aliases=g.aliases.get(norm(name)),id=r.jugadorId?'id:'+r.jugadorId:aliases&&aliases.size===1?Array.from(aliases)[0]:'nombre:'+norm(name);
   if(!g.people.has(id))g.people.set(id,{name:inactive.has(id)?name+' (baja)':name,marks:new Map()});
   g.dates.add(date);activityDates.add(date);
-  var match=String(r.estado||'').match(/^([PAT])(?:\s*\||\s*$)/);if(!match)return;
+  var match=String(r.estado||'').match(/^([PAT])(?:\s*\||\s+Sem:[VARN]\s*$|\s*$)/);if(!match)return;
   var marks=g.people.get(id).marks;if(!marks.has(date))marks.set(date,new Set());var withFood=food&&['P','T'].indexOf(match[1])>=0&&/(?:^|\|)\s*(?:🍴\s*)?(?:Comida|Comedor)\s*(?:\||$)/i.test(String(r.estado||''));marks.get(date).add(match[1]+(withFood?' 🍴':''));
  });
  Array.from(groups.values()).sort(function(a,b){return a.cat.localeCompare(b.cat,'es',{numeric:true})||a.eq.localeCompare(b.eq,'es',{numeric:true});}).forEach(function(g){
@@ -632,7 +633,7 @@ function prepararEquiposUGI(sheet){
  if(EQUIPOS_ENCABEZADO_UGI.some(function(v,i){return head[i]!==v;}))Sheets.Spreadsheets.Values.update({values:[EQUIPOS_ENCABEZADO_UGI]},sheet,"'Equipos'!A1:E1",{valueInputOption:'RAW'});
  // Las fórmulas se interpretan con la configuración regional de la planilla: en es_AR el
  // separador de argumentos es «;». Se elige por la configuración y se comprueba el resultado.
- var locale=(Sheets.Spreadsheets.get(sheet,{fields:'properties.locale'}).properties||{}).locale,sep=separadorFormulasUGI(locale),rango="'"+EQUIPOS_LISTAS_UGI+"'!A1:C"+(EQUIPOS_FILAS_UGI+1);
+ var locale=((libro.properties||{}).locale)||((Sheets.Spreadsheets.get(sheet,{fields:'properties.locale'}).properties||{}).locale),sep=separadorFormulasUGI(locale),rango="'"+EQUIPOS_LISTAS_UGI+"'!A1:C"+(EQUIPOS_FILAS_UGI+1);
  Sheets.Spreadsheets.Values.update({values:formulasListasEquiposUGI(sep)},sheet,rango,{valueInputOption:'USER_ENTERED'});
  var prueba=(Sheets.Spreadsheets.Values.get(sheet,"'"+EQUIPOS_LISTAS_UGI+"'!A2").values||[[]])[0][0];
  if(String(prueba)==='#ERROR!')Sheets.Spreadsheets.Values.update({values:formulasListasEquiposUGI(sep===';'?',':';')},sheet,rango,{valueInputOption:'USER_ENTERED'});

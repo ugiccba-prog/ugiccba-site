@@ -100,10 +100,10 @@ function versionesEquipos(versions,actor,activity,state){
   }catch(_){return false;}
  }));
 }
-export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate}){
+export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate,geminiApiKey='',comunidadEnabled=false}){
  const service=(action,p)=>rpc('mc_service',{p_action:action,p});
  return async function handle(input){
-  if(typeof input.path==='string'&&input.path.startsWith('/api/comunidad/'))return handleComunidad({rpc,verify,notify},input);
+  if(typeof input.path==='string'&&input.path.startsWith('/api/comunidad/'))return handleComunidad({rpc,verify,notify,comunidadEnabled},input);
   if(input.path==='/api/surveys/public'||input.path==='/api/surveys/submit')return handlePublicSurveys({path:input.path,body:input.body||{},rpc,now:now()});
   const identity=await verify(input.token),targetUid=input.body.uid,d={...input.body};
   for(const k of ['token','idToken','actor','uid','rol','areas','capabilities','path','nombreRegistro','equipos'])delete d[k];
@@ -146,7 +146,7 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
   }
   if(input.path.startsWith('/api/competencia/'))return handleCompetencia({actor,owner,path:input.path,body:d,rpc,service});
   if(input.path==='/api/dashboard')return dashboard(actor,owner,d,service,now());
-  if(input.path.startsWith('/api/inteligencia/'))return handleInteligencia({actor,owner,path:input.path,body:d,rpc,now:now(),aiGenerate});
+  if(input.path.startsWith('/api/inteligencia/'))return handleInteligencia({actor,owner,path:input.path,body:d,rpc,now:now(),aiGenerate,geminiApiKey});
   if(input.path.startsWith('/api/surveys/'))return handleSurveys({actor,owner,path:input.path,body:d,rpc,now:now()});
   if(input.path==='/api/sheets/projection'){
    if(actor.id!==owner||actor.rol!=='Dirección UGI')throw new AccessError('PERMISOS','Sólo Dirección UGI administra las planillas.');
@@ -239,15 +239,21 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
   }
   if(d.tipo==='PADRON_SYNC'){const snapshot=await rpc('mc_staging_snapshot',{p_uid:actor.id,p_activity:d.deporte});d.rows=snapshot.rows;d.equipos=snapshot.equipos??undefined;d.snapshotRevision=snapshot.revision;}
   for(let attempt=0;attempt<4;attempt++){
+   if(d.tipo==='LECTURA'&&d.temporada&&equipoRestringido(actor,d.deporte))throw new AccessError('PERMISOS','No tenés acceso a temporadas archivadas.');
    const loadArgs={uid:actor.id,activity:d.deporte,...(d.temporada&&d.tipo==='LECTURA'?{archive:d.temporada}:{}),...(scoped?{scope:'operation',category:d.categoria||'',team:d.equipo||'',recordKey:claveRegistro(),...(d.tipo==='EVALUACION'&&d.subjectId?{recordKeyLegacy:[d.fecha,d.categoria,d.equipo,d.jugador]}:{})}:{}),dnis:[...(d.jugadores||[]).map(j=>j.dni).filter(Boolean),...(d.grupos||[]).flatMap(g=>(g.jugadores||[]).map(j=>j.dni).filter(Boolean)),...(d.ficha?.dni?[d.ficha.dni]:[]),...(d.rows||[]).map(r=>String(r.dni??'').replace(/[.\s]/g,'')).filter(x=>/^\d{7,8}$/.test(x))]};
    const loaded=await service('load',loadArgs),current=actorFrom(loaded.actor,areas,now(),owner);
    if(['ASISTENCIA','EVALUACION','RECONOCIMIENTO'].includes(d.tipo)&&!loaded.state.padron.some(p=>p.activo!==false&&norm(p.categoria)===norm(d.categoria)&&norm(p.equipo)===norm(d.equipo))&&await probarNombreAnterior(current)){attempt--;continue;}
    authorize(current,d);
    if(d.tipo==='LECTURA'){
     const scopedCoach=equipoRestringido(current,d.deporte);
+    if(d.temporada&&scopedCoach)throw new AccessError('PERMISOS','No tenés acceso a temporadas archivadas.');
     const out=visible(loaded.state,current,d.deporte);out.asistencia=out.asistencia.map(r=>({...r,estado:r.estado+(r.puntosCiudad?' | Pts:'+r.puntosCiudad:'')+(r.clima&&r.clima!=='N'?' | Clima:'+r.clima:'')}));
-    let backup=null;if(current.id===owner){try{backup=await rpc('mc_backup_status',{p_uid:current.id});}catch(_){/* Optional status must not block access to confirmed records. */}}
-    return {ok:true,...out,versiones:scopedCoach?versionesEquipos(loaded.versions,current,d.deporte,out):loaded.versions,temporada:loaded.meta.temporada,version:loaded.meta.version,archivos:scopedCoach?[]:loaded.archives,...(scopedCoach?{scopeEquipos:true,evaluacionesHabilitadas:evaluacionesHabilitadas(current,d.deporte),accessVersion:current.version}:{}),sheetsStatus:loaded.meta.projectedVersion>=loaded.meta.version?'synced':'pending',backup};
+    let backup=null,sheetsStatus=loaded.meta.projectedVersion>=loaded.meta.version?'synced':'pending';
+    if(current.id===owner){
+     try{backup=await rpc('mc_backup_status',{p_uid:current.id});}catch(_){/* Optional status must not block access to confirmed records. */}
+     try{const st=await rpc('mc_sheet_status',{p_uid:current.id,p_activity:d.deporte});if(st&&typeof st.estado==='string')sheetsStatus=st.estado==='sincronizado'?'synced':'pending';}catch(_){/* Fallback to version comparison before migration 034. */}
+    }
+    return {ok:true,...out,versiones:scopedCoach?versionesEquipos(loaded.versions,current,d.deporte,out):loaded.versions,temporada:loaded.meta.temporada,version:loaded.meta.version,archivos:scopedCoach?[]:loaded.archives,...(scopedCoach?{scopeEquipos:true,evaluacionesHabilitadas:evaluacionesHabilitadas(current,d.deporte),accessVersion:current.version}:{}),sheetsStatus,backup};
    }
    if(d.tipo==='PADRON_SYNC'){loaded.registry=await institutionalRegistry(rpc,current,d.deporte,d.rows,loaded);loaded.registry.grupos=await catalogoGrupos(rpc,current,d.deporte);loaded.registry.equipos=d.equipos;}
    const payload=prepare(loaded,d,current,undefined,hashBase),result=await rpc('mc_commit',{p:payload});if(!result.retry)return result;

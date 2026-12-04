@@ -1,18 +1,8 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HPX70B00SH"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    // Sin Google Signals ni personalización de anuncios: el sitio lo usan familias y menores.
-    gtag('config', 'G-HPX70B00SH', { allow_google_signals: false, allow_ad_personalization_signals: false });
-  </script>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Portal oficial de Jugadores y Jugadoras UGI - Club Ciudad de Buenos Aires. Gimnasio mental en 3 minutos, check-in del día, juegos, guías y diploma." />
   <meta name="theme-color" content="#59bde9" />
@@ -39,6 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+</head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
@@ -113,7 +104,7 @@
             </button>
           </div>
 
-          <div class="semaforo-feedback-box" id="sem-feedback">
+          <div class="semaforo-feedback-box" id="sem-feedback" role="status" aria-live="polite">
             <h3 id="sem-fb-title"></h3>
             <p id="sem-fb-text"></p>
             
@@ -197,9 +188,14 @@
     let breathingInterval = null;
 
     semBtns.forEach(btn => {
+      btn.setAttribute("aria-pressed", "false");
       btn.addEventListener("click", () => {
-        semBtns.forEach(b => b.classList.remove("selected"));
+        semBtns.forEach(b => {
+          b.classList.remove("selected");
+          b.setAttribute("aria-pressed", "false");
+        });
         btn.classList.add("selected");
+        btn.setAttribute("aria-pressed", "true");
         const estado = btn.getAttribute("data-estado");
         semFeedback.style.display = "block";
 
@@ -210,15 +206,15 @@
 
         if (estado === "verde") {
           semFbTitle.textContent = "¡Excelente estado! Estás en Verde";
-          semFbText.innerHTML = "Estás con buena energía y tranquilidad. Es el momento perfecto para disfrutar del juego, probar cosas nuevas sin miedo y contagiar buena onda a tu equipo.";
+          semFbText.textContent = "Estás con buena energía y tranquilidad. Es el momento perfecto para disfrutar del juego, probar cosas nuevas sin miedo y contagiar buena onda a tu equipo.";
           breathingBox.style.display = "none";
         } else if (estado === "amarillo") {
           semFbTitle.textContent = "Alerta temprana: Estás en Amarillo";
-          semFbText.innerHTML = "Es normal sentir nervios, dudas o cansancio antes de jugar. Hacé una pausa, recordá tu frase ancla y respirá hondo para bajar la intensidad antes de entrar a la cancha.";
+          semFbText.textContent = "Es normal sentir nervios, dudas o cansancio antes de jugar. Hacé una pausa, recordá tu frase ancla y respirá hondo para bajar la intensidad antes de entrar a la cancha.";
           startBreathingExercise(30);
         } else if (estado === "rojo") {
           semFbTitle.textContent = "Emoción intensa: Estás en Rojo";
-          semFbText.innerHTML = "Si sentís bronca o frustración, parar un segundo es de crack. En este estado la cabeza se nubla: primero respiramos para bajar las pulsaciones y después volvemos al juego.";
+          semFbText.textContent = "Si sentís bronca o frustración, parar un segundo es de crack. En este estado la cabeza se nubla: primero respiramos para bajar las pulsaciones y después volvemos al juego.";
           startBreathingExercise(30);
         }
       });

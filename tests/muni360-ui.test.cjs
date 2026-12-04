@@ -13,9 +13,9 @@ test('comparación muestra dimensiones reales, radar opcional y evolución filtr
  assert.deepEqual(ui.evaluationTrend(data,{...opts,player:'Ana'}),[{date:'2026-11-17',value:8}]);
  assert.ok(!ui.comparison(data,{...opts,players:['Ana','Ana']}).includes('Radar y evolución comparada'));
 });
-test('avisos y horarios se filtran sin crear contenido y escapan texto externo',()=>{
+test('avisos y horarios se filtran sin crear contenido y muestran estado pausado de Comunidad',()=>{
  const items=[{actividad:'Hockey',categoria:'Sub 16',equipo:'A',titulo:'<img onerror=x>',detalle:'Mensaje'},{actividad:'Hockey',categoria:'Sub 19',equipo:'B'},{actividad:'General',titulo:'General'},{actividad:'Otro deporte'}];
  const c={activity:'Hockey',cat:'Sub 16',eq:'A'};assert.equal(ui.filterFeed(items,c).length,2);
- const v=ui.feed({items,loaded:true},c);assert.ok(!v.includes('<img onerror=x>'));assert.ok(v.includes('&lt;img onerror=x&gt;'));
+ const v=ui.feed({items,loaded:true},c);assert.ok(!v.includes('<img onerror=x>'));assert.match(v,/Próximamente|pausa/);
  assert.match(ui.agenda([],'Hockey'),/Todavía no hay horarios publicados/);assert.ok(!ui.feed({items}, {...c,demo:true}).includes('Mensaje'));
 });
