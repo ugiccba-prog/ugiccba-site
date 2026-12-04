@@ -1,5 +1,14 @@
 # Muni360 · Despliegue de cambios en Supabase y Google Sheets
 
+## Migración 037 y función v35 (revisión integral) · 04/12/2026
+
+Despliegue en producción (`kaalffshnrkxviqaymhv`) ejecutado el 04/12/2026:
+
+1. **Base de datos:** migración `037_seguridad_y_estabilidad` (`20261204132742`) aplicada después de la `036`. Endurece `comunidad.service`, `reset_pruebas`, `grupos_aplicar`, `worker_jobs_base`, `mc_surveys`, `notices`/`source_tasks`, `inteligencia_scan`, `mc_competencia`, poda `teams` en `mc_private.service`, tolera formato legado en `groups_without_attendance` y agrega políticas RLS `deny_direct` explícitas en `mc_private`.
+2. **Edge Function:** `muni360` **v35** desplegada con los 11 archivos (`verify_jwt: false`, `ezbr_sha256: 07bac922a792918a392c337e48af2cea41b7fdc47156fdaed3e602eed31931c3`) tras validación previa en `muni360-verificacion` (`verify_jwt: true`, v8) y restauración del stub `410` (v9). Descarga cotejada 11/11 contra `server/supabase/functions/muni360/`. Por defecto `COMUNIDAD_ENABLED` permanece deshabilitada (`/api/comunidad/*` responde `503 NO_DISPONIBLE`).
+3. **Asesores de seguridad (`get_advisors`):** cero errores y cero advertencias; sólo 2 avisos informativos (`INFO`) `rls_enabled_no_policy` en `mc_private.demo_runs` y `mc_private.demo_run_records`.
+4. **Pendiente manual del equipo:** ejecutar `git push` para publicar el frontend (`muni360/`, `comunidad/` en «Próximamente» y todo el sitio sin Google Analytics), correr `clasp push` desde la carpeta privada `apps-script-madre` si se aplican los ajustes de `server/supabase/tools/*.gs`, y configurar el secreto opcional `GEMINI_API_KEY` en Supabase si se habilita IA externa en Inteligencia.
+
 ## Panel de asistencia por categoría y grupo · 02/12/2026
 
 Cambio validado en la copia local. La Edge Function usa la misma regla de marcas de asistencia para presentes diarios, el total de actividad y el detalle de categorías y equipos. Las marcas sin registrar y los estados antiguos que no equivalen a Presente, Tarde o Ausente quedan fuera del porcentaje. El semáforo sigue contando las observaciones por separado.

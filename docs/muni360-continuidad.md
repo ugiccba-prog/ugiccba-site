@@ -1,4 +1,11 @@
-# Muni360 · Continuidad vigente al 02/12/2026
+# Muni360 · Continuidad vigente al 04/12/2026
+
+## Revisión integral, retiro de GA4 y despliegue · 04/12/2026
+
+- **Base y Edge Function (`kaalffshnrkxviqaymhv`):** migración `037_seguridad_y_estabilidad` (`20261204132742`) aplicada el 04/12/2026 (endurecimiento de `comunidad.service`, `reset_pruebas`, `grupos_aplicar`, `worker_jobs_base`, `mc_surveys`, `notices`/`source_tasks`, `inteligencia_scan`, `mc_competencia`, poda de `teams` en `mc_private.service`, formato legado en `groups_without_attendance` y políticas RLS `deny_direct` en `mc_private`). Edge Function `muni360` **v35** desplegada con los 11 archivos (`verify_jwt: false`, `ezbr_sha256: 07bac922a792918a392c337e48af2cea41b7fdc47156fdaed3e602eed31931c3`) y cotejada 11/11 contra el repositorio tras descargarla; `muni360-verificacion` (v9, `verify_jwt: true`) restaurada al stub HTTP 410. `get_advisors(security)` sin errores ni advertencias (únicamente 2 avisos `INFO` `rls_enabled_no_policy` en `mc_private.demo_runs` y `mc_private.demo_run_records`). En `edge_logs` posteriores a la migración el puente institucional ejecutó llamadas HTTP 200 sin errores.
+- **Comunidad en pausa («Próximamente»):** `comunidad/index.html` reemplazada por una página informativa (`script-src 'none'`, sin Firebase ni analítica), la pestaña Avisos en los portales muestra un aviso de módulo en preparación y `/api/comunidad/*` responde `503 NO_DISPONIBLE` mientras `COMUNIDAD_ENABLED` no sea `'true'`, manteniendo el endurecimiento SQL de `037` listo para cuando se habilite.
+- **Retiro de Google Analytics y Gimnasio Mental:** se eliminó Google Analytics (`G-HPX70B00SH`, `gtag.js` y dominios asociados en HTML, JS y CSP) de todo el repositorio. En los juegos clásicos (`apps/training/{reaccion,stroop,vision}.html`) la práctica por defecto es anónima y el envío al ranking quedó optativo mediante `#chk-ranking`, con avisos accesibles en pantalla y mejoras de foco/teclado.
+- **Portales Muni360, Competencia, puente y CI:** ingreso unificado en portales separados acotado a `ugiccba@gmail.com` con `canManageUsers`, limpieza de vistas privadas al cerrar sesión o vencer autorización, script de `encuesta/index.html` extraído a `assets/scripts/muni360-encuesta.js` con CSP sin `'unsafe-inline'`, guarda de edición en `competencia/index.html`, mejoras de seguridad y saneamiento en `server/supabase/tools/*.gs`, flujos de CI, pruebas automáticas y documentación sin correos/rutas personales.
 
 ## Portada y funcionamiento de Muni360 · 02/12/2026
 
@@ -31,17 +38,18 @@ Pasaron 229 pruebas de Muni360, 199 del servidor en PGlite y 15 del Gimnasio Men
 
 Los cambios quedaron en la copia local. Las pruebas de acceso y notificaciones usaron Google y FCM simulados.
 
-## Estado vigente al 02/12/2026
+## Estado vigente al 04/12/2026
 
 Esta sección es la referencia actual para continuar. Las notas de abajo documentan etapas anteriores y no indican la rama, el backend ni las carpetas que deben usarse hoy.
 
-- **Código:** `main` con el [PR #34](https://github.com/ugiccba-prog/ugiccba-site/pull/34) integrado.
-- **Edge Function:** `muni360` v34 con `verify_jwt: false` (publicada el 01/12 a las 21:40 ART). Se conserva `muni360-verificacion` (v7) como función de prueba.
-- **Base:** migraciones hasta la **036** (piloto `mp_private` y funciones `mp_*` retirados). 25 usuarios, 25 actividades, 0 personas y 0 grupos. Equipos habilitado en Colonia y Hockey sobre Patines Caballeros.
+- **Código:** `main` local actualizado con la revisión integral del 04/12/2026 y `muni360/` recompilado (pendiente `git push` manual).
+- **Edge Function:** `muni360` **v35** con `verify_jwt: false` (`ezbr_sha256: 07bac922a792918a392c337e48af2cea41b7fdc47156fdaed3e602eed31931c3`), cotejada 11/11 contra el repositorio. Se conserva `muni360-verificacion` (v9, `verify_jwt: true`) con stub HTTP 410.
+- **Base:** migraciones hasta la **037** (`037_seguridad_y_estabilidad`, `20261204132742`), piloto `mp_private` y funciones `mp_*` retirados. Revisión de seguridad sin errores ni advertencias (`0 ERROR/WARN`, 2 `INFO` en `mc_private.demo_runs` y `mc_private.demo_run_records`).
+- **Comunidad y analítica:** Comunidad pausada como «Próximamente» en web, portales y backend (`COMUNIDAD_ENABLED` deshabilitada por defecto); Google Analytics retirado de todo el repositorio.
 - **Planillas:** cada actividad usa «Muni360 Oficial · <actividad>» en la carpeta `Muni360 › 01 · Planillas por Actividad (Oficiales)`, junto con `Muni360 · Planilla madre` y `Muni360 · Padrón general`. Las 25 planillas anteriores (`Muni360 - Supabase - <actividad>`) están en la papelera de `ugiccba@gmail.com`.
-- **Puente institucional:** proyecto nuevo de Apps Script vinculado a `Muni360 · Planilla madre` (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), publicado desde la carpeta privada del puente `apps-script-madre` con 4 archivos (`PuenteUtilidades` `ceb6bfa6…`, `MantenimientoOriginal` `dbebee7c…` con el aviso semanal de asistencia, `SheetsInstitucional` `087bd782…`, `PlantillasMuni360` `93256dd6…`), 9 propiedades del script y único disparador `tareasSupabaseUGI` cada 5 minutos. La madre anterior (`Muni360 · Planilla Madre de Control (Oficial)`, `1s8bmpNq_4RkxKQjm2Rn2_fBqZ7aWrI8suetSSxix-uA`) está en la papelera de `ugiccba@gmail.com` (sin vaciar).
-- **Portal:** `/muni360/` coincide con `main` (SHA-256 `d146fc69…`). Los controles de planilla están en la pestaña Padrón.
-- El recambio y su verificación están en las secciones del 02/12/2026 al final de este archivo.
+- **Puente institucional:** proyecto de Apps Script vinculado a `Muni360 · Planilla madre` (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), carpeta privada `apps-script-madre`; las fuentes `server/supabase/tools/*.gs` quedaron actualizadas en el repo (pendiente `clasp push` manual desde la carpeta privada para aplicar esos ajustes en Apps Script). Opcional: configurar el secreto `GEMINI_API_KEY` en Supabase si se habilita IA externa en Inteligencia.
+- **Portal:** `/muni360/` recompilado con `npm run build:muni360-public` (se publica vía `git push` a `main` en GitHub Pages). Los controles de planilla están en la pestaña Padrón.
+- El recambio anterior y su verificación están en las secciones del 02/12/2026 al final de este archivo.
 
 ### Verificación previa al recambio · 02/12/2026
 
