@@ -18,7 +18,8 @@ function sanitizeCase(c){
   metrics.jugadoresCount=metrics.jugadores.length;
   delete metrics.jugadores;
  }
- const notes=Array.isArray(c?.notes)?c.notes.slice(-5).map(n=>({at:n.at,rol:n.rol||'',action:n.action,note:n.note||''})):[];
+ const notes=Array.isArray(c?.notes)?c.notes:[];
+ const lastNote=notes.length?notes[notes.length-1]:null;
  return {
   activity:c.activity,
   categoria:c.categoria||'',
@@ -30,7 +31,8 @@ function sanitizeCase(c){
   summary:c.summary,
   due_at:c.due_at,
   metrics,
-  notes
+  notesCount:notes.length,
+  lastAction:lastNote?{at:lastNote.at,rol:lastNote.rol||'',action:lastNote.action}:null
  };
 }
 
@@ -47,7 +49,7 @@ function sanitizeSurveys(surveys){
    summary:(sum.summary||[]).map(q=>{
     if(q.type==='scale')return {label:q.label,avg:q.avg,count:q.count};
     if(q.type==='single'||q.type==='multi')return {label:q.label,counts:q.counts,count:q.count};
-    return {label:q.label,count:q.count,texts:(q.texts||[]).slice(0,5)};
+    return {label:q.label,count:q.count};
    })
   };
  });
@@ -88,39 +90,48 @@ function buildFallbackAnalysis(cases,surveys,single){
  return lines.join('\n');
 }
 
-function buildAiPrompt(cases,surveys,single){
- const cleanCases=cases.map(sanitizeCase);
- const cleanSurveys=sanitizeSurveys(surveys);
+function buildAiSystemInstruction(single){
  const scope=single?'Analizá esta alerta puntual de Muni360':'Analizá las alertas activas de Muni360';
  return [
   'Sos asistente de coordinación deportiva y pedagógica de Muni360 (Club Ciudad de Buenos Aires, enfoque UGI y DUA).',
   `${scope} y redactá una recomendación breve, clara y accionable en español rioplatense (3 a 5 viñetas, máximo 180 palabras).`,
   'Incluí: (1) lectura rápida de prioridad/causa probable según métricas, (2) pasos concretos para el profe/coordinación y familias, (3) cuándo conviene usar un cuestionario anónimo.',
-  'No inventes datos ni nombres propios; apoyate sólo en este JSON:',
+  'No inventes datos ni nombres propios; apoyate sólo en el JSON numérico y de conteos recibido.'
+ ].join('\n');
+}
+
+function buildAiPrompt(cases,surveys,single){
+ const cleanCases=cases.map(sanitizeCase);
+ const cleanSurveys=sanitizeSurveys(surveys);
+ return [
+  buildAiSystemInstruction(single),
   JSON.stringify({cases:cleanCases.slice(0,15),surveys:cleanSurveys.slice(0,8)})
  ].join('\n\n');
 }
 
-async function callGeminiEndpoints({apiKey,model,prompt}){
+async function callGeminiEndpoints({apiKey,model,systemInstruction,dataJson}){
  const safeModel=encodeURIComponent(model||'gemini-2.5-flash');
- const encodedKey=encodeURIComponent(apiKey);
  const endpoints=[
-  `https://aiplatform.googleapis.com/v1/publishers/google/models/${safeModel}:generateContent?key=${encodedKey}`,
-  `https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent?key=${encodedKey}`
+  `https://aiplatform.googleapis.com/v1/publishers/google/models/${safeModel}:generateContent`,
+  `https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent`
  ];
  const payload=JSON.stringify({
-  contents:[{role:'user',parts:[{text:prompt}]}],
+  systemInstruction:{parts:[{text:systemInstruction}]},
+  contents:[{role:'user',parts:[{text:dataJson}]}],
   generationConfig:{temperature:0.25,maxOutputTokens:800}
  });
  for(const url of endpoints){
   try{
    const res=await fetch(url,{
     method:'POST',
-    headers:{'Content-Type':'application/json'},
+    headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
     body:payload,
     signal:AbortSignal.timeout(12000)
    });
-   if(!res.ok)continue;
+   if(!res.ok){
+    await res.body?.cancel().catch(()=>{});
+    continue;
+   }
    const data=await res.json().catch(()=>null);
    const parts=data?.candidates?.[0]?.content?.parts;
    const text=Array.isArray(parts)
@@ -132,7 +143,7 @@ async function callGeminiEndpoints({apiKey,model,prompt}){
  return '';
 }
 
-export async function handleInteligencia({actor,owner,path,body,rpc,now,aiGenerate}){
+export async function handleInteligencia({actor,owner,path,body,rpc,now,aiGenerate,geminiApiKey=''}){
  if(actor.id!==owner&&!['Coordinación','Dirección UGI'].includes(actor.rol)){
   throw new AccessError('PERMISOS','El módulo de Inteligencia requiere autorización de Coordinación o Dirección.');
  }
@@ -142,7 +153,8 @@ export async function handleInteligencia({actor,owner,path,body,rpc,now,aiGenera
   const status=body.status==null?'activas':String(body.status);
   if(!LIST_STATUS.has(status))throw new AccessError('VALIDACION','Estado de filtro inválido.',400);
   const activities=sanitizeActivities(body.activities,actor.areas);
-  return rpc('mc_inteligencia',{p_action:'list',p:{uid:actor.id,status,activities,now:nowIso}});
+  const res=await rpc('mc_inteligencia',{p_action:'list',p:{uid:actor.id,status,activities,now:nowIso}});
+  return {...res,aiConfigured:Boolean(res?.aiConfigured||String(geminiApiKey||'').trim())};
  }
 
  if(path==='/api/inteligencia/scan'){
@@ -168,16 +180,20 @@ export async function handleInteligencia({actor,owner,path,body,rpc,now,aiGenera
   const ctx=await rpc('mc_inteligencia',{p_action:'ai_context',p:{uid:actor.id,caseId:caseId||null,activities,now:nowIso}});
   const cases=Array.isArray(ctx?.cases)?ctx.cases:[];
   const surveys=Array.isArray(ctx?.surveys)?ctx.surveys:[];
-  const apiKey=typeof ctx?.apiKey==='string'?ctx.apiKey.trim():'';
+  const envKey=typeof geminiApiKey==='string'?geminiApiKey.trim():'';
+  const apiKey=envKey||(typeof ctx?.apiKey==='string'?ctx.apiKey.trim():'');
   const model=typeof ctx?.model==='string'&&ctx.model.trim()?ctx.model.trim():'gemini-2.5-flash';
   const fallback=buildFallbackAnalysis(cases,surveys,Boolean(caseId));
   if(!cases.length)return {ok:true,analysis:fallback,source:'asistente'};
-  const prompt=buildAiPrompt(cases,surveys,Boolean(caseId));
+  const single=Boolean(caseId);
+  const prompt=buildAiPrompt(cases,surveys,single);
+  const systemInstruction=buildAiSystemInstruction(single);
+  const dataJson=JSON.stringify({cases:cases.map(sanitizeCase).slice(0,15),surveys:sanitizeSurveys(surveys).slice(0,8)});
   let text='';
   if(typeof aiGenerate==='function'){
    try{text=String(await aiGenerate({prompt,model,apiKey,cases:cases.map(sanitizeCase),surveys:sanitizeSurveys(surveys)})||'').trim();}catch(_){text='';}
   }else if(apiKey){
-   text=await callGeminiEndpoints({apiKey,model,prompt});
+   text=await callGeminiEndpoints({apiKey,model,systemInstruction,dataJson});
   }
   if(text)return {ok:true,analysis:text,source:'ia',model};
   return {ok:true,analysis:fallback,source:'asistente'};

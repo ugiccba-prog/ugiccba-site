@@ -65,7 +65,6 @@ Centralizar los recursos pedagógicos, las herramientas de convivencia y el sist
 * **Backend activo (`server/supabase/`, `supabase-1.0.0`):** Edge Function `muni360` (versión 26, desplegada el 28/11/2026) y base PostgreSQL privada con RLS en **Supabase Free**. Verifica los tokens de **Firebase Authentication (Spark, acceso con Google)** antes de cada operación, aplica control de concurrencia y registra auditoría y recibos de forma atómica. Documentación técnica: [server/supabase/README.md](server/supabase/README.md).
 * **Trabajador institucional (`apps-script/` y `server/supabase/`):** Google Apps Script proyecta vistas operativas sin DNI ni legajos privados hacia Google Sheets cada 5 minutos, lee `CargaPadron`, procesa la cola reservada de avisos de acceso por correo y realiza respaldos privados diarios en Google Drive. Los módulos de `apps-script/` conservan además las reglas compartidas para la suite local (`npm run test:muni360`).
 * **`Codigo.gs`:** Backend de persistencia y tabla de posiciones de los juegos cognitivos (`apps/training/`).
-* **`HockeySelectividad.gs`:** Backend histórico de la selectividad de hockey (plataforma deshabilitada).
 
 ---
 

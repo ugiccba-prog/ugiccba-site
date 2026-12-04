@@ -45,7 +45,7 @@ export function summarizeSurvey(survey){
     const val=r?.[q.id];
     const picked=q.type==='multi'?(Array.isArray(val)?val:[]): (typeof val==='string'&&val?[val]:[]);
     let any=false;
-    for(const p of picked){if(p in counts){counts[p]++;any=true;}}
+    for(const p of picked){if(Object.hasOwn(counts,p)){counts[p]++;any=true;}}
     if(any)count++;
    }
    return {id:q.id,type:q.type,label:q.label,count,counts};

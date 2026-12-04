@@ -243,7 +243,7 @@ test('MuniDemoRuntime soporta dashboard, cuestionarios, respuestas anónimas, sc
   const session = {
     usuario: 'demo',
     rol: 'Dirección UGI',
-    profeNombre: 'Juan Machado',
+    profeNombre: 'Dirección UGI',
     esAdminTotal: true,
     modoDemo: true,
     areas: ['Básquet Caballeros', 'Hockey sobre Césped Damas']
@@ -351,7 +351,7 @@ test('Dashboard, Inteligencia y Cuestionarios funcionan en modoDemo sin llamar a
   const demoSession = {
     usuario: 'demo',
     rol: 'Dirección UGI',
-    profeNombre: 'Juan Machado',
+    profeNombre: 'Dirección UGI',
     esAdminTotal: true,
     modoDemo: true,
     areas: ['Básquet Caballeros', 'Hockey sobre Césped Damas']
@@ -400,12 +400,14 @@ test('los portales y encuesta.html enlazan el runtime de demo y soportan enlaces
   const deportes = readPortal(path.join(root, 'portal:deportes'));
   const colonia = readPortal(path.join(root, 'portal:colonia'));
   const encuesta = fs.readFileSync(path.join(root, 'apps/muni360/source/encuesta/index.html'), 'utf8');
+  const encuestaScript = fs.readFileSync(path.join(root, 'assets/scripts/muni360-encuesta.js'), 'utf8');
 
   for (const html of [deportes, colonia]) {
     assert.match(html, /muni360-demo-runtime\.js/);
     assert.match(html, /window\.MuniDemoRuntime\?\.reset\?\.\(\)/);
     assert.match(html, /window\.MuniDemoRuntime\?\.clear\?\.\(\)/);
   }
-  assert.match(encuesta, /muni360_demo_surveys_v1/);
-  assert.match(encuesta, /Modo Demo · 100% anónimo/);
+  assert.match(encuesta, /muni360-encuesta\.js/);
+  assert.match(encuestaScript, /muni360_demo_surveys_v1/);
+  assert.match(encuestaScript, /Modo Demo · 100% anónimo/);
 });

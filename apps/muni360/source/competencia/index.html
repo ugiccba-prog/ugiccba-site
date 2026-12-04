@@ -172,12 +172,14 @@
     window.MuniGoogle.observe(async(user,error)=>{
       ownerUid=null;
       $('viewAuth').classList.remove('hidden');$('viewSetup').classList.add('hidden');$('viewBoard').classList.add('hidden');$('logout').classList.add('hidden');
-      if(!user){message(error?.message||'Ingresá con tu cuenta autorizada.');return;}
+      if(!user){state.competition=null;state.roster=[];state.events=[];availableRoster=[];groups=[];$('historyList').replaceChildren();$('roster').replaceChildren();$('eventLog').replaceChildren();$('inpCategory').replaceChildren();message(error?.message||'Ingresá con tu cuenta autorizada.');return;}
       try{const me=await window.MuniGoogle.call('/api/me');if(!me.profile.canManageUsers||me.profile.status!=='activo')throw Error('Acceso exclusivo del propietario.');ownerUid=user.uid;showSetup();await loadSport();message('Sesión privada activa.');}catch(e){message(e.message);}
     });
     async function loadSport(){
       $('btnStart').disabled=true;
-      const cfg=SPORTS_CONFIG[$('selSport').value];$('activity').replaceChildren();
+      const sportKey=$('selSport').value;
+      const cfg=Object.hasOwn(SPORTS_CONFIG,sportKey)?SPORTS_CONFIG[sportKey]:null;$('activity').replaceChildren();
+      if(!cfg)return;
       cfg.activities.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;$('activity').append(o);});
       await loadRoster();
     }
@@ -198,8 +200,8 @@
     $('selSport').onchange=loadSport;$('activity').onchange=loadRoster;$('inpCategory').onchange=renderRoster;
     $('date').value=new Date(Date.now()-3*3600000).toISOString().slice(0,16);
     $('back').onclick=()=>{persistDraft();showSetup();};
-    $('resume').onclick=()=>{try{const d=JSON.parse(localStorage.getItem(draftKey()));if(!d?.competition||!SPORTS_CONFIG[d.sportKey]||!Array.isArray(d.events)||!Array.isArray(d.roster))throw Error('Borrador inválido.');Object.assign(state,d);$('chkFairPlay').checked=state.competition.fair_play_ugi===true;$('viewSetup').classList.add('hidden');$('viewBoard').classList.remove('hidden');renderBoard();message('Borrador recuperado.');}catch(e){message(e.message);}};
-    $('history').onclick=async()=>{try{const d=await api('list');$('historyList').replaceChildren();for(const c of d.items){const row=document.createElement('p');row.textContent=new Date(c.date_ar).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})+' · '+c.activity_id+' · '+c.category+' · '+c.opponent_or_event+' · '+c.score_muni+'–'+c.score_rival+' · '+c.status;const open=document.createElement('button');open.className='btn btn-ghost';open.textContent='Ver detalle';open.onclick=async()=>{try{const d=await api('detail',{id:c.id});state.sportKey=d.competition.summary_json.sportKey;state.competition={...d.competition,team:d.competition.summary_json.team};state.roster=d.roster;state.events=d.events;state.currentPeriod=SPORTS_CONFIG[state.sportKey].periods?.[0]||'Torneo';$('chkFairPlay').checked=d.competition.fair_play_ugi;showSetup();$('viewSetup').classList.add('hidden');$('viewBoard').classList.remove('hidden');renderBoard();message('Registro guardado · consulta de detalle.');}catch(e){message(e.message);}};row.append(document.createTextNode(' '),open);$('historyList').append(row);}}catch(e){message(e.message);}};
+    $('resume').onclick=()=>{try{const d=JSON.parse(localStorage.getItem(draftKey()));if(!d?.competition||!Object.hasOwn(SPORTS_CONFIG,d.sportKey)||!Array.isArray(d.events)||!Array.isArray(d.roster))throw Error('Borrador inválido.');Object.assign(state,d);$('chkFairPlay').checked=state.competition.fair_play_ugi===true;$('viewSetup').classList.add('hidden');$('viewBoard').classList.remove('hidden');renderBoard();message('Borrador recuperado.');}catch(e){message(e.message);}};
+    $('history').onclick=async()=>{try{const d=await api('list');$('historyList').replaceChildren();for(const c of d.items){const row=document.createElement('p');row.textContent=new Date(c.date_ar).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})+' · '+c.activity_id+' · '+c.category+' · '+c.opponent_or_event+' · '+c.score_muni+'–'+c.score_rival+' · '+c.status;const open=document.createElement('button');open.className='btn btn-ghost';open.textContent='Ver detalle';open.onclick=async()=>{try{const d=await api('detail',{id:c.id});const sk=d.competition.summary_json?.sportKey;if(!Object.hasOwn(SPORTS_CONFIG,sk))throw Error('Deporte desconocido.');state.sportKey=sk;state.competition={...d.competition,team:d.competition.summary_json.team};state.roster=d.roster;state.events=d.events;state.currentPeriod=SPORTS_CONFIG[state.sportKey].periods?.[0]||'Torneo';$('chkFairPlay').checked=d.competition.fair_play_ugi;showSetup();$('viewSetup').classList.add('hidden');$('viewBoard').classList.remove('hidden');renderBoard();message('Registro guardado · consulta de detalle.');}catch(e){message(e.message);}};row.append(document.createTextNode(' '),open);$('historyList').append(row);}}catch(e){message(e.message);}};
 
     // Iniciar Mesa de Control
     $('btnStart').onclick = () => {
@@ -286,6 +288,7 @@
       const box = $('judgeForm');
       box.innerHTML = '';
       const sel = document.createElement('select');
+      sel.setAttribute('aria-label', 'Deportista del registro');
       state.roster.forEach(p => {
         const o = document.createElement('option');
         o.value = p.player_id;
@@ -339,7 +342,7 @@
 
     function closeModal(){$('playerModal').classList.add('hidden');$('btnUndo').focus();}
     $('btnCloseModal').onclick=closeModal;
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Tab'&&!$('playerModal').classList.contains('hidden')){const buttons=[...$('playerModal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('playerModal').classList.contains('hidden'))closeModal();if(e.key==='Tab'&&!$('playerModal').classList.contains('hidden')){const buttons=[...$('playerModal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 
     function pushEvent(side, act, player, meta = {}) {
       state.events.push({
@@ -387,7 +390,7 @@
     }
 
     function persistDraft(){
-      if(!ownerUid||!state.competition)return;
+      if(!ownerUid||!state.competition||state.competition.status==='final')return;
       state.competition.fair_play_ugi=$('chkFairPlay').checked;
       try{localStorage.setItem(draftKey(),JSON.stringify({sportKey:state.sportKey,competition:{...state.competition,status:state.competition.revision===0?'live':state.competition.status},roster:state.roster,events:state.events,currentPeriod:state.currentPeriod}));$('syncBadge').textContent='Borrador en este dispositivo';}
       catch(e){message('No se pudo guardar el borrador en este dispositivo. No cierres esta página antes de guardar.');}

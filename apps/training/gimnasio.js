@@ -315,6 +315,10 @@
   const timers = new Set();
   function despues(ms, fn) { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; }
   function cancelarTimers() { timers.forEach(clearTimeout); timers.clear(); }
+  function activarBoton(el, fn) {
+    el.addEventListener('pointerdown', e => { e.preventDefault(); fn(e); });
+    el.addEventListener('click', e => { if (e.detail === 0) fn(e); });
+  }
 
   /* ================================================================== */
   /*  JUEGOS                                                             */
@@ -351,6 +355,7 @@
       });
     }
     function tocar(lado) {
+      if (actual && actual.practica) { tocarPractica(lado); return; }
       if (!activo) return;
       if (!actual || actual.resuelto) { r.anticipadas++; r.puntos = Math.max(0, r.puntos - 5); enRacha = 0; racha(0); h.marcador(r.puntos); sentir('mal', lado ? 75 : 25, 50); return; }
       const t = performance.now() - actual.desde, x = lado ? 75 : 25;
@@ -362,7 +367,7 @@
       racha(enRacha); h.marcador(r.puntos);
       actual = null; siguiente();
     }
-    zona.querySelectorAll('.reac-lado').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); tocar(Number(b.dataset.lado)); }));
+    zona.querySelectorAll('.reac-lado').forEach(b => activarBoton(b, () => tocar(Number(b.dataset.lado))));
     return {
       teclas: { ArrowLeft: () => tocar(0), ArrowRight: () => tocar(1) },
       iniciar() { activo = true; h.marcador(0); siguiente(); },
@@ -459,7 +464,7 @@
       }
       despues(120, nuevo);
     }
-    zona.querySelectorAll('.stroop-btn').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); responder(Number(b.dataset.i)); }));
+    zona.querySelectorAll('.stroop-btn').forEach(b => activarBoton(b, () => responder(Number(b.dataset.i))));
     pintarRegla();
     return {
       teclas: { 1: () => responder(0), 2: () => responder(1), 3: () => responder(2), 4: () => responder(3) },
@@ -516,7 +521,7 @@
         const pos = posicion(s, 40), b = doc.createElement('button');
         b.type = 'button'; b.className = 'vis-sector'; b.dataset.s = s; b.setAttribute('aria-label', 'Zona ' + (s + 1));
         b.style.left = pos.x + '%'; b.style.top = pos.y + '%';
-        b.addEventListener('pointerdown', e => { e.preventDefault(); elegirLugar(s); });
+        activarBoton(b, () => elegirLugar(s));
         campo.appendChild(b);
       });
     }
@@ -541,9 +546,17 @@
       h.marcador(r.rondas);
       ronda = null; despues(350, nueva);
     }
-    resp.querySelectorAll('.vis-fig').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); elegirFigura(Number(b.dataset.f)); }));
+    resp.querySelectorAll('.vis-fig').forEach(b => activarBoton(b, () => elegirFigura(Number(b.dataset.f))));
+    const teclasVision = {};
+    [1, 2, 3, 4, 5, 6, 7, 8].forEach(k => {
+      teclasVision[String(k)] = () => {
+        if (!ronda) return;
+        if (ronda.etapa === 'centro' && k <= 2) elegirFigura(k - 1);
+        else if (ronda.etapa === 'lugar') elegirLugar(k - 1);
+      };
+    });
     return {
-      teclas: { 1: () => elegirFigura(0), 2: () => elegirFigura(1) },
+      teclas: teclasVision,
       iniciar() { activo = true; h.marcador(0); nueva(); },
       practica(fin) { practicando = { hechos: 0, fin }; $('practica-texto').textContent = 'Destello lento de práctica: mirá el centro.'; nueva(); },
       terminar() { activo = false; ronda = null; limpiar(); return r; },
@@ -708,9 +721,6 @@
 
   function probar() {
     armarJuego(true);
-    if (MODOS[sesion.modo].juego === 'reaccion') {
-      $('zona').querySelectorAll('.reac-lado').forEach(b => b.addEventListener('pointerdown', () => juego.tocarPractica(Number(b.dataset.lado))));
-    }
     juego.practica(() => {
       almacen.vistos[sesion.modo] = true; guardarAlmacen();
       $('practica-texto').textContent = '¡Listo! Ahora va en serio.';
@@ -870,7 +880,7 @@
     const url = 'https://ugiccba.com.ar/apps/training/gimnasio.html?desafio=' + encodeURIComponent(marca.modo) + '&nivel=' + marca.nivel + '&marca=' + Math.round(marca.valor);
     const texto = 'Hice ' + textoValor(marca.modo, marca.valor) + ' en ' + def.titulo + ' (' + NIVELES[marca.nivel].nombre + ') en el Gimnasio Mental UGI. ¿Me ganás?';
     if (navigator.share) { navigator.share({ title: 'Gimnasio Mental UGI', text: texto, url }).catch(() => {}); return; }
-    root.open('https://wa.me/?text=' + encodeURIComponent(texto + ' ' + url), '_blank', 'noopener');
+    root.open('https://wa.me/?text=' + encodeURIComponent(texto + ' ' + url), '_blank', 'noopener,noreferrer');
   }
 
   /* ---------------- Tabla de posiciones opcional ---------------- */

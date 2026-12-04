@@ -37,7 +37,7 @@ function prepararCargaPadronUGI(sheet,head,rows){
  var want=CARGA_PADRON_ENCABEZADO_UGI;
  if(head&&want.every(function(v,i){return String(head[i]==null?'':head[i])===v;}))return false;
  var libro=Sheets.Spreadsheets.get(sheet,{fields:'properties.locale,sheets(properties,protectedRanges,conditionalFormats)'});
- var separador=separadorFormulasUGI(libro.properties.locale);
+ var separador=typeof separadorFormulasUGI==='function'?separadorFormulasUGI((libro.properties||{}).locale):';';
  var tab=libro.sheets.filter(function(x){return x.properties.title==='CargaPadron';})[0];
  var gid=tab&&tab.properties;
  if(!gid)throw Error('Falta la pestaña CargaPadron.');

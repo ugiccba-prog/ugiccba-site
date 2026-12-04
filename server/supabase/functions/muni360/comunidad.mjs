@@ -31,7 +31,10 @@ async function runRpc(rpc,action,p){
  }
 }
 
-export async function handleComunidad({rpc,verify,notify},input){
+export async function handleComunidad({rpc,verify,notify,comunidadEnabled=false},input){
+ if(!comunidadEnabled){
+  throw new AccessError('NO_DISPONIBLE','Comunidad Muni todavía no está habilitada. Próximamente disponible.',503);
+ }
  const path=input.path,d=input.body&&typeof input.body==='object'?input.body:{};
  if(path==='/api/comunidad/feed'){
   const res=await runRpc(rpc,'feed',{});
@@ -50,6 +53,7 @@ export async function handleComunidad({rpc,verify,notify},input){
   const categoria=String(d.categoria||'').trim();
   const equipo=String(d.equipo||'').trim();
   if(!actividad)throw new AccessError('VALIDACION','Elegí una actividad.',400);
+  if(categoria.length>160||equipo.length>160)throw new AccessError('VALIDACION','Categoría o equipo demasiado extenso.',400);
   if(equipo&&!categoria)throw new AccessError('VALIDACION','Indicá una categoría cuando elegís un equipo.',400);
   const res=await runRpc(rpc,'subscribe',{...identity,actividad,categoria,equipo,canal_push:d.canal_push!==false});
   return {ok:true,...res};
@@ -85,6 +89,7 @@ export async function handleComunidad({rpc,verify,notify},input){
 
   if(!actividad)throw new AccessError('VALIDACION','Elegí la actividad del aviso.',400);
   if(!TIPOS.has(tipo))throw new AccessError('VALIDACION','Tipo de aviso inválido.',400);
+  if(categoria.length>160||equipo.length>160)throw new AccessError('VALIDACION','Categoría o equipo demasiado extenso.',400);
   if(equipo&&!categoria)throw new AccessError('VALIDACION','Indicá la categoría antes de filtrar por equipo.',400);
   if(titulo.length<3||titulo.length>160)throw new AccessError('VALIDACION','El título debe tener entre 3 y 160 caracteres.',400);
   if(detalle.length<3||detalle.length>2000)throw new AccessError('VALIDACION','El detalle debe tener entre 3 y 2000 caracteres.',400);
@@ -113,11 +118,13 @@ export async function handleComunidad({rpc,verify,notify},input){
   if(aviso.enviar_notificacion&&targets.length>0){
    let enviados=[];
    let errores=[];
+   let invalidTokens=[];
    try{
     if(typeof notify==='function'){
      const outcome=await notify({aviso,targets});
      enviados=Array.isArray(outcome?.sent)?outcome.sent:targets.map(t=>t.token);
      errores=Array.isArray(outcome?.failed)?outcome.failed:[];
+     invalidTokens=Array.isArray(outcome?.invalidTokens)?outcome.invalidTokens:[];
     }else{
      errores=[{error:'FCM_NO_CONFIGURADO',count:targets.length}];
     }
@@ -127,7 +134,7 @@ export async function handleComunidad({rpc,verify,notify},input){
    summary.sent=enviados.length;
    summary.failed=errores.length;
    try{
-    await runRpc(rpc,'record_notifications',{...identity,id:aviso.id,enviados,errores});
+    await runRpc(rpc,'record_notifications',{...identity,id:aviso.id,enviados,errores,invalidTokens});
    }catch(_){
     // No revertir ni bloquear la publicación confirmada si falla el registro del log de envío.
    }

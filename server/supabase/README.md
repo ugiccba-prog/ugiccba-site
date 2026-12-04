@@ -4,7 +4,7 @@
 
 Los datos del ensayo fueron importados y comparados. Con confirmación explícita del propietario se ejecutó `tools/activate-verified.sql`: validación exacta y habilitación en una transacción. La base está en `ready`, con las dos actividades habilitadas. Firebase Hosting fue publicado en el sitio habitual el 12/11/2026, aproximadamente a las 10:00 de Argentina. Los tres portales responden HTTP 200 y la configuración publicada usa Supabase.
 
-Se recuperaron en la PC del club los cambios sin subir de la PC de casa. La rama de continuidad es `continuacion/supabase-club-20261112`; la copia de trabajo está en `C:\Users\Juan Machado\Projects\muni360-supabase-migracion`. El repositorio original y la copia de casa se conservan. No usar reset destructivo al volver a la PC de casa: comparar primero sus modificaciones locales con esta rama.
+Se consolidaron los cambios pendientes en la rama de continuidad `continuacion/supabase-club-20261112` en la copia de trabajo correspondiente. No usar reset destructivo entre copias locales: comparar primero sus modificaciones locales con esta rama.
 
 ## Datos trasladados y comprobaciones
 

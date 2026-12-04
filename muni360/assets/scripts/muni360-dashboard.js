@@ -13,12 +13,12 @@
   if(!s?.observados)return '<span class="mm-empty">Sin datos</span>';
   const score=s.promedio.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const counts=semColors.map(([key,label])=>
-   '<span class="mm-count"><span class="mm-dot mm-dot-'+key+'" aria-hidden="true"></span><span class="mm-sr-only">'+label+': </span>'+s[key]+'</span>'
+   '<span class="mm-count"><span class="mm-dot mm-dot-'+key+'" aria-hidden="true"></span><span class="mm-sr-only">'+label+': </span>'+(Number(s[key])||0)+'</span>'
   ).join('');
   return '<span class="mm-sem-score"><strong>'+score+' / 3</strong> <small>'+pct(s.pctVerde)+' verde</small></span><span class="mm-counts">'+counts+'</span>';
  };
  const metric=(label,html)=>'<span class="mm-metric"><span class="mm-label">'+label+'</span>'+html+'</span>';
- const metricValues=x=>metric('Deportistas','<strong>'+x.inscripciones+'</strong>')+
+ const metricValues=x=>metric('Deportistas','<strong>'+(Number(x.inscripciones)||0)+'</strong>')+
   metric('Asistencia','<strong>'+pct(x.asistencia)+'</strong>')+
   metric('Semáforo',semSummary(x.semaforo));
  const detailRow=(label,x,className)=>'<div class="mm-metric-row '+className+'"><span class="mm-row-name">'+esc(label)+'</span>'+metricValues(x)+'</div>';

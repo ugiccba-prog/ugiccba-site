@@ -25,3 +25,4 @@ jobs:
       - run: node server/supabase/tests/browser-flow.cjs
       - run: node server/supabase/tests/grupos-browser.cjs
       - run: node server/supabase/tests/deporte-browser.cjs
+      - run: node server/supabase/tests/comunidad-browser.cjs

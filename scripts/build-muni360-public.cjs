@@ -32,7 +32,7 @@ function unifiedPortal(html){
 }
 const PORTAL='apps/muni360/source/portal/index.html';
 for(const [src,target]of [[PORTAL,'deportes/index.html'],[PORTAL,'colonia/index.html'],[PORTAL,'coyfd/index.html'],['apps/muni360/source/admin/index.html','admin/index.html'],['apps/muni360/source/encuesta/index.html','encuesta/index.html']]){let html=remap(read(src).toString());if(['colonia/index.html','coyfd/index.html'].includes(target))html=basePortal(html,target.startsWith('coyfd')?'COYFD':'Colonia');if(target==='deportes/index.html')html=sportsPortal(html);html=html.replaceAll('src="escudo-ccba.png"','src="../escudo-ccba.png"');files.set(target,Buffer.from(versionAssets(html)));}
-for(const name of ['index.html','competencia-config.mjs'])files.set('competencia/'+name,read('apps/muni360/source/competencia/'+name));
+for(const name of ['index.html','competencia-config.mjs']){const file=read('apps/muni360/source/competencia/'+name);files.set('competencia/'+name,name==='index.html'?Buffer.from(versionAssets(file.toString())):file);}
 files.set('index.html',Buffer.from(versionAssets(unifiedPortal(remap(read(PORTAL).toString())))));
 for(const name of ['index.html','comunidad.js','catalogo.js','sw.js']){const file=read('comunidad/'+name);files.set('comunidad/'+name,name==='index.html'?Buffer.from(versionAssets(file.toString())):file);}
 for(const name of ['favicon.png','logo-header.png'])files.set('assets/images/'+name,read('assets/images/'+name));

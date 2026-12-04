@@ -1,5 +1,16 @@
 # Muni360 · Despliegue de cambios en Supabase y Google Sheets
 
+## Migración 037 y función v35 (revisión integral) · 04/12/2026
+
+Despliegue en producción (`kaalffshnrkxviqaymhv`) ejecutado el 04/12/2026:
+
+1. **Base de datos:** migración `037_seguridad_y_estabilidad` (`20261204132742`) aplicada después de la `036`. Endurece `comunidad.service`, `reset_pruebas`, `grupos_aplicar`, `worker_jobs_base`, `mc_surveys`, `notices`/`source_tasks`, `inteligencia_scan`, `mc_competencia`, poda `teams` en `mc_private.service`, tolera formato legado en `groups_without_attendance` y agrega políticas RLS `deny_direct` explícitas en `mc_private`.
+2. **Edge Function:** `muni360` **v35** desplegada con los 11 archivos (`verify_jwt: false`, `ezbr_sha256: 07bac922a792918a392c337e48af2cea41b7fdc47156fdaed3e602eed31931c3`) tras validación previa en `muni360-verificacion` (`verify_jwt: true`, v8) y restauración del stub `410` (v9). Descarga cotejada 11/11 contra `server/supabase/functions/muni360/`. Por defecto `COMUNIDAD_ENABLED` permanece deshabilitada (`/api/comunidad/*` responde `503 NO_DISPONIBLE`).
+3. **Asesores de seguridad (`get_advisors`):** cero errores y cero advertencias; sólo 2 avisos informativos (`INFO`) `rls_enabled_no_policy` en `mc_private.demo_runs` y `mc_private.demo_run_records`.
+4. **Frontend:** publicado en `main` (`46bcc7e`); Actions y Pages en verde.
+5. **Puente institucional:** `clasp push` desde `apps-script-madre` el 04/12/2026 a las 10:50 ART. La descarga posterior coincide por SHA-256 con `server/supabase/tools/` (`SheetsInstitucional`, `MantenimientoOriginal`, `PlantillasMuni360`, `PuenteUtilidades`) y el manifiesto no cambió. La corrida de las 10:55 ART releyó 25/25 planillas, con la cola vacía. Respaldo previo en `Muni360-Privado\respaldo-src-20261204`.
+6. **Opcional, sin hacer:** configurar el secreto `GEMINI_API_KEY` en Supabase si se habilita IA externa en Inteligencia.
+
 ## Panel de asistencia por categoría y grupo · 02/12/2026
 
 Cambio validado en la copia local. La Edge Function usa la misma regla de marcas de asistencia para presentes diarios, el total de actividad y el detalle de categorías y equipos. Las marcas sin registrar y los estados antiguos que no equivalen a Presente, Tarde o Ausente quedan fuera del porcentaje. El semáforo sigue contando las observaciones por separado.
@@ -24,7 +35,7 @@ Producción usa la Edge Function `muni360` v34, las migraciones hasta la 035 y e
 
 - **Proyecto Supabase:** `kaalffshnrkxviqaymhv` (`https://kaalffshnrkxviqaymhv.supabase.co`)
 - **Edge Function:** `muni360` (fuente en `server/supabase/functions/muni360/`, entrypoint `index.ts`, **`--no-verify-jwt`** porque la función valida criptográficamente el JWT de Firebase mediante `mc_identity`).
-- **Puente institucional de Google Sheets (Apps Script):** carpeta local `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre`, vinculado a «Muni360 · Planilla madre» (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), con 4 archivos: `PuenteUtilidades`, `MantenimientoOriginal`, `SheetsInstitucional` y `PlantillasMuni360`.
+- **Puente institucional de Google Sheets (Apps Script):** carpeta privada local `apps-script-madre`, vinculado a «Muni360 · Planilla madre» (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`), con 4 archivos: `PuenteUtilidades`, `MantenimientoOriginal`, `SheetsInstitucional` y `PlantillasMuni360`.
 - **Frontend público:** `/muni360/` (generado con `npm run build:muni360-public`, publicado vía rama `main` en GitHub Pages).
 
 ---
@@ -325,7 +336,7 @@ npx supabase functions deploy muni360 --project-ref kaalffshnrkxviqaymhv --no-ve
 
 El archivo `server/supabase/tools/SheetsInstitucional.gs` organiza en `estilosYOrdenSheetsUGI` las pestañas `Asist · <grupo>` activas después de `AsistenciaPorGrupo` y mueve las vacías de temporada anterior (`Sin registros de esta temporada`) al final, antes de `EstadoSync`.
 
-1. Copiar `server/supabase/tools/SheetsInstitucional.gs` al proyecto privado de mantenimiento `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-institucional` (o reemplazar el contenido de `SheetsInstitucional` en el editor de Google Apps Script con la cuenta propietaria).
+1. Copiar `server/supabase/tools/SheetsInstitucional.gs` al proyecto privado de mantenimiento `apps-script-institucional` (o reemplazar el contenido de `SheetsInstitucional` en el editor de Google Apps Script con la cuenta propietaria).
 2. Si se usa `clasp`:
    ```powershell
    clasp push
@@ -430,7 +441,7 @@ Las migraciones 033 y 034 y el puente institucional estaban publicados. Se despl
 
 ## Puente en planilla madre nueva y migración 035 · 02/12/2026
 
-- **Proyecto Apps Script institucional:** vinculado a **«Muni360 · Planilla madre»** (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`, proyecto Apps Script `1WROZUnJ_QcdvFa-N3OzByjePd0P1qxX2n7ZL3CZ12Sdi-xhoyeH1zukv`). Carpeta local de publicación: `C:\Users\Juan Machado\Projects\Muni360-Privado\apps-script-madre` (en Windows `clasp` requiere `$env:NODE_OPTIONS='--use-system-ca'`).
+- **Proyecto Apps Script institucional:** vinculado a **«Muni360 · Planilla madre»** (`1GOA2_PwHx57yIxTb-RyYBF3uIz3WEFq8A59LajdX5cA`, proyecto Apps Script `1WROZUnJ_QcdvFa-N3OzByjePd0P1qxX2n7ZL3CZ12Sdi-xhoyeH1zukv`). Carpeta privada local de publicación: `apps-script-madre` (en Windows `clasp` requiere `$env:NODE_OPTIONS='--use-system-ca'`).
 - **Archivos publicados (4 + manifiesto `appsscript.json`):**
   1. `PuenteUtilidades.gs` (`ceb6bfa6…`): define `sha` e `instalarDisparadorPuenteUGI()` (verifica propiedades, marcas, libro activo, propietario e instala el disparador único `tareasSupabaseUGI` cada 5 minutos).
   2. `MantenimientoOriginal.gs` (`54a49211…`): versión operativa al momento de la mudanza, previa a la habilitación del aviso de asistencia documentada abajo.

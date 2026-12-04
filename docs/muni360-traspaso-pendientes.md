@@ -13,7 +13,7 @@ Documento autocontenido para que otra IA (o una persona) termine el trabajo. Lee
 | Pieza | Estado |
 |---|---|
 | Supabase `kaalffshnrkxviqaymhv` | Migraciones **033** y **034** aplicadas. 25/25 destinos `active`, 24 usuarios, 25 lecturas listas. |
-| Puente Apps Script (`SheetsInstitucional.gs`, `PlantillasMuni360.gs`) | Publicado con clasp; coincide por SHA-256 (`609803ca…` y `93256dd6…`). Respaldo del código anterior: `C:\Users\Juan Machado\Projects\Muni360-Privado\respaldo-src-20261201`. |
+| Puente Apps Script (`SheetsInstitucional.gs`, `PlantillasMuni360.gs`) | Publicado con clasp; coincide por SHA-256 (`609803ca…` y `93256dd6…`). Respaldo del código anterior conservado en `respaldo-src-20261201`. |
 | Primer ciclo del puente nuevo | Cola 10 → 7, cero errores, primera confirmación (`sheet_confirmed_at`) registrada. |
 | Edge Function `muni360` | **v33 (sin cambios).** Compatible con la base nueva. Falta la versión de la rama (`core.mjs` agrega `/api/sheets/status`, `/retire`, `/retire/cancel`, `/reconnect` y endurece `/api/sheets/sync`). Los otros 10 archivos no cambiaron. |
 | Portal `/muni360/` | Sin publicar. La rama está subida a GitHub, sin PR integrado. |
@@ -23,7 +23,7 @@ Documento autocontenido para que otra IA (o una persona) termine el trabajo. Lee
 Se hizo a mano por el conector de Supabase en sesiones anteriores, pero **no permite comparar byte a byte lo que se sube**, así que se recomienda la CLI:
 
 ```powershell
-cd "C:\Users\Juan Machado\.codex\worktrees\muni360-sheets\ugiccba-site"
+cd "<ruta al worktree de trabajo>"
 npx supabase login
 npx supabase functions deploy muni360 --project-ref kaalffshnrkxviqaymhv --no-verify-jwt
 ```

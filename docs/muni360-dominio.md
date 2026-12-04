@@ -22,7 +22,7 @@ La configuración Firebase de navegador es pública por diseño. Las claves priv
 
 ## Continuar desde ambas PC
 
-Referencia actualizada el 17/11/2026: trabajar desde `main` de `ugiccba-prog/ugiccba-site`. Copia de casa: `C:\Users\Juan\Repositorios\ugi`. Copia del club: `C:\Users\Juan Machado\Repo\ugiccba-site`. Las rutas de preparación 2027 y de migración que figuraban antes corresponden a etapas anteriores; no reemplazan estas copias vigentes.
+Referencia actualizada el 17/11/2026: trabajar desde `main` de `ugiccba-prog/ugiccba-site` en las copias de desarrollo autorizadas. Las rutas de preparación 2027 y de migración que figuraban antes corresponden a etapas anteriores; no reemplazan el repositorio vigente.
 
 Consultar `docs/muni360-continuidad.md` antes de retomar. Revisar cambios locales, sincronizar sin forzar ni borrar archivos, y ejecutar `npm run test:muni360` y `npm run check:muni360-public`. Las pruebas con Google simulado no sustituyen un ingreso institucional real.
 

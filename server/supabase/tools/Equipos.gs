@@ -102,7 +102,7 @@ function prepararEquiposUGI(sheet){
  if(EQUIPOS_ENCABEZADO_UGI.some(function(v,i){return head[i]!==v;}))Sheets.Spreadsheets.Values.update({values:[EQUIPOS_ENCABEZADO_UGI]},sheet,"'Equipos'!A1:E1",{valueInputOption:'RAW'});
  // Las fórmulas se interpretan con la configuración regional de la planilla: en es_AR el
  // separador de argumentos es «;». Se elige por la configuración y se comprueba el resultado.
- var locale=(Sheets.Spreadsheets.get(sheet,{fields:'properties.locale'}).properties||{}).locale,sep=separadorFormulasUGI(locale),rango="'"+EQUIPOS_LISTAS_UGI+"'!A1:C"+(EQUIPOS_FILAS_UGI+1);
+ var locale=((libro.properties||{}).locale)||((Sheets.Spreadsheets.get(sheet,{fields:'properties.locale'}).properties||{}).locale),sep=separadorFormulasUGI(locale),rango="'"+EQUIPOS_LISTAS_UGI+"'!A1:C"+(EQUIPOS_FILAS_UGI+1);
  Sheets.Spreadsheets.Values.update({values:formulasListasEquiposUGI(sep)},sheet,rango,{valueInputOption:'USER_ENTERED'});
  var prueba=(Sheets.Spreadsheets.Values.get(sheet,"'"+EQUIPOS_LISTAS_UGI+"'!A2").values||[[]])[0][0];
  if(String(prueba)==='#ERROR!')Sheets.Spreadsheets.Values.update({values:formulasListasEquiposUGI(sep===';'?',':';')},sheet,rango,{valueInputOption:'USER_ENTERED'});

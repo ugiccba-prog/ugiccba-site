@@ -1,19 +1,9 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-HPX70B00SH"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    // Sin Google Signals ni personalización de anuncios: el sitio lo usan familias y menores.
-    gtag('config', 'G-HPX70B00SH', { allow_google_signals: false, allow_ad_personalization_signals: false });
-  </script>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://unpkg.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://unpkg.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Entrenamiento cognitivo de reacción con cámara e inhibición motora del Gimnasio Mental UGI - Club Ciudad de Buenos Aires." />
 <meta name="theme-color" content="#07111a">
 <link rel="icon" type="image/png" href="../../assets/images/favicon.png">
@@ -91,8 +81,12 @@
   .pantalla.activa{display:flex}
   .centro{margin:auto; width:100%; max-width:440px; display:flex; flex-direction:column; gap:1rem; text-align:center}
 
-  h1{font-size:clamp(1.6rem,6vw,2.4rem); margin:0; letter-spacing:-.02em}
-  h1 span{color:var(--sky)}
+  h1,.centro h2{font-size:clamp(1.6rem,6vw,2.4rem); margin:0; letter-spacing:-.02em}
+  h1 span,.centro h2 span{color:var(--sky)}
+  .oculto{display:none!important}
+  .check{display:flex;align-items:center;gap:.6rem;font-size:.85rem;opacity:.85;cursor:pointer;text-align:left;width:100%}
+  .check input{width:20px;height:20px;flex:none;accent-color:var(--sky)}
+  .campos-ranking{display:flex;flex-direction:column;gap:.8rem}
   p{margin:0; line-height:1.5}
   .chico{font-size:.82rem; opacity:.6; line-height:1.5}
 
@@ -134,8 +128,8 @@
   /* En horizontal y pantallas bajas, el formulario se acomoda en dos columnas */
   @media (orientation:landscape) and (max-height:520px){
     .centro{max-width:760px; display:grid; grid-template-columns:1fr 1fr; gap:.8rem 1.4rem; text-align:left}
-    .centro h1,.centro .reglas,.centro .btn,.centro .salir{grid-column:1/-1}
-    .centro h1{font-size:1.4rem}
+    .centro h1,.centro h2,.centro .reglas,.centro .btn,.centro .salir,.centro .check,.centro .campos-ranking{grid-column:1/-1}
+    .centro h1,.centro h2{font-size:1.4rem}
     .reglas{padding:.6rem}
   }
   :focus-visible{outline:3px solid var(--sky);outline-offset:4px}
@@ -144,7 +138,7 @@
 </head>
 <body>
 
-<div id="escena">
+<main id="escena">
   <video id="webcam" autoplay playsinline muted></video>
   <canvas id="lienzo"></canvas>
 
@@ -183,17 +177,20 @@
 
       <p class="chico">45 segundos. Se juega con la mano en el aire: la cámara sigue tu dedo índice. No hace falta tocar la pantalla.</p>
 
-      <div class="campo">
-        <label for="nombre">Nombre y apellido</label>
-        <input type="text" id="nombre" autocomplete="name" placeholder="Juan Pérez">
-      </div>
-      <div class="campo">
-        <label for="deporte">Deporte / puesto</label>
-        <input type="text" id="deporte" autocomplete="off" placeholder="Hockey · Volante">
+      <label class="check"><input type="checkbox" id="chk-ranking"> Quiero anotar mi marca en la tabla del club</label>
+      <div id="ranking-campos" class="campos-ranking oculto">
+        <div class="campo">
+          <label for="nombre">Nombre y apellido</label>
+          <input type="text" id="nombre" autocomplete="name" placeholder="Juan Pérez">
+        </div>
+        <div class="campo">
+          <label for="deporte">Deporte / puesto</label>
+          <input type="text" id="deporte" autocomplete="off" placeholder="Hockey · Volante">
+        </div>
       </div>
 
-      <button class="btn" id="btn-empezar">EMPEZAR</button>
-      <p class="chico" id="aviso-inicio"></p>
+      <button type="button" class="btn" id="btn-empezar">EMPEZAR</button>
+      <p class="chico" id="aviso-inicio" role="alert"></p>
       <a class="salir" href="../../pages/jugadores.html">← Portal de Jugadores</a>
     </div>
   </section>
@@ -210,17 +207,17 @@
   <!-- ============================ PAUSA ============================ -->
   <section id="p-pausa" class="pantalla">
     <div class="centro">
-      <h1>En pausa</h1>
+      <h2>En pausa</h2>
       <p class="chico">Saliste de la app o giraste la pantalla. El tiempo quedó frenado.</p>
-      <button class="btn" id="btn-seguir">SEGUIR JUGANDO</button>
-      <button class="btn fantasma" id="btn-cortar">TERMINAR ACÁ</button>
+      <button type="button" class="btn" id="btn-seguir">SEGUIR JUGANDO</button>
+      <button type="button" class="btn fantasma" id="btn-cortar">TERMINAR ACÁ</button>
     </div>
   </section>
 
   <!-- ========================== RESULTADOS ========================== -->
   <section id="p-fin" class="pantalla">
     <div class="centro">
-      <h1>Resultados</h1>
+      <h2>Resultados</h2>
       <div class="tarjetas">
         <div class="tarjeta destacado"><div class="n" id="r-puntos">–</div><div class="e">Puntos</div></div>
         <div class="tarjeta"><div class="n" id="r-reaccion">–</div><div class="e">Reacción (mediana)</div></div>
@@ -230,14 +227,32 @@
       </div>
       <p class="chico" id="interpretacion"></p>
       <p id="estado-envio" role="status" aria-live="polite">Guardando…</p>
-      <button class="btn" id="btn-repetir">REPETIR</button>
+      <button type="button" class="btn" id="btn-repetir">REPETIR</button>
       <a class="salir" href="../../pages/jugadores.html">← Portal de Jugadores</a>
     </div>
   </section>
-</div>
+</main>
 
 <script src="./ugi-envio.js"></script>
 <script>
+if (!window.UGI) {
+  console.warn('[UGI] ugi-envio.js no cargó: usando modo local sin envío.');
+  window.UGI = (function(){
+    var COLA='ugi_cola_envios_v1', PERFIL='ugi_perfil_v1';
+    function leer(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+    function escribir(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+    return {
+      getPerfil: function(){ return leer(PERFIL,{nombre:'',deporte:''}); },
+      setPerfil: function(n,d){ escribir(PERFIL,{nombre:n,deporte:d}); },
+      normalizarNombre: function(t){ return String(t||'').trim().replace(/\s+/g,' '); },
+      mediana: function(a){ if(!a||!a.length) return null; var b=a.slice().sort(function(x,y){return x-y;}); var m=Math.floor(b.length/2); return b.length%2?b[m]:(b[m-1]+b[m])/2; },
+      estadoEnvio: function(r){ return r.guardado ? 'Resultado guardado en este dispositivo. Se reintentará al volver a abrir el juego con conexión.' : 'No se pudo guardar: revisá el almacenamiento del navegador.'; },
+      pendientes: function(){ return leer(COLA,[]).length; },
+      enviarResultado: function(p){ var c=leer(COLA,[]); c.push(p); var guardado=escribir(COLA,c); return Promise.resolve({ok:false,guardado:guardado,motivo:'sin_modulo'}); },
+      reintentarCola: function(){ return Promise.resolve(0); }
+    };
+  })();
+}
 (function(){
   'use strict';
 
@@ -617,10 +632,10 @@
     pausado = false;
     finEn = performance.now() + restanteAlPausar;
     if (target) target.nace = performance.now();   // no cobrarle al jugador el tiempo pausado
+    reservarPantalla();
     tick();
   }
   document.addEventListener('visibilitychange', function(){ if (document.hidden) pausar(); });
-  window.addEventListener('orientationchange', function(){ setTimeout(ajustarLienzo, 250); });
 
   /* ================== FIN ================== */
   function mediana(a){
@@ -662,6 +677,11 @@
 
     mostrar('p-fin');
 
+    if (!enviarRanking) {
+      $('estado-envio').textContent = 'Modo sin ranking: tu marca quedó sólo en esta pantalla.';
+      return;
+    }
+
     UGI.enviarResultado({
       jugador: jugador.nombre,
       deporte: jugador.deporte,
@@ -680,20 +700,32 @@
   }
 
   /* ================== ENGANCHES ================== */
+  var enviarRanking = false;
   var perfil = UGI.getPerfil();
   $('nombre').value = perfil.nombre || '';
   $('deporte').value = perfil.deporte || '';
+  $('chk-ranking').addEventListener('change', function(){
+    $('ranking-campos').classList.toggle('oculto', !this.checked);
+    $('aviso-inicio').textContent = '';
+  });
 
   $('btn-empezar').addEventListener('click', function(){
-    var n = UGI.normalizarNombre($('nombre').value);
-    var d = $('deporte').value.trim();
-    if (n.length < 3 || !d){
-      $('aviso-inicio').textContent = 'Completá tu nombre y tu deporte para poder registrar el resultado.';
-      return;
-    }
     $('aviso-inicio').textContent = '';
-    jugador.nombre = n; jugador.deporte = d;
-    UGI.setPerfil(n, d);
+    $('nombre').removeAttribute('aria-invalid');
+    $('deporte').removeAttribute('aria-invalid');
+    enviarRanking = $('chk-ranking').checked;
+    if (enviarRanking) {
+      var n = UGI.normalizarNombre($('nombre').value);
+      var d = $('deporte').value.trim();
+      if (n.length < 3 || !d){
+        $('aviso-inicio').textContent = 'Completá tu nombre y tu deporte para anotar el resultado en la tabla.';
+        if (n.length < 3) { $('nombre').setAttribute('aria-invalid', 'true'); $('nombre').focus(); }
+        else { $('deporte').setAttribute('aria-invalid', 'true'); $('deporte').focus(); }
+        return;
+      }
+      jugador.nombre = n; jugador.deporte = d;
+      UGI.setPerfil(n, d);
+    }
     ajustarLienzo();
     preparar();
   });

@@ -215,38 +215,9 @@ function instalarControlPlantillasUGI(){
   console.log('CONTROL_PLANTILLAS_INSTALADO '+JSON.stringify({total:result.targets.length,pendientes:result.pending,recuperadas:recovered,activadoresRetirados:removed}));
 }
 
+// Organización inicial ya ejecutada en Drive (UGI_DRIVE_ORDEN_V1). Se conserva el símbolo sin IDs privados.
 function organizarPlanillasEnCarpetaUGI(){
-  if(typeof DriveApp.getFolderById!=='function')return {ok:false};
-  var context=contextoPlantillasUGI(true);
-  if(context.props.getProperty('UGI_DRIVE_ORDEN_V1')==='true')return {ok:true,yaOrdenado:true};
-  var targets=rpcPlantillasUGI('mc_worker_targets',{},context),folder01=DriveApp.getFolderById('1nVmfokmq_DN4T-3o6xLX3r_saGO-W3Ai'),movidas=0;
-  targets.filter(function(t){return !!t.sheet_id;}).forEach(function(t){
-    try{var file=DriveApp.getFileById(t.sheet_id);if(file.isTrashed())file.setTrashed(false);file.moveTo(folder01);movidas++;}catch(e){console.log('AVISO_MOVER_PLANILLA '+t.activity+' '+String(e.message||e));}
-  });
-  var folder99=DriveApp.getFolderById('1VSTrDxDsUYsb-EJjFr7gP7past4YTpUI');
-  [
-    ['1zsqh7INbohd9CxJTGWR71_7ULmUHekcx','[ELIMINAR] _BACKUP_SEMANAL_UGI (59 backups viejos 13-11)'],
-    ['1OFydxaZ6H2Me8ccHOEtjng8MFTIRUQQy','[ELIMINAR] Muni360 - Respaldos de Ensayo'],
-    ['1FC_b0k0eFIOv0vnpTVfB55pwhkq27hSB','[ELIMINAR] Club 360 (Prototipo viejo 08-11)'],
-    ['1-Lpk7x-4tEBdmmzLX3xI2TMjdCI7Rqo6','[ELIMINAR] Planillas Viejas MUNI 360 (06-11 Pre-Supabase)'],
-    ['1b0h_AcIn6FesSgM0wvlpmr4QZnQzZz6D','[ELIMINAR] Scrips viejos'],
-    ['1PWWOiWpCB4tRXmzNbzWD86RS1cWDV6jk','[ELIMINAR] Contraseñas MUNI 360 (Viejo Pre-Google-Auth)'],
-    ['18CwojmM81o1soJdNXvSedaZiBunCJxIQ','[ELIMINAR] Pruebas y Scripts Piloto Retirados']
-  ].forEach(function(item){
-    try{var f=DriveApp.getFolderById(item[0]);f.setName(item[1]);f.moveTo(folder99);}catch(e){console.log('AVISO_ARCHIVAR_CARPETA '+item[0]+' '+String(e.message||e));}
-  });
-  try{DriveApp.getFileById('16szj2cvEW2AeTFc72n5Acp_OXZmHeAoDHxCxSBcBi9OjilbgDQb4U30P').setName('[ELIMINAR - RETIRADO] muni360 (Script viejo v1-v2)');}catch(_){}
-  try{DriveApp.getFolderById('1t89NTKaN33A-BeHv8rFMeTmv8dpbYpyg').setName('02 · Respaldos Privados Supabase (No borrar)');}catch(_){}
-  [
-    ['1sssZz9tELeOExf_PXJWJtCdJi3omIKVD','Muni360-Supabase-2026-11-15.json.gz'],
-    ['1Rtxzkkksid_FXfJ37K6g9oOGEwzvjCDL','Muni360-Supabase-2026-11-14.json.gz'],
-    ['1quZErfYzgKp_G46HNlwm7lwgjF-dFJkt','Muni360-Supabase-2026-11-13.json.gz'],
-    ['1gYNY-7Fv1hkevEAHy0_qX1GPqWEFFNec','Muni360-Supabase-2026-11-12.json.gz'],
-    ['13aAV0dTqkWXQbKE9ZRpDSiyPHt_3DUAJ','Muni360-Supabase-2026-11-11-corte.json.gz']
-  ].forEach(function(b){try{DriveApp.getFileById(b[0]).setName(b[1]);}catch(_){}});
-  if(movidas===targets.length)context.props.setProperty('UGI_DRIVE_ORDEN_V1','true');
-  console.log('DRIVE_ORDENADO_UGI '+JSON.stringify({movidas:movidas,total:targets.length}));
-  return {ok:movidas===targets.length,movidas:movidas,total:targets.length};
+  return {ok:true,yaOrdenado:true};
 }
 
 // A PNG avoids a new external image dependency and needs no additional OAuth scopes.

@@ -40,20 +40,34 @@
     }));
     return Object.fromEntries(Object.entries(groups).map(([g, vals]) => [g, vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null]));
   };
+  const readQueue = (storage, key, onCorrupt) => {
+    const raw = storage.getItem(key);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw Error('Formato inválido');
+      return parsed;
+    } catch (_) {
+      try { storage.setItem(`${key}_corrupt_${Date.now()}`, raw); storage.setItem(key, '[]'); } catch (__) {}
+      onCorrupt?.();
+      return [];
+    }
+  };
   class Client {
     constructor({ url, fetch: fetcher, storage, session, onStatus = () => {}, id = () => crypto.randomUUID(), lock, getToken, transport = 'http', now = () => Date.now(), random = Math.random }) {
       this.url = url; this.fetch = fetcher; this.storage = storage; this.session = session; this.onStatus = onStatus; this.id = id; this.getToken = getToken; this.transport = transport;
       this.storageKey = (transport==='supabase'?'muni360_supabase_v1_pending_':'muni360_v2_pending_') + session.usuario;
       const stored=storage.getItem(this.storageKey);
-      this.queue = JSON.parse(stored || '[]');
+      let corruptMessage='';
+      this.queue = readQueue(storage, this.storageKey, () => { corruptMessage = 'Se aisló una cola local dañada para evitar bloqueos.'; });
       if(transport==='supabase'&&stored===null){
-        const previous=JSON.parse(storage.getItem('muni360_v2_pending_'+session.usuario)||'[]');
-        if(!Array.isArray(previous))throw new ApiError('La cola anterior requiere revisión.','DATOS_LOCALES');
+        const previous=readQueue(storage, 'muni360_v2_pending_'+session.usuario, () => { corruptMessage = 'Se aisló una cola local anterior dañada.'; });
         this.queue=previous.map(e=>({...e,error:'Carga del sistema anterior. Actualizá los datos y revisá antes de reenviarla.',code:'CONFLICTO'}));
         storage.setItem(this.storageKey,JSON.stringify(this.queue));
       }
       this.snapshots = {}; this.readVersions = {}; this.running = null; this.stopped = false;
       this.now=now;this.random=random;this.retryFailures=0;this.nextRetryAt=0;
+      if (corruptMessage) this.status(corruptMessage);
       this.lock = lock || (fn => {
         if (typeof navigator !== 'undefined' && navigator.locks) return navigator.locks.request(this.storageKey, fn);
         throw new ApiError('Este navegador no permite guardar pendientes de forma segura entre pestañas. Actualizalo.', 'NAVEGADOR');
@@ -98,7 +112,7 @@
       if (!snapshot) throw new ApiError('Primero conectá y actualizá esta actividad.', 'SIN_DATOS');
       let entry;
       await this.lock(async () => {
-        this.queue = JSON.parse(this.storage.getItem(this.storageKey) || '[]');
+        this.queue = readQueue(this.storage, this.storageKey);
         if (payload.tipo === 'RESET_DATOS' && this.queue.length) throw new ApiError('Enviá las cargas pendientes antes de archivar.', 'PENDIENTES');
         const key = keyFor(payload), preceding = this.queue.filter(x => x.payload.deporte === payload.deporte && keyFor(x.payload) === key).length;
         entry = { payload: { ...payload, requestId: this.id(), revision: (snapshot.versiones[key] || 0) + preceding, temporada: snapshot.temporada, ...(['apps-script','supabase'].includes(this.transport)?{roster:rosterFor(snapshot,payload),rosterRevision:snapshot.versiones[keyFor({tipo:'PADRON',categoria:payload.categoria,equipo:payload.equipo})]||0}:{}) }, usuarioVersion: this.session.versionUsuario };
@@ -112,7 +126,7 @@
     async flush() {
       if (this.running) return this.running;
       this.running = this.lock(async () => {
-        this.queue = JSON.parse(this.storage.getItem(this.storageKey) || '[]');
+        this.queue = readQueue(this.storage, this.storageKey);
         return this.drain();
       }).finally(() => { this.running = null; });
       return this.running;
@@ -147,7 +161,7 @@
     async retry({automatic=false}={}) {
       if(automatic&&this.now()<this.nextRetryAt)return false;
       await this.lock(async () => {
-        this.queue = JSON.parse(this.storage.getItem(this.storageKey) || '[]');
+        this.queue = readQueue(this.storage, this.storageKey);
         if (this.session.expiresAt <= Date.now()) return;
         const expiredEntries = this.queue.filter(entry => entry.code === 'SESION');
         if (!expiredEntries.length) return;
@@ -159,10 +173,11 @@
       });
       return this.flush();
     }
-    async reviewAndRetry() {
+    async reviewAndRetry(requestId) {
       await this.lock(async () => {
-      this.queue = JSON.parse(this.storage.getItem(this.storageKey) || '[]');
-      const idx = this.queue.findIndex(x => x.error);
+      this.queue = readQueue(this.storage, this.storageKey);
+      const byId = requestId ? this.queue.findIndex(x => x.payload?.requestId === requestId) : -1;
+      const idx = byId >= 0 ? byId : this.queue.findIndex(x => x.error);
       const targetIdx = idx >= 0 ? idx : 0;
       const entry = this.queue[targetIdx]; if (!entry) return;
       if(['apps-script','supabase'].includes(this.transport)){
@@ -188,10 +203,11 @@
       });
       return this.flush();
     }
-    async discardFirst() {
+    async discardFirst(requestId) {
       await this.lock(async () => {
-      this.queue = JSON.parse(this.storage.getItem(this.storageKey) || '[]');
-      const idx = this.queue.findIndex(x => x.error);
+      this.queue = readQueue(this.storage, this.storageKey);
+      const byId = requestId ? this.queue.findIndex(x => x.payload?.requestId === requestId) : -1;
+      const idx = byId >= 0 ? byId : this.queue.findIndex(x => x.error);
       const targetIdx = idx >= 0 ? idx : 0;
       const [discarded] = this.queue.splice(targetIdx, 1);
       if (discarded) this.queue.slice(targetIdx).forEach(x => { if (x.payload.deporte === discarded.payload.deporte && keyFor(x.payload) === keyFor(discarded.payload)) x.payload.revision--; });

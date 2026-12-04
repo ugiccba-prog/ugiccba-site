@@ -248,7 +248,7 @@
         notes: [
           {
             at: shiftIso(nowMs, -5),
-            autor: 'Juan Machado',
+            autor: 'Dirección UGI',
             rol: 'Dirección UGI',
             action: 'en_revision',
             note: 'Revisando superposición horaria escolar mencionada en el cuestionario anónimo.'
