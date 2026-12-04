@@ -626,3 +626,11 @@ Coordinación y Dirección pueden confirmar una baja individual desde Padrón �
 La prueba usa datos ficticios y cubre permisos, revisión mensual, reintentos, edición simultánea, recuperación e historial. La publicación requiere aplicar la migración 038 en orden, actualizar el puente institucional, publicar la función y finalmente el portal.
 
 Estado de publicación: validación en una rama aislada. Producción continúa en la migración 036. La migración 037 existente en el trabajo local de seguridad debe publicarse antes de aplicar la 038. Este cambio no incluye la 037 ni los cambios locales asociados.
+
+### Colonia por mes y vista de padrón completo · 04/12/2026
+
+Se integró la baja individual sobre main con migración 037 y la lectura por turnos del puente. La sincronización de planes se suma al turno de Colonia. En Padrón, **Todos** reúne los planteles de la actividad actual sin cambiar la selección de grupo de asistencia y evaluaciones. Coordinación y Dirección pueden elegir mes y grupo de Colonia y abrir la pestaña correspondiente para editar la planificación.
+
+Drive verificado mediante lectura posterior a la escritura: **48** filas en Colonia 2026-12, **119** en Colonia 2027-01 y **38** casos para confirmar en Colonia por confirmar. CargaPadron oficial conservó sus **48** filas de diciembre. Los planes mensuales permiten cargar y revisar por adelantado. El recambio vigente sigue pasando por CargaPadron y la revisión de altas, pases y bajas. Los casos sin grupo, identidad o participación confirmada quedan registrados en la planilla institucional.
+
+Se verifica con datos ficticios que consultar enero no cambia el padrón vigente y que la vista completa no cambia el equipo activo.

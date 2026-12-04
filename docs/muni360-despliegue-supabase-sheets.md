@@ -468,3 +468,7 @@ Las migraciones 033 y 034 y el puente institucional estaban publicados. Se despl
 ### Baja individual desde Colonia
 
 Aplicar la migración 038 en orden. Después publicar el puente institucional, la Edge Function y el portal, en ese orden. La excepción de la base se limita a Colonia y exige el destino y la lectura vigentes. Se usa la cola existente. El puente solo retira A:G del ID vinculado y valida la huella antes y después. La escritura captura la entrada en la misma operación y recupera las celdas si una edición llegó entre lectura y escritura. Tras verificar el retiro, confirma la proyección normal. Una fila cambiada o duplicada queda pendiente de revisión, y el padrón conserva la baja y su historial.
+
+### Planificación mensual de Colonia (039)
+
+Las hojas con título Colonia AAAA-MM usan las cinco primeras columnas de CargaPadron. El puente publica una lectura de solo nombres y grupos para Coordinación y Dirección en el turno de Colonia. El DNI permanece en la planilla oficial para la importación vigente. Colonia por confirmar documenta las incidencias y queda fuera del padrón. Publicar después de la 038 y comprobar tanto el recuento mensual como que el padrón vigente conserva sus filas.

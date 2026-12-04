@@ -601,12 +601,33 @@
         </div>
         <h3>3. Plantel actual, Legajo Privado (DNI) y Pasaportes DUA (<span id="count-plantel">0</span>)</h3>
         <p class="hint">El DNI y la bitácora privada requieren permisos especiales de Dirección y no aparecen en cancha.</p>
+        <div class="field">
+          <label for="padron-alcance">Ver plantel</label>
+          <select id="padron-alcance">
+            <option value="grupo">Grupo o equipo seleccionado</option>
+            <option value="todos">Todos</option>
+          </select>
+        </div>
         <div id="lista-padron"></div>
         <details class="padron-recovery">
           <summary>Recuperación de fichas</summary>
           <button type="button" class="btn-sec" id="recuperar-fichas-locales">Recuperar fichas antiguas de este dispositivo</button>
         </details>
       </div>
+
+      <details class="card hidden" id="colonia-planes">
+        <summary>Planificación de Colonia por mes</summary>
+        <div class="grid2">
+          <div class="field"><label for="colonia-plan-mes">Mes</label><select id="colonia-plan-mes"></select></div>
+          <div class="field"><label for="colonia-plan-grupo">Grupo</label><select id="colonia-plan-grupo"></select></div>
+        </div>
+        <div class="padron-actions">
+          <button class="btn-sec" id="colonia-plan-actualizar" type="button">Actualizar planes</button>
+          <a id="colonia-plan-editar" class="btn-sec hidden" target="_blank" rel="noopener noreferrer">Editar mes en Sheets</a>
+        </div>
+        <p id="colonia-plan-estado" class="hint" role="status"></p>
+        <div id="colonia-plan-lista"></div>
+      </details>
 
       <section class="card hidden" id="sheet-tools" aria-labelledby="sheet-tools-title">
         <h3 id="sheet-tools-title">Sincronización con Google Sheets</h3>
@@ -731,7 +752,7 @@
   <script src="../assets/scripts/muni360-presence.js?v=698d2c56318e"></script>
   <script src="../assets/scripts/muni360-audit.js?v=7d6f32cf440e"></script>
   <script src="../assets/scripts/muni360-catalogo.js?v=49eae2afb7c3"></script>
-  <script src="../assets/scripts/muni360-portal-comun.js?v=b6e6eccb308d"></script>
+  <script src="../assets/scripts/muni360-portal-comun.js?v=e1e5bcb229b2"></script>
   <script>
     // Fuente única de los portales: /muni360/ (todas las áreas), /deportes/, /colonia/ y /coyfd/.
     // El build fija window.MUNI_BASE_AREA en Colonia y COYFD y window.MUNI_UNIFIED_PORTAL en /muni360/.
@@ -931,7 +952,7 @@
       window.MuniDashboard?.mount(null);
       window.MuniInteligencia?.mount(null);
       window.MuniSurveys?.mount(null);
-      ['audit-list','lista-asist','tabla-matriz','lista-padron','tab-inicio','tab-seguimiento','equipos-contenido','dua-modal-body','comparacion-temporada','eval-draft-status','draft-status'].forEach(id=>{const el=$(id);if(el)el.textContent='';});
+      ['audit-list','lista-asist','tabla-matriz','lista-padron','colonia-plan-lista','tab-inicio','tab-seguimiento','equipos-contenido','dua-modal-body','comparacion-temporada','eval-draft-status','draft-status'].forEach(id=>{const el=$(id);if(el)el.textContent='';});
       $('dua-modal')?.classList.add('hidden');
       if (limpiarBorradores) {
         try { Object.keys(localStorage).filter(k => k.startsWith('muni360_eval_borrador:') || k.startsWith('muni360_asistencia_borrador:')).forEach(k => localStorage.removeItem(k)); } catch (_) {}
@@ -2197,6 +2218,14 @@
       renderVistaActiva();
       toast(`Variable "${gQuitar}" quitada`);
     });
+
+    $('padron-alcance').addEventListener('change', renderPadron);
+    $('colonia-planes').addEventListener('toggle', () => {
+      if ($('colonia-planes').open) cargarPlanesColonia();
+    });
+    $('colonia-plan-actualizar').addEventListener('click', cargarPlanesColonia);
+    $('colonia-plan-mes').addEventListener('change', () => renderPlanesColonia(true));
+    $('colonia-plan-grupo').addEventListener('change', () => renderPlanesColonia(false));
 
     $('lista-padron').addEventListener('click', async e => {
       const btnDua = e.target.closest('button[data-dua-edit]');

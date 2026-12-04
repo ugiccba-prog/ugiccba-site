@@ -278,8 +278,28 @@ function leerPadronesPorTurnoUGI(targets,rpc,props,limite){
  for(var i=0;i<orden.length;i++){
   if(Date.now()>=limite){props.setProperty('UGI_PADRON_TURNO',orden[i].activity);return;}
   actualizarStagingPadronUGI(orden[i],rpc,props);
+  if(orden[i].activity==='Colonia'&&Date.now()<limite){
+   try{leerPlanesColoniaUGI(orden[i].sheet_id,rpc);}catch(e){console.error('No se pudo leer la planificación mensual de Colonia.');}
+  }
  }
  if(turno)props.deleteProperty('UGI_PADRON_TURNO');
+}
+// Solo envía nombres y grupos de las pestañas de planificación. CargaPadron sigue siendo la entrada del padrón vigente.
+function leerPlanesColoniaUGI(sheet,rpc){
+ var tabs=Sheets.Spreadsheets.get(sheet,{fields:'sheets.properties(sheetId,title,gridProperties(rowCount))'}).sheets.map(function(t){return t.properties;});
+ var planes=tabs.filter(function(t){return /^Colonia [0-9]{4}-(0[1-9]|1[0-2])$/.test(t.title);}).sort(function(a,b){return a.title.localeCompare(b.title);});
+ if(planes.length>24)throw Error('Demasiados meses de planificación.');
+ if(planes.length){
+  var leidos=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:planes.map(function(t){return "'"+t.title+"'!A1:E"+Math.min(t.gridProperties.rowCount,1001);}),valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
+  planes=planes.map(function(t,i){
+   var data=leidos[i].values||[];
+   if(JSON.stringify(data[0])!==JSON.stringify(CARGA_PADRON_ENCABEZADO_UGI.slice(0,5)))throw Error('Encabezado inesperado en planificación.');
+   return {mes:t.title.slice(8),gid:t.sheetId,filas:data.slice(1).filter(function(r){return r[0]||r[1];}).map(function(r){
+    return [String((r[0]||'')+' '+(r[1]||'')).trim(),String(r[3]||''),String(r[4]||'General')];
+   })};
+  });
+ }
+ rpc('mc_worker_colonia_planes',{p_sheet:sheet,p_planes:planes});
 }
 // Anota el fallo de una planilla (sin datos personales ni identificadores de archivo) para que el estado lo muestre.
 function registrarFalloProyeccionUGI(rpc,job,e){

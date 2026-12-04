@@ -176,6 +176,10 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate,g
    return {ok:true,...await rpc('mc_grupos',{p_action:action,p:{actorUid:actor.id,activity:d.deporte,id:d.id,equipoGrupo:d.equipoGrupo,tira:d.tira,requestId:d.requestId}})};
   }
   if(input.path==='/api/padron/link'){authorize(actor,{deporte:d.deporte,tipo:'PADRON_SYNC'});return {ok:true,...await rpc('mc_sheet_link',{p_uid:actor.id,p_activity:d.deporte})};}
+  if(input.path==='/api/padron/colonia-planes'){
+   authorize(actor,{deporte:'Colonia',tipo:'PADRON_SYNC'});
+   return {ok:true,...await rpc('mc_colonia_planes',{p_uid:actor.id})};
+  }
   if(input.path==='/api/padron/preview'){
    authorize(actor,{deporte:d.deporte,tipo:'PADRON_SYNC'});
    const snapshot=await rpc('mc_staging_snapshot',{p_uid:actor.id,p_activity:d.deporte}),rows=snapshot.rows,l=await service('load',{uid:actor.id,activity:d.deporte,dnis:rosterDnis(rows)}),current=actorFrom(l.actor,areas,now(),owner);authorize(current,{deporte:d.deporte,tipo:'PADRON_SYNC'});

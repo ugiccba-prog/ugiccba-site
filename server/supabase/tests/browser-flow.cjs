@@ -48,7 +48,7 @@ async function until(check){const end=Date.now()+12000;while(Date.now()<end){if(
 (async()=>{
  process.env.MUNI360_TEST_COYFD='1';
  fixture=await import('./browser-fixture.mjs');e={read:(uid,deporte)=>fixture.call(uid,{tipo:'LECTURA',deporte})};
- for(const migration of ['005_maintenance.sql','006_staging.sql','009_access_notifications.sql','012_weekly_coordinator_alerts.sql','016_direct_access.sql','017_archive_access.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','027_reset_pruebas.sql','028_reset_pruebas_seguro.sql','031_grupos.sql','032_equipos_habilitados.sql','033_sheet_projection_request.sql','034_sheet_lifecycle.sql','038_baja_manual_colonia.sql']){
+ for(const migration of ['005_maintenance.sql','006_staging.sql','009_access_notifications.sql','012_weekly_coordinator_alerts.sql','016_direct_access.sql','017_archive_access.sql','021_staging_padron.sql','022_padron_full_read.sql','023_padron_snapshot.sql','024_personas_inscripciones.sql','025_evaluation_id_load.sql','026_padron_single_source_backup.sql','027_reset_pruebas.sql','028_reset_pruebas_seguro.sql','031_grupos.sql','032_equipos_habilitados.sql','033_sheet_projection_request.sql','034_sheet_lifecycle.sql','038_baja_manual_colonia.sql','039_colonia_planificacion.sql']){
   await fixture.db.exec(fs.readFileSync(path.join(__dirname,'../sql',migration),'utf8'));
  }
  for(const deporte of areas){const snap=await e.read('owner',deporte);await fixture.call('owner',fixture.operation(snap,'DUA',{deporte,jugador:'Juan ficticio',subjectId:'p1',ficha:{comunicacion:'APOYO_VISIBLE'}}));await fixture.call('owner',fixture.operation(await e.read('owner',deporte),'LEGAJO',{deporte,jugador:'Juan ficticio',subjectId:'p1',ficha:{paseInterno:'NOTA_PRIVADA_FLUJO',bitacora:[],actividadesSimultaneas:[]}}));}
@@ -163,6 +163,25 @@ async function until(check){const end=Date.now()+12000;while(Date.now()<end){if(
   assert.deepEqual(afterManual.padron.find(p=>p.id===linked.id).bajaCargaPadron.filaId,row1.filaId);
   assert.equal(afterManual.padron.filter(p=>p.activo===false).length,2);
   await baja.waitFor({state:'hidden'});
+  await until(async()=>await page.evaluate(()=>!guardandoOperacion&&syncClient.queue.length===0));
+  if(!await page.locator('#padron-alcance').isVisible())await navegar(page,'muni360/colonia','padron');
+  await page.locator('#padron-alcance').selectOption('todos');
+  assert.equal(await page.locator('#lista-padron .item').count(),2);
+  assert.match(await page.locator('#lista-padron').textContent(),/Mini · B/);
+  assert.equal(await page.locator('#sel-equipo').inputValue(),linked.equipo);
+  await page.locator('#padron-alcance').selectOption('grupo');
+
+  const plan={mes:'2027-01',gid:123,filas:[['Colona ficticia de enero','Mini','A'],['Otro ficticio de enero','Mini','B']]};
+  await assert.rejects(()=>fixture.rpc('mc_worker_colonia_planes',{p_secret:'incorrecto',p_sheet:official,p_planes:[plan]},'anon'));
+  await fixture.rpc('mc_worker_colonia_planes',{p_secret:'mci_'+'a'.repeat(64),p_sheet:official,p_planes:[plan]},'anon');
+  await assert.rejects(()=>fixture.call('teacher',{deporte:'Colonia'},'/api/padron/colonia-planes'));
+  await page.locator('#colonia-planes summary').click();
+  await page.locator('#colonia-plan-lista').getByText('Colona ficticia de enero',{exact:true}).waitFor();
+  assert.equal(await page.locator('#colonia-plan-mes').inputValue(),'2027-01');
+  await page.locator('#colonia-plan-grupo').selectOption('Mini · B');
+  assert.equal(await page.locator('#colonia-plan-lista .item').count(),1);
+  assert.match(await page.locator('#colonia-plan-editar').getAttribute('href'),/#gid=123$/);
+  assert.deepEqual((await snapshot()).state.padron,afterManual.padron);
   const preview=await fixture.call('owner',{deporte:'Colonia'},'/api/padron/preview');
   assert.equal(preview.reactivaciones.length,0);
   assert.match(preview.errores.find(e=>e.fila===row1.fila).motivo,/Baja manual aplicada/);
