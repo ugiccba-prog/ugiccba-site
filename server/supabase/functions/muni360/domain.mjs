@@ -150,12 +150,15 @@ function planPadron(state,rawRows,decisiones={},registry={}){
   };
   const rows=(Array.isArray(rawRows)?rawRows:[]).map(padronRow).map(conGrupo),people=state.padron,errores=[],conflictos=[],items=[],seen=new Set(),used=new Set(),dniRows=new Map(),rowIds=new Set(),groupNames=new Map();
   const err=(row,motivo)=>errores.push({fila:row.fila,jugador:row.jugador,motivo});
+  const filasDeBajas=new Set(people.filter(p=>!activo(p)&&p.bajaCargaPadron).map(p=>p.bajaCargaPadron.filaId));
+  const bajasPendientes=new Set(rows.filter(row=>filasDeBajas.has(row.filaId)).map(row=>row.filaId));
   const byDni=new Map(people.filter(p=>p.dni).map(p=>[p.dni,p])),byRow=new Map(people.filter(p=>p.sheetRowId).map(p=>[p.sheetRowId,p]));
   const external=new Map();for(const p of registry.candidates||[]){if(!external.has(p.key))external.set(p.key,[]);external.get(p.key).push(p);}
   const names=new Map();for(const p of people){const k=nameKey(p.jugador);if(!names.has(k))names.set(k,[]);names.get(k).push(p);}
   const conflict=(row,motivo,candidates=[],actions=[])=>{candidates.forEach(p=>seen.add(p.id));conflictos.push({fila:row.fila,filaId:row.filaId,jugador:row.jugador,motivo,actions,candidatos:candidates.map(p=>({id:p.id,jugador:p.jugador,categoria:p.categoria,equipo:p.equipo,activo:activo(p)}))});err(row,motivo);};
   let sinCambios=0;const sinCambiosItems=[];
   for(const row of rows){
+    if(bajasPendientes.has(row.filaId)){err(row,'Baja manual aplicada. La fila todavía está pendiente de retiro en Sheets.');continue;}
     const modern=Boolean(row.filaId),decision=modern&&Object.hasOwn(decisiones,row.filaId)?decisiones[row.filaId]:null;
     if(modern&&!rowIdValid(row.filaId)){err(row,'Identificador técnico de fila inválido.');continue;}
     if(modern&&rowIds.has(row.filaId)){err(row,'Identificador técnico de fila repetido.');continue;}
@@ -217,6 +220,9 @@ function planPadron(state,rawRows,decisiones={},registry={}){
     // Con un intercambio de nombres en la misma revisión, una fila sin actualizar
     // movería a la persona al otro grupo: no se adivina.
     if(row.grupoPrevio&&match.grupoId===row.grupoPrevio){err(row,'«'+row.categoria+' · '+row.equipo+'» cambió de equipo/grupo en esta revisión. Elegí de nuevo el equipo/grupo de la fila.');continue;}
+    if(match.bajaCargaPadron&&bajasPendientes.has(match.bajaCargaPadron.filaId)){
+      conflict(row,'La fila anterior todavía corresponde a una baja pendiente en Sheets.',[match]);continue;
+    }
     const reactiva=!activo(match),mueve=!(same(match.categoria,row.categoria)&&same(match.equipo,row.equipo)),renombra=Boolean((rowMatch||dniMatch)&&tidy(match.jugador)!==row.jugador),agregaDni=Boolean(row.dni&&!match.dni),vincula=modern&&match.sheetRowId!==row.filaId;
     if(!reactiva&&!mueve&&!renombra&&!agregaDni&&!vincula){sinCambios++;if(row.nombreAnterior)sinCambiosItems.push({fila:row.fila,row});continue;}
     items.push({fila:row.fila,row,person:match,reactiva,mueve,renombra,agregaDni,vincula});
@@ -287,7 +293,7 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
       const r=i.row;
       if(i.alta){s.padron.push({id:i.institutionalId||randomUUID(),categoria:r.categoria,equipo:r.equipo,jugador:r.jugador,dni:r.dni,apellido:r.apellido,nombre:r.nombre,...(r.filaId?{sheetRowId:r.filaId}:{})});continue;}
       const p=byId.get(i.person.id);
-      if(i.reactiva){delete p.activo;delete p.bajaFecha;delete p.bajaPor;}
+      if(i.reactiva){delete p.activo;delete p.bajaFecha;delete p.bajaPor;delete p.bajaCargaPadron;}
       if(i.mueve){p.categoria=r.categoria;p.equipo=r.equipo;}
       if(i.renombra){p.jugador=r.jugador;p.apellido=r.apellido;p.nombre=r.nombre;}
       if(i.vincula)p.sheetRowId=r.filaId;
@@ -343,7 +349,20 @@ function applyOperation(before,d,actor,{idSecret,now=()=>new Date().toISOString(
       if(existing){if(!activo(existing)){delete existing.activo;delete existing.bajaFecha;delete existing.bajaPor;}if(Object.hasOwn(j,'dni')){if(!actor.capabilities.verDni&&j.dni!==existing.dni)throw new AccessError('PERMISOS','No tenés permiso para modificar DNI.');existing.dni=j.dni||'';}}
       else{if(j.dni&&!actor.capabilities.verDni)throw new AccessError('PERMISOS','No tenés permiso para cargar DNI.');const id=j.dni?createHmac('sha256',idSecret).update(j.dni).digest('hex'):randomUUID();s.padron.push({id,categoria:d.categoria,equipo:d.equipo,jugador:j.jugador.trim(),dni:j.dni||''});}
     }
-  }else if(d.tipo==='BAJA_PADRON'){if(!MANAGERS.includes(actor.rol))throw new AccessError('PERMISOS','Solo Coordinación o Dirección autorizan una baja.');Object.assign(s.padron.find(r=>inGroup(r)&&r.id===p.id),{activo:false,bajaFecha:now().slice(0,10),bajaPor:actor.nombre});}
+  }else if(d.tipo==='BAJA_PADRON'){
+    if(!MANAGERS.includes(actor.rol))throw new AccessError('PERMISOS','Solo Coordinación o Dirección autorizan una baja.');
+    if(d.quitarDeSheets===true){
+      if(d.deporte!=='Colonia'||!d.subjectId||!registry.bajaSheets)invalid('Para quitar de la planilla, elegí un colono del plantel vigente.');
+      const {sheetId,rows}=registry.bajaSheets;
+      if(!rowIdValid(p.sheetRowId))throw new AccessError('CONFLICTO','El colono todavía no está vinculado a una fila oficial. Revisá y sincronizá el padrón primero.',409);
+      const candidatas=rows.map(padronRow).filter(row=>row.filaId===p.sheetRowId);
+      const fila=candidatas[0];
+      if(candidatas.length>1||fila&&(fila.key!==nameKey(p.jugador)||fila.dni&&p.dni&&fila.dni!==p.dni))
+        throw new AccessError('CONFLICTO','La fila vinculada en Sheets cambió. Revisá el padrón antes de dar de baja.',409);
+      p.bajaCargaPadron={sheetId,filaId:p.sheetRowId,huella:fila?sha([fila.apellido,fila.nombre,fila.dni,fila.categoria,fila.equipo]):null};
+    }
+    Object.assign(p,{activo:false,bajaFecha:now().slice(0,10),bajaPor:actor.nombre});
+  }
   else if(d.tipo==='DUA'){
     const f={};for(const k of ['comunicacion','desborda','regula']){f[k]=String(d.ficha?.[k]||'');if(f[k].length>3000)invalid('Apoyo demasiado extenso.');}
     s.fichas[p.id]={...(s.fichas[p.id]||{}),dua:f};

@@ -464,3 +464,11 @@ Las migraciones 033 y 034 y el puente institucional estaban publicados. Se despl
 - Aplicar `036_asistencia_semanal.sql` antes de actualizar Apps Script. Reemplaza el cálculo del aviso semanal con el padrón vigente y las marcas de asistencia agrupadas por ID. La función interna carece de permiso de ejecución para usuarios web. La Edge Function no requiere un despliegue para este cambio.
 - `MantenimientoOriginal.gs` (`dbebee7c…`) habilita el aviso de asistencia a Coordinación desde las 09:00 ART los viernes en el disparador existente. Se cotejó el proyecto completo con `clasp pull` tras publicar. La copia privada de publicación contiene la versión cotejada.
 - Validación: 199 pruebas del servidor y tres recorridos en Edge aprobados. En producción, consulta de solo lectura sobre 25 actividades, sin grupos pendientes ni avisos abiertos al desplegar. Queda pendiente observar el primer envío programado con faltantes reales.
+
+### Baja individual desde Colonia
+
+Aplicar la migración 038 en orden. Después publicar el puente institucional, la Edge Function y el portal, en ese orden. La excepción de la base se limita a Colonia y exige el destino y la lectura vigentes. Se usa la cola existente. El puente solo retira A:G del ID vinculado y valida la huella antes y después. La escritura captura la entrada en la misma operación y recupera las celdas si una edición llegó entre lectura y escritura. Tras verificar el retiro, confirma la proyección normal. Una fila cambiada o duplicada queda pendiente de revisión, y el padrón conserva la baja y su historial.
+
+### Planificación mensual de Colonia (039)
+
+Las hojas con título Colonia AAAA-MM usan las cinco primeras columnas de CargaPadron. El puente publica una lectura de solo nombres y grupos para Coordinación y Dirección en el turno de Colonia. El DNI permanece en la planilla oficial para la importación vigente. Colonia por confirmar documenta las incidencias y queda fuera del padrón. Publicar después de la 038 y comprobar tanto el recuento mensual como que el padrón vigente conserva sus filas.

@@ -97,10 +97,10 @@ async function enviarOperacion(payload) {
   }
   try {
     if (!syncClient) throw new Error('Ingresá con tu cuenta.');
-    if (['DUA','LEGAJO','RECONOCIMIENTO','EVALUACION','BAJA_PADRON'].includes(payload.tipo)) { const p=personaPorClave(payload.jugador,payload.categoria,payload.equipo); if (!p?.id&&['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)) throw new Error('Actualizá el padrón para obtener la identidad del deportista.'); if(p?.id&&(['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)||String(payload.jugador).startsWith('@id:'))){payload.subjectId=p.id;payload.jugador=p.jugador;} }
+    if (['DUA','LEGAJO','RECONOCIMIENTO','EVALUACION','BAJA_PADRON'].includes(payload.tipo)) { const p=personaPorClave(payload.jugador,payload.categoria,payload.equipo); if (!p?.id&&['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)) throw new Error('Actualizá el padrón para obtener la identidad del deportista.'); if(p?.id&&(['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)||payload.quitarDeSheets===true||String(payload.jugador).startsWith('@id:'))){payload.subjectId=p.id;payload.jugador=p.jugador;} }
     const ok = await syncClient.enqueue(payload);
     if (!ok) { toast('Carga pendiente: todavía no está confirmada por el servidor.'); return false; }
-    toast('✓ Guardado confirmado. El estado de la copia a Sheets aparece arriba.');
+    toast(payload.quitarDeSheets===true?'Baja aplicada · pendiente de sincronizar con Sheets.':'✓ Guardado confirmado. El estado de la copia a Sheets aparece arriba.');
     return true;
   } catch(e) { toast(e.message); $('estado-txt').textContent = '⚠ ' + e.message; return false; }
   }finally{guardandoOperacion=false;controls.forEach(([el,disabled])=>el.disabled=disabled);}
@@ -1051,10 +1051,64 @@ function renderCuestionariosAnalisis(cat, eq) {
   }).join('');
 }
 
+let planesColonia = null;
+let versionPlanesColonia = 0;
+
+function puedePlanificarColonia() {
+  return areaActiva === 'Colonia' && almacen.getItem('muni360_modo_demo') !== '1' && esCoordOAdmin() && permiso('administrarPadron');
+}
+
+function renderPlanesColonia(cambiarGrupo) {
+  if (!puedePlanificarColonia() || !planesColonia) return;
+  const mes = $('colonia-plan-mes'), grupo = $('colonia-plan-grupo'), link = $('colonia-plan-editar');
+  const plan = planesColonia.planes.find(p => p.mes === mes.value);
+  const filas = plan?.filas || [];
+  if (cambiarGrupo) {
+    const grupos = [...new Set(filas.map(f => f[1] + ' · ' + f[2]))].sort((a,b) => a.localeCompare(b, 'es', {numeric:true}));
+    grupo.innerHTML = '<option value="">Todos</option>' + grupos.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+  }
+  const vistas = filas.filter(f => !grupo.value || f[1] + ' · ' + f[2] === grupo.value);
+  $('colonia-plan-lista').innerHTML = vistas.map(f => `<div class="item"><strong>${esc(f[0])}</strong><span>${esc(f[1])} · ${esc(f[2])}</span></div>`).join('');
+  $('colonia-plan-estado').textContent = plan ? `${vistas.length} de ${filas.length} colonos en planificación. Para hacer vigente un mes, usá CargaPadron y revisá los cambios antes de aplicar.` : 'Todavía no hay planes por mes.';
+  link.classList.toggle('hidden', !plan);
+  if (plan) link.href = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(planesColonia.sheetId)}/edit#gid=${plan.gid}`;
+  else link.removeAttribute('href');
+}
+
+async function cargarPlanesColonia() {
+  if (!puedePlanificarColonia()) return;
+  const version = ++versionPlanesColonia, scope = storageScope, mes = $('colonia-plan-mes');
+  const seleccion = mes.value;
+  $('colonia-plan-estado').textContent = 'Leyendo los planes…';
+  try {
+    const r = await MuniGoogle.call('/api/padron/colonia-planes', {deporte:'Colonia'});
+    if (version !== versionPlanesColonia || scope !== storageScope || !puedePlanificarColonia()) return;
+    planesColonia = r;
+    const fecha = new Intl.DateTimeFormat('es-AR', {month:'long',year:'numeric',timeZone:'UTC'});
+    mes.innerHTML = r.planes.map(p => `<option value="${esc(p.mes)}">${esc(fecha.format(new Date(p.mes+'-01T00:00:00Z')))}</option>`).join('');
+    if (r.planes.some(p => p.mes === seleccion)) mes.value = seleccion;
+    renderPlanesColonia(true);
+  } catch (_) {
+    if (version !== versionPlanesColonia || scope !== storageScope || !puedePlanificarColonia()) return;
+    $('colonia-plan-lista').textContent = '';
+    $('colonia-plan-estado').textContent = 'No pudimos leer la planificación. Probá de nuevo.';
+    $('colonia-plan-editar').classList.add('hidden');
+  }
+}
+
 function renderPadron() {
   if (!esCoordOAdmin()) return;
   const lista = plantelActualNombres();
-  $('count-plantel').textContent = String(lista.length);
+  const todos = $('padron-alcance').value === 'todos';
+  const completos = todos ? datosDeporte.padron.filter(p => p.activo !== false).slice().sort((a,b) =>
+    a.jugador.localeCompare(b.jugador,'es') || a.categoria.localeCompare(b.categoria,'es') || a.equipo.localeCompare(b.equipo,'es')) : [];
+  $('count-plantel').textContent = String(todos ? completos.length : lista.length);
+  const planVisible = puedePlanificarColonia();
+  $('colonia-planes').classList.toggle('hidden', !planVisible);
+  if (!planVisible && $('colonia-planes').open) {
+    $('colonia-planes').open = false;
+    $('colonia-plan-lista').textContent = '';
+  }
   const demo=almacen.getItem('muni360_modo_demo')==='1';
   $('form-padron').closest('.card').classList.toggle('hidden',!demo||!permiso('administrarPadron'));
   $('card-excel-padron')?.classList.toggle('hidden',!demo||!permiso('administrarPadron'));
@@ -1068,7 +1122,9 @@ function renderPadron() {
   document.querySelectorAll('.txt-area-activa').forEach(el => el.textContent = areaActiva);
   $('wrap-reset-general').classList.toggle('hidden', !sesion?.esAdminTotal || !permiso('archivar'));
 
-  $('lista-padron').innerHTML = lista.length
+  $('lista-padron').innerHTML = todos
+    ? completos.map(p => `<div class="item"><strong>${esc(p.jugador)}</strong><span>${esc(p.categoria)} · ${esc(p.equipo)}</span></div>`).join('') || '<p class="hint">Sin inscriptos en la actividad.</p>'
+    : lista.length
     ? lista.map((j, i) => {
         const dniVal = obtenerDni(j);
         const tieneFichaDua = Boolean(obtenerFichaDua(j));
@@ -1087,7 +1143,7 @@ function renderPadron() {
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             ${permiso('editarDua')?`<button type="button" class="btn-dua-edit" data-dua-edit="${esc(j)}">🧩 DUA</button>`:''}
             <button type="button" class="btn-legajo-dni ${!permiso('verLegajo')?'hidden':''} ${dniVal ? 'con-dni' : ''}" data-legajo-open="${esc(j)}">${dniVal ? '🗂️ Legajo (DNI ✓)' : '🗂️ Legajo'}</button>
-            ${demo&&permiso('administrarPadron')?`<button type="button" class="quitar" data-i="${i}">Quitar</button>`:''}
+            ${(demo||areaActiva==='Colonia')&&permiso('administrarPadron')?`<button type="button" class="quitar" data-i="${i}">${demo?'Quitar':'Dar de baja'}</button>`:''}
           </div>
         </div>`;
       }).join('')
