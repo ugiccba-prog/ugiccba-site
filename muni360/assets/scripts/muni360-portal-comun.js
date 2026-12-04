@@ -96,10 +96,10 @@ async function enviarOperacion(payload) {
   }
   try {
     if (!syncClient) throw new Error('Ingresá con tu cuenta.');
-    if (['DUA','LEGAJO','RECONOCIMIENTO','EVALUACION','BAJA_PADRON'].includes(payload.tipo)) { const p=personaPorClave(payload.jugador,payload.categoria,payload.equipo); if (!p?.id&&['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)) throw new Error('Actualizá el padrón para obtener la identidad del deportista.'); if(p?.id&&(['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)||String(payload.jugador).startsWith('@id:'))){payload.subjectId=p.id;payload.jugador=p.jugador;} }
+    if (['DUA','LEGAJO','RECONOCIMIENTO','EVALUACION','BAJA_PADRON'].includes(payload.tipo)) { const p=personaPorClave(payload.jugador,payload.categoria,payload.equipo); if (!p?.id&&['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)) throw new Error('Actualizá el padrón para obtener la identidad del deportista.'); if(p?.id&&(['DUA','LEGAJO','RECONOCIMIENTO'].includes(payload.tipo)||payload.quitarDeSheets===true||String(payload.jugador).startsWith('@id:'))){payload.subjectId=p.id;payload.jugador=p.jugador;} }
     const ok = await syncClient.enqueue(payload);
     if (!ok) { toast('Carga pendiente: todavía no está confirmada por el servidor.'); return false; }
-    toast('✓ Guardado confirmado. El estado de la copia a Sheets aparece arriba.');
+    toast(payload.quitarDeSheets===true?'Baja aplicada · pendiente de sincronizar con Sheets.':'✓ Guardado confirmado. El estado de la copia a Sheets aparece arriba.');
     return true;
   } catch(e) { toast(e.message); $('estado-txt').textContent = '⚠ ' + e.message; return false; }
   }finally{guardandoOperacion=false;controls.forEach(([el,disabled])=>el.disabled=disabled);}
@@ -1085,7 +1085,7 @@ function renderPadron() {
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             ${permiso('editarDua')?`<button type="button" class="btn-dua-edit" data-dua-edit="${esc(j)}">🧩 DUA</button>`:''}
             <button type="button" class="btn-legajo-dni ${!permiso('verLegajo')?'hidden':''} ${dniVal ? 'con-dni' : ''}" data-legajo-open="${esc(j)}">${dniVal ? '🗂️ Legajo (DNI ✓)' : '🗂️ Legajo'}</button>
-            ${demo&&permiso('administrarPadron')?`<button type="button" class="quitar" data-i="${i}">Quitar</button>`:''}
+            ${(demo||areaActiva==='Colonia')&&permiso('administrarPadron')?`<button type="button" class="quitar" data-i="${i}">${demo?'Quitar':'Dar de baja'}</button>`:''}
           </div>
         </div>`;
       }).join('')

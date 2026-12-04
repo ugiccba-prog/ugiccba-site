@@ -610,3 +610,11 @@ Base verificada en `kaalffshnrkxviqaymhv` tras aplicar `035_retirar_piloto.sql` 
 Dirección autorizó el correo de asistencia de los viernes. El puente de la planilla madre revisa la cola en su primera pasada a partir de las 09:00 (hora argentina), con el disparador existente de 5 minutos. Cada coordinación recibe un aviso por actividad con sus grupos activos con inscripciones vigentes y sin ninguna marca de presente, ausente o tarde desde el viernes anterior. Las marcas de semáforo sin asistencia quedan fuera del cálculo y un cambio de nombre conserva el historial por ID del grupo. Si no hay grupos que cumplan el criterio, no se genera correo.
 
 Migración 036 aplicada en Supabase. La consulta de verificación evaluó 25 actividades, con cero grupos pendientes, cero avisos en cola y ejecución directa denegada al rol anónimo. Apps Script publicado con clasp desde una copia del proyecto activo. Los cinco archivos se verificaron por SHA-256 tras descargar de nuevo, con único cambio en `MantenimientoOriginal.gs` (`dbebee7c…`). Se actualizó la copia local privada de publicación. Pasaron 199 pruebas del servidor y los tres recorridos en Edge con datos ficticios. Pendiente verificar el primer envío programado cuando haya un grupo que cumpla el criterio.
+
+### Baja directa desde el plantel de Colonia
+
+Coordinación y Dirección pueden confirmar una baja individual desde Padrón → Plantel actual. Muni360 mantiene la inscripción inactiva con el mismo ID, conserva asistencias, evaluaciones y fichas, y encola el retiro de su fila vinculada en CargaPadron. Mientras siga presente el ID anterior, la revisión de Sheets bloquea su reactivación. Un alta futura con una fila nueva puede reincorporar a la misma persona.
+
+La prueba usa datos ficticios y cubre permisos, revisión mensual, reintentos, edición simultánea, recuperación e historial. La publicación requiere aplicar la migración 038 en orden, actualizar el puente institucional, publicar la función y finalmente el portal.
+
+Estado de publicación: validación en una rama aislada. Producción continúa en la migración 036. La migración 037 existente en el trabajo local de seguridad debe publicarse antes de aplicar la 038. Este cambio no incluye la 037 ni los cambios locales asociados.

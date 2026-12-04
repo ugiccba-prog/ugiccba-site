@@ -731,7 +731,7 @@
   <script src="../assets/scripts/muni360-presence.js?v=d1accb6ec590"></script>
   <script src="../assets/scripts/muni360-audit.js?v=7d6f32cf440e"></script>
   <script src="../assets/scripts/muni360-catalogo.js?v=49eae2afb7c3"></script>
-  <script src="../assets/scripts/muni360-portal-comun.js?v=a79df6b0d7cf"></script>
+  <script src="../assets/scripts/muni360-portal-comun.js?v=6910b8e46ab7"></script>
   <script>
     // Fuente única de los portales: /muni360/ (todas las áreas), /deportes/, /colonia/ y /coyfd/.
     // El build fija window.MUNI_BASE_AREA en Colonia y COYFD y window.MUNI_UNIFIED_PORTAL en /muni360/.
@@ -2202,11 +2202,14 @@
       if (!b) return;
       const lista = plantelActualNombres();
       const jugador = lista[Number(b.dataset.i)];
-      if (!jugador || !confirm(`¿Dar de baja a ${nombreBaseDua(jugador)}? Pasa a inactivo: no se borra y conserva su historial. Solo Coordinación o Dirección pueden hacerlo.`)) return;
+      if (!jugador) return;
+      const quitarDeSheets=areaActiva==='Colonia'&&almacen.getItem('muni360_modo_demo')!=='1';
+      const aviso=quitarDeSheets?' La fila se quitará de CargaPadron en la próxima sincronización.':'';
+      if (!confirm(`¿Dar de baja a ${nombreBaseDua(jugador)}? Quedará inactivo y conservará su historial.${aviso}`)) return;
       const cat = $('sel-categoria').value;
       const eq  = $('sel-equipo').value || 'General';
 
-      if (await enviarOperacion({tipo:'BAJA_PADRON',deporte:areaActiva,categoria:cat,equipo:eq,jugador})) await cargarAreaActiva();
+      if (await enviarOperacion({tipo:'BAJA_PADRON',deporte:areaActiva,categoria:cat,equipo:eq,jugador,...(quitarDeSheets?{quitarDeSheets:true}:{})})) await cargarAreaActiva();
     });
 
 

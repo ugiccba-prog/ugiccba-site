@@ -256,6 +256,7 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
    pieces.forEach(function(r){var n=JSON.stringify(r).length;if(size+n>145000)flush();pack.push(r);size+=n;});flush();
    var titles=Object.keys(tables),actual=Sheets.Spreadsheets.Values.batchGet(sheet,{ranges:titles.map(function(t){return "'"+t+"'";}),valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges;
    titles.forEach(function(t,i){var expected=tables[t],cols=Math.max.apply(null,expected.map(function(r){return r.length;}));function canonical(rows){return JSON.stringify(rows.map(function(r){return Array.from({length:cols},function(_,j){return String(r[j]??'');});}));}if(canonical(expected)!==canonical(actual[i].values||[]))throw Error('Sheets no confirmó '+t+'; no se marca como sincronizado.');});
+   if(!proyectarBajasCargaPadronUGI(job,sheet,!syncInputs||reserved.has(job.activity)))return;
    var ack=rpc('mc_worker_projection_ack',{p_activity:job.activity,p_version:job.version,p_sheet:sheet});if(ack.verified!==true||ack.version!==job.version)throw Error('Confirmación incompleta.');verified++;
    }catch(fallo){failed.push({activity:job.activity,message:registrarFalloProyeccionUGI(rpc,job,fallo)});}
   });
@@ -432,6 +433,94 @@ function leerCargaPadronUGI(sheet,opciones){
  }
  return carga.staging;
 }
+
+// Retira solamente las celdas A:G de una fila vinculada y relee antes de confirmar.
+function quitarBajasCargaPadronUGI(sheet,bajas,soloLectura){
+ var values=Sheets.Spreadsheets.Values,head="'CargaPadron'!A1:G1",body="'CargaPadron'!A2:G";
+ function localizar(rows,id){
+  var indices=[];
+  rows.forEach(function(r,i){if(String(r[6]??'')===id)indices.push(i+2);});
+  if(indices.length>1)throw Error('Hay un ID de fila duplicado en CargaPadron. Revisá la baja.');
+  return indices[0];
+ }
+ function huella(row){
+  var txt=function(v){return String(v??'').replace(/\s+/g,' ').trim();};
+  var data=[txt(row[0]),txt(row[1]),String(row[2]??'').replace(/[.\s]/g,''),txt(row[3]),txt(row[4])||'General'];
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(data),Utilities.Charset.UTF_8).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');
+ }
+ var captureName='Muni360 - baja en proceso',captureRange="'"+captureName+"'!";
+ var tabs=Sheets.Spreadsheets.get(sheet,{fields:'sheets(properties(sheetId,title),protectedRanges(description,range))'}).sheets;
+ var input=tabs.find(function(t){return t.properties.title==='CargaPadron';});
+ var capture=tabs.find(function(t){return t.properties.title===captureName;});
+ if(!input)throw Error('Falta CargaPadron para completar la baja.');
+ var inputId=input.properties.sheetId;
+ function grid(id,row){return {sheetId:id,startRowIndex:row-1,endRowIndex:row,startColumnIndex:0,endColumnIndex:7};}
+ function batch(req){return Sheets.Spreadsheets.batchUpdate({requests:req},sheet);}
+ function verificarCaptura(tab){
+  var id=tab.properties.sheetId;
+  if(!(tab.protectedRanges||[]).some(function(p){return p.description===captureName&&p.range.sheetId===id;}))throw Error('La captura de la baja no está protegida.');
+  var captured=values.batchGet(sheet,{ranges:[captureRange+'A1',captureRange+'A2:G'],valueRenderOption:'FORMULA'}).valueRanges;
+  var lista=JSON.parse((captured[0].values||[])[0]?.[0]||'null');
+  if(!Array.isArray(lista)||!lista.length||lista.some(function(it){return !Number.isInteger(it.n)||it.n<2||typeof it.id!=='string';}))throw Error('La captura de la baja es inválida.');
+  var saved=captured[1].values||[];
+  var devolver=lista.filter(function(item){
+   var row=saved[item.n-2]||[];
+   if(!row.some(function(v){return v!==''&&v!=null;}))return false;
+   return String(row[6]??'')!==item.id||huella(row)!==item.huella||row.slice(0,5).some(function(v){return typeof v==='string'&&v.startsWith('=');});
+  });
+  var req=[];
+  if(devolver.length){
+   // Inserta espacio antes de restaurar para no pisar ediciones posteriores al intento.
+   req.push({appendDimension:{sheetId:inputId,dimension:'ROWS',length:devolver.length}});
+   req.push({insertDimension:{range:{sheetId:inputId,dimension:'ROWS',startIndex:1,endIndex:1+devolver.length},inheritFromBefore:false}});
+   devolver.forEach(function(item,i){req.push({copyPaste:{source:grid(id,item.n),destination:grid(inputId,i+2),pasteType:'PASTE_NORMAL'}});});
+  }
+  req.push({deleteSheet:{sheetId:id}});
+  batch(req);
+  if(devolver.length)throw Error('Se recuperó una edición simultánea en CargaPadron. Revisá la fila antes de continuar.');
+ }
+ if(capture){
+  if(soloLectura)return false;
+  verificarCaptura(capture);
+ }
+ var snapshot=values.batchGet(sheet,{ranges:[head,body],valueRenderOption:'FORMULA'}).valueRanges,rows=snapshot[1].values||[];
+ if(JSON.stringify((snapshot[0].values||[])[0])!==JSON.stringify(CARGA_PADRON_ENCABEZADO_UGI))throw Error('El formato de CargaPadron cambió. Revisá la baja.');
+ var retirar=bajas.map(function(baja){return {n:localizar(rows,baja.filaId),baja:baja};}).filter(function(item){return item.n;});
+ if(!retirar.length)return true;
+ if(soloLectura)return false;
+ retirar.forEach(function(item){
+  var row=rows[item.n-2];
+  if(huella(row)!==item.baja.huella||row.slice(0,5).some(function(v){return typeof v==='string'&&v.startsWith('=');}))throw Error('La fila de una baja cambió en CargaPadron. Verificá su contenido antes de quitarla.');
+  item.range="'CargaPadron'!A"+item.n+':G'+item.n;item.row=row;
+ });
+ var vigentes=values.batchGet(sheet,{ranges:retirar.map(function(r){return r.range;}),valueRenderOption:'FORMULA'}).valueRanges;
+ if(retirar.some(function(r,i){return JSON.stringify(r.row)!==JSON.stringify((vigentes[i].values||[])[0]);}))throw Error('CargaPadron cambió mientras se sincronizaba la baja. Se reintentará.');
+ // La copia y el retiro son atómicos. Si Google llegó a ver otra fila, la copia permite recuperarla.
+ var captureId=1;
+ while(tabs.some(function(t){return t.properties.sheetId===captureId;}))captureId++;
+ var manifest=retirar.map(function(item){return {n:item.n,id:item.baja.filaId,huella:item.baja.huella};});
+ var protectedRange={range:{sheetId:captureId},description:captureName,warningOnly:false,editors:{users:[Session.getEffectiveUser().getEmail()]}};
+ var req=[
+  {duplicateSheet:{sourceSheetId:inputId,newSheetId:captureId,newSheetName:captureName}},
+  {updateSheetProperties:{properties:{sheetId:captureId,hidden:true},fields:'hidden'}},
+  {addProtectedRange:{protectedRange:protectedRange}}
+ ];
+ req.push({updateCells:{start:{sheetId:captureId,rowIndex:0,columnIndex:0},rows:[{values:[{userEnteredValue:{stringValue:JSON.stringify(manifest)}}]}],fields:'userEnteredValue'}});
+ retirar.forEach(function(item){req.push({updateCells:{range:grid(inputId,item.n),fields:'userEnteredValue'}});});
+ batch(req);
+ verificarCaptura({properties:{sheetId:captureId},protectedRanges:[protectedRange]});
+ var after=values.get(sheet,body,{valueRenderOption:'FORMULA'}).values||[];
+ if(bajas.some(function(baja){return localizar(after,baja.filaId);}))throw Error('Sheets todavía no confirmó el retiro de la fila.');
+ return true;
+}
+
+// Solo se actúa en el destino vinculado cuando se confirmó la baja.
+function proyectarBajasCargaPadronUGI(job,sheet,soloLectura){
+ if(job.activity!=='Colonia')return true;
+ var bajas=(job.state.padron||[]).filter(function(p){return p.activo===false&&p.bajaCargaPadron?.sheetId===sheet;}).map(function(p){return p.bajaCargaPadron;});
+ return !bajas.length||quitarBajasCargaPadronUGI(sheet,bajas,soloLectura);
+}
+
 function tablasAsistenciaHorizontalUGI(state,activity){
  var groups=new Map(),out={},activityDates=new Set(),food=activity==='Colonia',inactive=new Set();
  var norm=function(v){return String(v||'').trim().toLocaleLowerCase('es');};

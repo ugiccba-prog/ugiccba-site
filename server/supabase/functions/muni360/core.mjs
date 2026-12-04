@@ -83,7 +83,7 @@ export function prepare(loaded,d,actor,now=()=>new Date().toISOString(),hashBase
  const rev=d.tipo==='PADRON_SYNC'?loaded.registry?.ultimaRevision:null,grupos=rev?.gp.activo?operacionesGrupos(rev,versions):null;
  const audit={id:d.requestId,fecha:stamp,uid:actor.id,autor:actor.nombre,rol:actor.rol,tipo:d.tipo,deporte:d.deporte,categoria:d.categoria||'',equipo:d.equipo||'',jugador:d.jugador||'',antes:auditSlice(before,d),despues:auditSlice(after,d)};
  if(grupos)audit.despues={...audit.despues,grupos:{altas:rev.gp.altas.map(a=>a.equipoGrupo+' · '+a.tira),renombres:rev.gp.renombres.map(r=>r.de.equipoGrupo+' · '+r.de.tira+' → '+r.a.equipoGrupo+' · '+r.a.tira),archivos:rev.gp.archivos.map(a=>a.equipoGrupo+' · '+a.tira),reactivaciones:rev.gp.reactivaciones.map(a=>a.equipoGrupo+' · '+a.tira)}};
- return {...(grupos?{grupos}:{}),uid:actor.id,actorVersion:actor.version,activity:d.deporte,...(d.tipo==='PADRON_SYNC'?{snapshotRevision:d.snapshotRevision,registryRevision:loaded.registry?.revision}:{}),operation:d.rows?{...d,rows:undefined,equipos:undefined}:d,hash:sha(clean),resource:key,rosterKey:groupKey,checkRoster:groupTypes.includes(d.tipo),rosterChanged:!equal(before.padron,after.padron),baseVersion:meta.version,changes:deltas(before,after),fichas:Object.entries(after.fichas).filter(([id,f])=>!equal(f,before.fichas[id])).map(([id,f])=>({id,before:before.fichas[id]||null,after:f})),archive:d.tipo==='RESET_DATOS'?{id:'temporada_'+d.requestId,fecha:stamp,modo:d.modo,autor:actor.id,state:before,temporada:meta.temporada}:null,audit};
+ return {...(grupos?{grupos}:{}),uid:actor.id,actorVersion:actor.version,activity:d.deporte,...(d.tipo==='PADRON_SYNC'?{snapshotRevision:d.snapshotRevision,registryRevision:loaded.registry?.revision}:{}),...(d.tipo==='BAJA_PADRON'&&d.quitarDeSheets===true?{snapshotRevision:loaded.registry.bajaSheets.revision,bajaSheetId:loaded.registry.bajaSheets.sheetId}:{}),operation:d.rows?{...d,rows:undefined,equipos:undefined}:d,hash:sha(clean),resource:key,rosterKey:groupKey,checkRoster:groupTypes.includes(d.tipo),rosterChanged:!equal(before.padron,after.padron),baseVersion:meta.version,changes:deltas(before,after),fichas:Object.entries(after.fichas).filter(([id,f])=>!equal(f,before.fichas[id])).map(([id,f])=>({id,before:before.fichas[id]||null,after:f})),archive:d.tipo==='RESET_DATOS'?{id:'temporada_'+d.requestId,fecha:stamp,modo:d.modo,autor:actor.id,state:before,temporada:meta.temporada}:null,audit};
 }
 function versionesEquipos(versions,actor,activity,state){
  const rosterIds=new Set(state.padron.map(p=>p.id));
@@ -250,6 +250,11 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate})
     return {ok:true,...out,versiones:scopedCoach?versionesEquipos(loaded.versions,current,d.deporte,out):loaded.versions,temporada:loaded.meta.temporada,version:loaded.meta.version,archivos:scopedCoach?[]:loaded.archives,...(scopedCoach?{scopeEquipos:true,evaluacionesHabilitadas:evaluacionesHabilitadas(current,d.deporte),accessVersion:current.version}:{}),sheetsStatus:loaded.meta.projectedVersion>=loaded.meta.version?'synced':'pending',backup};
    }
    if(d.tipo==='PADRON_SYNC'){loaded.registry=await institutionalRegistry(rpc,current,d.deporte,d.rows,loaded);loaded.registry.grupos=await catalogoGrupos(rpc,current,d.deporte);loaded.registry.equipos=d.equipos;}
+   if(d.tipo==='BAJA_PADRON'&&d.quitarDeSheets===true&&d.deporte==='Colonia'){
+    const args={p_uid:current.id,p_activity:d.deporte};
+    const [{sheetId},{rows,revision}]=await Promise.all([rpc('mc_sheet_link',args),rpc('mc_staging_snapshot',args)]);
+    loaded.registry={...loaded.registry,bajaSheets:{sheetId,rows,revision}};
+   }
    const payload=prepare(loaded,d,current,undefined,hashBase),result=await rpc('mc_commit',{p:payload});if(!result.retry)return result;
   }
   throw new AccessError('RED','Hay otra carga en curso. Se reintentará con el mismo identificador.',503);
