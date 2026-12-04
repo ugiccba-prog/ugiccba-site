@@ -261,12 +261,24 @@ function sincronizarMuni360SupabaseOriginalUGI(opciones){
    }catch(fallo){failed.push({activity:job.activity,message:registrarFalloProyeccionUGI(rpc,job,fallo)});}
   });
   // La proyección no altera la entrada del padrón.
-  if(syncInputs&&!reset.pending)rpc('mc_worker_targets',{}).forEach(function(t){if(Date.now()-startedAt<240000)actualizarStagingPadronUGI(t,rpc,props);});
+  if(syncInputs&&!reset.pending)leerPadronesPorTurnoUGI(rpc('mc_worker_targets',{}),rpc,props,startedAt+240000);
   console.log('MUNI360_SUPABASE_SYNC '+JSON.stringify({verified:verified,failed:failed.length}));
   // Las demás planillas ya se procesaron; el disparador igual informa el fallo.
   if(failed.length)throw Error('No se actualizaron '+failed.length+' planilla(s) y las demás siguieron: '+failed[0].message);
   return {verified:verified};
  }finally{lock.releaseLock();}
+}
+// Lee los padrones hasta el límite de tiempo. Si no alcanza, la próxima pasada empieza por la
+// primera actividad que quedó afuera, para que no sean siempre las mismas las que esperan.
+function leerPadronesPorTurnoUGI(targets,rpc,props,limite){
+ var turno=props.getProperty('UGI_PADRON_TURNO'),desde=0;
+ targets.forEach(function(t,i){if(t.activity===turno)desde=i;});
+ var orden=targets.slice(desde).concat(targets.slice(0,desde));
+ for(var i=0;i<orden.length;i++){
+  if(Date.now()>=limite){props.setProperty('UGI_PADRON_TURNO',orden[i].activity);return;}
+  actualizarStagingPadronUGI(orden[i],rpc,props);
+ }
+ if(turno)props.deleteProperty('UGI_PADRON_TURNO');
 }
 // Anota el fallo de una planilla (sin datos personales ni identificadores de archivo) para que el estado lo muestre.
 function registrarFalloProyeccionUGI(rpc,job,e){
