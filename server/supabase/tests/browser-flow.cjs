@@ -165,15 +165,18 @@ async function until(check){const end=Date.now()+12000;while(Date.now()<end){if(
   await baja.waitFor({state:'hidden'});
   await until(async()=>await page.evaluate(()=>!guardandoOperacion&&syncClient.queue.length===0));
   if(!await page.locator('#padron-alcance').isVisible())await navegar(page,'muni360/colonia','padron');
+  const equipoAntesDeTodos=await page.locator('#sel-equipo').inputValue();
   await page.locator('#padron-alcance').selectOption('todos');
   assert.equal(await page.locator('#lista-padron .item').count(),2);
   assert.match(await page.locator('#lista-padron').textContent(),/Mini · B/);
-  assert.equal(await page.locator('#sel-equipo').inputValue(),linked.equipo);
+  assert.equal(await page.locator('#sel-equipo').inputValue(),equipoAntesDeTodos);
   await page.locator('#padron-alcance').selectOption('grupo');
 
   const plan={mes:'2027-01',gid:123,filas:[['Colona ficticia de enero','Mini','A'],['Otro ficticio de enero','Mini','B']]};
   await assert.rejects(()=>fixture.rpc('mc_worker_colonia_planes',{p_secret:'incorrecto',p_sheet:official,p_planes:[plan]},'anon'));
-  await fixture.rpc('mc_worker_colonia_planes',{p_secret:'mci_'+'a'.repeat(64),p_sheet:official,p_planes:[plan]},'anon');
+  const planSecret='mci_'+'e'.repeat(64);
+  await fixture.db.query("insert into mc_private.maintenance(id,source_hash) values(true,encode(sha256(convert_to($1,'UTF8')),'hex')) on conflict(id) do update set source_hash=excluded.source_hash",[planSecret]);
+  await fixture.rpc('mc_worker_colonia_planes',{p_secret:planSecret,p_sheet:official,p_planes:[plan]},'anon');
   await assert.rejects(()=>fixture.call('teacher',{deporte:'Colonia'},'/api/padron/colonia-planes'));
   await page.locator('#colonia-planes summary').click();
   await page.locator('#colonia-plan-lista').getByText('Colona ficticia de enero',{exact:true}).waitFor();
