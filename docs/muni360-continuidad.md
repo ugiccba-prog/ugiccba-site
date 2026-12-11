@@ -636,3 +636,11 @@ Drive verificado mediante lectura posterior a la escritura: **48** filas en Colo
 Se verifica con datos ficticios que consultar enero no cambia el padrón vigente y que la vista completa no cambia el equipo activo.
 
 **Publicación del 04/12/2026.** PR #38 integrado como 3951d6c. GitHub aprobó las pruebas del sitio, del paquete público, del servidor y los recorridos de navegador. Supabase aplicó en orden las migraciones 038 y 039 tras la 037. Edge Function muni360 v36 publicada a las 11:16:42 ART y comparada byte a byte con los once archivos de la revisión. El puente se publicó a las 11:16:30 ART y la relectura de los cinco archivos confirmó el único cambio esperado. Su primera lectura de los planes a las 11:17:15 ART registró diciembre 48 y enero 119, con cola vacía. La carga vigente de Colonia quedó en 48. Los 38 casos de conciliación siguen identificados en Colonia por confirmar y requieren datos de inscripción, grupo o participación antes de incorporar.
+
+## 11/12/2026 · Ícono nuevo de Muni360 en la web (rama `muni360/icono-nuevo`, sin publicar)
+
+- Qué: favicon, ícono de celular (apple-touch) e íconos de instalación (normal y maskable) con la identidad aprobada (escudo C.C.B.A. original sobre "Muni360", Outfit ExtraBold). Fuente: `docs/identidad/muni360-icono-referencia.png` del repo Android.
+- Dónde: sólo páginas de Muni360 (portal unificado, Deportes, Colonia, COYFD, administración, encuesta y competencia). No cambia `assets/images/favicon.png` ni el favicon general de ugiccba.com.ar ni Comunidad.
+- Nuevo `muni360/muni360.webmanifest` con `display: browser` para no afectar el ingreso con Google.
+- Verificado: `npm run test:muni360` (237 pruebas), `check:muni360-public`, prueba de integridad del paquete y `lint:js`.
+- Pendiente: visto bueno de Juan para publicar (fusionar a `main`). A 16 px sólo se distingue el escudo.

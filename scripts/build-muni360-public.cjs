@@ -35,7 +35,9 @@ for(const [src,target]of [[PORTAL,'deportes/index.html'],[PORTAL,'colonia/index.
 for(const name of ['index.html','competencia-config.mjs']){const file=read('apps/muni360/source/competencia/'+name);files.set('competencia/'+name,name==='index.html'?Buffer.from(versionAssets(file.toString())):file);}
 files.set('index.html',Buffer.from(versionAssets(unifiedPortal(remap(read(PORTAL).toString())))));
 for(const name of ['index.html','comunidad.js','catalogo.js','sw.js']){const file=read('comunidad/'+name);files.set('comunidad/'+name,name==='index.html'?Buffer.from(versionAssets(file.toString())):file);}
-for(const name of ['favicon.png','logo-header.png'])files.set('assets/images/'+name,read('assets/images/'+name));
+for(const name of ['favicon.png','logo-header.png','muni360-icono-32.png','muni360-icono-180.png','muni360-icono-192.png','muni360-icono-512.png','muni360-icono-maskable-512.png'])files.set('assets/images/'+name,read('assets/images/'+name));
+// Ícono propio de Muni360 (identidad aprobada el 11/12/2026); el favicon general del sitio no cambia.
+files.set('muni360.webmanifest',read('apps/muni360/source/muni360.webmanifest'));
 files.set('manifest.json',Buffer.from(JSON.stringify({format:'MUNI360_PUBLIC_BUNDLE_V1',base:'/muni360/',files:Object.fromEntries([...files].map(([p,b])=>[p,hash(b)]))},null,2)+'\n'));
 function list(dir){return fs.existsSync(dir)?fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?list(path.join(dir,e.name)):[path.relative(out,path.join(dir,e.name)).split(path.sep).join('/')]):[];}
 if(check){for(const[p,b]of files)if(!fs.existsSync(path.join(out,p))||!b.equals(normalized(p,fs.readFileSync(path.join(out,p)))))throw Error('Regenerar con npm run build:muni360-public: '+p);for(const p of list(out))if(!files.has(p))throw Error('Archivo ajeno en el paquete público: '+p);}
