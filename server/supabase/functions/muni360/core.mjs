@@ -259,13 +259,14 @@ export function createHandler({rpc,verify,now=()=>Date.now(),notify,aiGenerate,g
     }
     return {ok:true,...out,versiones:scopedCoach?versionesEquipos(loaded.versions,current,d.deporte,out):loaded.versions,temporada:loaded.meta.temporada,version:loaded.meta.version,archivos:scopedCoach?[]:loaded.archives,...(scopedCoach?{scopeEquipos:true,evaluacionesHabilitadas:evaluacionesHabilitadas(current,d.deporte),accessVersion:current.version}:{}),sheetsStatus,backup};
    }
+   const operationTimestamp=new Date(now()).toISOString();
    if(d.tipo==='PADRON_SYNC'){loaded.registry=await institutionalRegistry(rpc,current,d.deporte,d.rows,loaded);loaded.registry.grupos=await catalogoGrupos(rpc,current,d.deporte);loaded.registry.equipos=d.equipos;}
    if(d.tipo==='BAJA_PADRON'&&d.quitarDeSheets===true&&d.deporte==='Colonia'){
     const args={p_uid:current.id,p_activity:d.deporte};
     const [{sheetId},{rows,revision}]=await Promise.all([rpc('mc_sheet_link',args),rpc('mc_staging_snapshot',args)]);
     loaded.registry={...loaded.registry,bajaSheets:{sheetId,rows,revision}};
    }
-   const payload=prepare(loaded,d,current,undefined,hashBase),result=await rpc('mc_commit',{p:payload});if(!result.retry)return result;
+   const payload=prepare(loaded,d,current,()=>operationTimestamp,hashBase),result=await rpc('mc_commit',{p:payload});if(!result.retry)return result;
   }
   throw new AccessError('RED','Hay otra carga en curso. Se reintentará con el mismo identificador.',503);
  };
