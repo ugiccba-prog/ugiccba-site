@@ -1,5 +1,10 @@
 # Muni360 · Continuidad vigente al 04/12/2026
 
+## Reloj del tablero y sesiones UGI · 13/12/2026
+
+- El tablero usaba el reloj configurado del servidor, pero el guardado de operaciones tomaba la hora del sistema por separado. Ahora el guardado usa el reloj configurado y comparte un único timestamp por intento.
+- La prueba de regresión `037 Dashboard` fallaba contando cero sesiones antes del cambio y pasó con el mismo escenario después. La corrección queda en una rama aparte, sin integrar ni desplegar.
+
 ## Revisión integral, retiro de GA4 y despliegue · 04/12/2026
 
 - **Base y Edge Function (`kaalffshnrkxviqaymhv`):** migración `037_seguridad_y_estabilidad` (`20261204132742`) aplicada el 04/12/2026 (endurecimiento de `comunidad.service`, `reset_pruebas`, `grupos_aplicar`, `worker_jobs_base`, `mc_surveys`, `notices`/`source_tasks`, `inteligencia_scan`, `mc_competencia`, poda de `teams` en `mc_private.service`, formato legado en `groups_without_attendance` y políticas RLS `deny_direct` en `mc_private`). Edge Function `muni360` **v35** desplegada con los 11 archivos (`verify_jwt: false`, `ezbr_sha256: 07bac922a792918a392c337e48af2cea41b7fdc47156fdaed3e602eed31931c3`) y cotejada 11/11 contra el repositorio tras descargarla; `muni360-verificacion` (v9, `verify_jwt: true`) restaurada al stub HTTP 410. `get_advisors(security)` sin errores ni advertencias (únicamente 2 avisos `INFO` `rls_enabled_no_policy` en `mc_private.demo_runs` y `mc_private.demo_run_records`). En `edge_logs` posteriores a la migración el puente institucional ejecutó llamadas HTTP 200 sin errores.

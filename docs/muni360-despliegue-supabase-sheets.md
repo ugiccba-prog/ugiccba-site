@@ -1,5 +1,9 @@
 # Muni360 · Despliegue de cambios en Supabase y Google Sheets
 
+## Reloj de operaciones y tablero · 13/12/2026
+
+Corrección preparada, sin despliegue. Sólo cambia el uso del reloj en `core.mjs`: el tablero y el guardado consultan la misma fuente y en producción sigue siendo la hora del servidor. No requiere una migración SQL, cambios de permisos, republicar el portal ni modificar el puente de Sheets. La regresión se verificó con la base local de prueba y datos ficticios.
+
 ## Migración 037 y función v35 (revisión integral) · 04/12/2026
 
 Despliegue en producción (`kaalffshnrkxviqaymhv`) ejecutado el 04/12/2026:
