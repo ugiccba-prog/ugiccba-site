@@ -3,7 +3,8 @@
 ## Reloj del tablero y sesiones UGI · 13/12/2026
 
 - El tablero usaba el reloj configurado del servidor, pero el guardado de operaciones tomaba la hora del sistema por separado. Ahora el guardado usa el reloj configurado y comparte un único timestamp por intento.
-- La prueba de regresión `037 Dashboard` fallaba contando cero sesiones antes del cambio y pasó con el mismo escenario después. La corrección queda en una rama aparte, sin integrar ni desplegar.
+- La prueba de regresión `037 Dashboard` fallaba contando cero sesiones antes del cambio y pasó con el mismo escenario después. Pasaron las 213 pruebas del servidor y los cuatro recorridos en navegador.
+- Integrado por el PR #39 (`bc0c3dc`) y desplegado como Edge Function `muni360` **v37**. Se descargó y cotejó con GitHub: 11/11 archivos idénticos. El tablero en producción respondió 401 sin sesión, como se esperaba.
 
 ## Revisión integral, retiro de GA4 y despliegue · 04/12/2026
 

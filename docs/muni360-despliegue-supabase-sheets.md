@@ -2,7 +2,7 @@
 
 ## Reloj de operaciones y tablero · 13/12/2026
 
-Corrección preparada, sin despliegue. Sólo cambia el uso del reloj en `core.mjs`: el tablero y el guardado consultan la misma fuente y en producción sigue siendo la hora del servidor. No requiere una migración SQL, cambios de permisos, republicar el portal ni modificar el puente de Sheets. La regresión se verificó con la base local de prueba y datos ficticios.
+Edge Function `muni360` **v37** desplegada el 13/12/2026 desde `main` (`bc0c3dc`, PR #39). Descarga cotejada 11/11 con GitHub, `verify_jwt: false` sin cambios y comprobación del tablero sin sesión HTTP 401. SHA-256 del paquete: `938c87f60cba21d378e8adfa04d02ee4600cf9cb1b79c189a814fe8952c6d723`. Sólo cambia el uso del reloj en `core.mjs`: el tablero y el guardado consultan la misma fuente y en producción sigue siendo la hora del servidor. No requiere una migración SQL, cambios de permisos, republicar el portal ni modificar el puente de Sheets. La regresión se verificó con la base local de prueba y datos ficticios.
 
 ## Migración 037 y función v35 (revisión integral) · 04/12/2026
 
