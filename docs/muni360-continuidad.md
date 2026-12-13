@@ -1,4 +1,11 @@
-# Muni360 · Continuidad vigente al 04/12/2026
+# Muni360 · Continuidad vigente al 13/12/2026
+
+## Cierre de la revisión operativa · 13/12/2026
+
+- Dirección UGI dio por cerrada la revisión operativa. Juan Machado confirmó que probó en producción la carga de padrones, el registro de asistencia, el borrado de datos de prueba y la asignación y el retiro de profes.
+- Las pruebas de permisos en producción documentadas en [UGI-9](https://linear.app/ugiccba/issue/UGI-9/validar-permisos-por-rol-y-deporte) confirmaron desde la cuenta Profe que el equipo o grupo apareció al asignarlo y dejó de verse al retirar la asignación en Hockey sobre Patines, Colonia y COYFD. Las evaluaciones guardadas se conservaron.
+- En la verificación del 13/12, el [portal oficial](https://ugiccba.com.ar/muni360/) mostró el ingreso con Google, la Edge Function `muni360` estaba activa en **v37**, las 25 planillas habían sido releídas en la última media hora y la cola de sincronización estaba vacía. El último borrado registrado terminó el 11/12 con respaldo. Al momento de la consulta, la base tenía cero inscripciones y cero registros de asistencia.
+- El [PR #39](https://github.com/ugiccba-prog/ugiccba-site/pull/39) registra 213 pruebas del servidor y cuatro recorridos en navegador aprobados para la versión 37.
 
 ## Reloj del tablero y sesiones UGI · 13/12/2026
 
