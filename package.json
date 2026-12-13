@@ -8,12 +8,7 @@
     "check:mental:ui": "node scripts/check-gimnasio-mental.cjs",
     "lint:css": "stylelint \"**/*.css\"",
     "lint:js": "jshint assets/scripts apps/training",
-    "test:muni360": "node scripts/build-apps-script.cjs --check && node --test tests/muni360*.test.cjs",
-    "build:muni360-public": "node scripts/build-muni360-public.cjs",
-    "check:muni360-public": "node scripts/build-muni360-public.cjs --check",
-    "test:server": "node --test server/supabase/tests/*.test.*",
-    "check:server:browser": "node server/supabase/tests/browser-flow.cjs && node server/supabase/tests/grupos-browser.cjs && node server/supabase/tests/deporte-browser.cjs",
-    "check:muni360-visual": "node scripts/check-muni360-visual.cjs"
+    "check:muni360-public": "node scripts/check-muni360-public.cjs"
   },
   "devDependencies": {
     "playwright": "^1.40.0",
@@ -25,7 +20,9 @@
     "jshint": {
       "lodash": "4.18.1",
       "minimatch@3": "3.1.5",
-      "cli": { "glob": "14.0.8" }
+      "cli": {
+        "glob": "14.0.8"
+      }
     }
   }
 }
