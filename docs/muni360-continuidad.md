@@ -1,5 +1,9 @@
 # Muni360 · Continuidad vigente al 13/12/2026
 
+## Mantenimiento de dependencias de desarrollo · 13/12/2026
+
+Se actualizó glob a 14.0.8 en la cadena JSHint → cli por la alerta #6 de Dependabot. La regla de minimatch 3.1.5 se limita a la serie 3 para que glob use su propia versión compatible. Pasaron npm ci, npm audit, las cuatro variantes del caso de GHSA-hp5p-9wvv-f553, lint de JS y CSS, 237 pruebas de Muni360, 15 de Gimnasio Mental y la verificación de los 46 archivos públicos. Se mantienen las fuentes de la aplicación y el backend sin cambios.
+
 ## Cierre de la revisión operativa · 13/12/2026
 
 - Dirección UGI dio por cerrada la revisión operativa. Juan Machado confirmó que probó en producción la carga de padrones, el registro de asistencia, el borrado de datos de prueba y la asignación y el retiro de profes.
