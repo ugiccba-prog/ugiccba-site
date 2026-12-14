@@ -1022,7 +1022,7 @@ function renderCuestionariosAnalisis(cat, eq) {
   card.classList.remove('hidden');
   const matched = cuestionariosParaGrupo(cat, eq);
   if (!matched.length) {
-    box.innerHTML = '<p class="hint" style="margin:0;">Todavía no hay cuestionarios anónimos vinculados a este grupo. Podés crear uno desde ☰ Menú → Cuestionarios.</p>';
+    box.innerHTML = '<p class="hint" style="margin:0;">Todavía no hay cuestionarios anónimos vinculados a este grupo. Podés crear uno desde Análisis → Cuestionarios.</p>';
     return;
   }
   const stLabels = { active: 'Activo', closed: 'Cerrado', draft: 'Borrador' };
