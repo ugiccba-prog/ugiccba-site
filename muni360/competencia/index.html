@@ -63,7 +63,10 @@
     <!-- 1. Acceso -->
     <section id="viewAuth" class="card">
       <p>Ingresá para ver y cargar las competencias de tus equipos autorizados.</p>
-      <button id="btnLogin" class="btn btn-primary" style="width:100%">Ingresar con Google</button>
+      <div class="row">
+        <button id="btnLogin" class="btn btn-primary">Ingresar con Google</button>
+        <a class="btn btn-ghost nav-back" href="?demo=cesped">Probar demo de Hockey sobre Césped</a>
+      </div>
     </section>
 
     <!-- 2. Armado rápido -->
@@ -92,6 +95,7 @@
       <button id="resume" class="btn btn-ghost hidden">Recuperar borrador de este dispositivo</button>
       <button id="btnPrepare" class="btn btn-ghost">Programar partido</button>
       <button id="btnStart" class="btn btn-primary">Abrir mesa de control</button>
+      <a id="tryHockeyDemo" class="btn btn-ghost nav-back hidden" href="?demo=cesped">Probar demo de Hockey sobre Césped</a>
       <hr />
       <h2 id="historyTitle" tabindex="-1">Partidos programados e historial</h2>
       <button id="history" class="btn btn-ghost">Ver partidos de esta actividad</button>
@@ -104,6 +108,7 @@
       <div class="row" style="margin-bottom:12px;">
         <button type="button" id="back" class="btn btn-ghost">← Volver a partidos</button>
       </div>
+      <p id="demoNotice" class="hidden">Partido simulado. Podés practicar la carga y corregir jugadas. Al salir o recargar, se descartan los cambios.</p>
       <div id="alertBar" class="alert-bar"></div>
 
       <div id="scoreboardBox" class="scoreboard">
@@ -181,9 +186,13 @@
   <script type="module">
     import { SPORTS_CONFIG } from './competencia-config.mjs';
 
+    const demoMode = new URLSearchParams(location.search).get('demo') === 'cesped';
     let sessionUid = null, sessionEpoch = 0, sportAreas = [], availableRoster = [], groups = [];
     let rosterRequest = 0, historyRequest = 0, detailRequest = 0, nextCursor = null, saving = false;
-    const api=(action,body={})=>window.MuniGoogle.call('/api/competencia/'+action,body);
+    function api(action, body = {}) {
+      if (demoMode) throw Error('La demo funciona solo con el partido simulado.');
+      return window.MuniGoogle.call('/api/competencia/' + action, body);
+    }
     const message=text=>$('message').textContent=text;
     const OFFLINE_KEY = 'muni360_competencia_draft';
 
@@ -241,7 +250,7 @@
     }
     $('btnLogin').onclick = () => window.MuniGoogle.login().catch(e => message(e.message));
     $('logout').onclick = () => window.MuniGoogle.logout();
-    window.MuniGoogle.observe(async (user, error) => {
+    if (!demoMode) window.MuniGoogle.observe(async (user, error) => {
       const epoch = ++sessionEpoch;
       sessionUid = null;
       saving = false;
@@ -289,7 +298,9 @@
     });
 
     async function loadSport() {
-      const cfg = SPORTS_CONFIG[$('selSport').value];
+      const sport = $('selSport').value;
+      const cfg = SPORTS_CONFIG[sport];
+      $('tryHockeyDemo').classList.toggle('hidden', sport !== 'hockey_cesped');
       $('activity').replaceChildren();
       cfg.activities.filter(a => sportAreas.includes(a)).forEach(a => $('activity').add(new Option(a, a)));
       await loadRoster();
@@ -352,6 +363,7 @@
       if (!$('viewBoard').classList.contains('hidden')) persistDraft();
     };
     $('back').onclick = () => {
+      if (demoMode) { startHockeyDemo(); return; }
       persistDraft();
       showSetup();
       $('historyTitle').focus();
@@ -473,7 +485,7 @@
     $('btnCorrect').onclick = () => {
       if (!state.canCorrect) return;
       state.correcting = true;
-      const stored = localStorage.getItem(correctionKey(state.competition.id));
+      const stored = demoMode ? null : localStorage.getItem(correctionKey(state.competition.id));
       if (stored) {
         try {
           const d = JSON.parse(stored);
@@ -556,9 +568,12 @@
       const locked = !canEdit();
       document.querySelectorAll('#liveControls button,#judgeControls button,#judgeControls input,#judgeControls select,#periodBar button,#chkFairPlay').forEach(b=>b.disabled=locked);
       $('btnSaveFinal').disabled = locked;
-      $('btnSaveFinal').textContent = state.correcting ? 'Guardar corrección' : 'Finalizar y guardar';
+      $('btnSaveFinal').textContent = demoMode
+        ? (state.correcting ? 'Aplicar corrección de prueba' : 'Finalizar partido simulado')
+        : (state.correcting ? 'Guardar corrección' : 'Finalizar y guardar');
       $('btnSaveProgress').classList.toggle('hidden', locked || state.correcting);
-      $('btnSaveProgress').textContent = match.status === 'draft' && !state.events.length ? 'Guardar partido programado' : 'Guardar avance';
+      $('btnSaveProgress').textContent = demoMode ? 'Simular guardado de avance'
+        : (match.status === 'draft' && !state.events.length ? 'Guardar partido programado' : 'Guardar avance');
       recalcAndRenderLog();
     }
 
@@ -791,7 +806,7 @@
     }
 
     function persistDraft() {
-      if (!sessionUid || !state.competition || !canEdit()) return;
+      if (demoMode || !sessionUid || !state.competition || !canEdit()) return;
       const match = state.competition;
       try {
         if (state.correcting) {
@@ -822,19 +837,30 @@
       $(id).onchange = persistDraft;
     }
     async function saveMatch(status) {
-      if (!sessionUid || saving || !canEdit()) return;
+      if ((!demoMode && !sessionUid) || saving || !canEdit()) return;
       const correcting = state.correcting;
       const reason = $('correctionReason').value.trim();
       if (!$('editOpponent').value.trim() || !$('editDate').value || (correcting && !reason)) {
         message('Completá rival, fecha y, para una corrección, el motivo.');
         return;
       }
-      const epoch = sessionEpoch;
-      const key = correcting ? correctionKey(state.competition.id) : draftKey();
       Object.assign(state.competition, {
         opponent_or_event: $('editOpponent').value.trim(), date_ar: new Date($('editDate').value + ':00-03:00').toISOString(),
         is_home: $('editHome').value === 'local', fair_play_ugi: $('chkFairPlay').checked
       });
+      if (demoMode) {
+        const match = state.competition;
+        match.status = status;
+        match.revision++;
+        state.canCorrect = status === 'final';
+        state.correcting = false;
+        if (correcting) state.corrections.unshift({ revision: match.revision, at: new Date().toISOString(), by: 'Coordinación (demo)', reason });
+        renderBoard();
+        message(correcting ? 'Corrección simulada.' : status === 'final' ? 'Partido simulado finalizado.' : 'Guardado de avance simulado.');
+        return;
+      }
+      const epoch = sessionEpoch;
+      const key = correcting ? correctionKey(state.competition.id) : draftKey();
       persistDraft();
       saving = true;
       const controls = [...$('viewBoard').querySelectorAll('button,input,select')];
@@ -869,6 +895,44 @@
     }
     $('btnSaveFinal').onclick = () => saveMatch('final');
     $('btnSaveProgress').onclick = () => saveMatch(state.competition.status === 'draft' && !state.events.length ? 'draft' : 'live');
+
+    function startHockeyDemo() {
+      const sportKey = 'hockey_cesped';
+      const cfg = SPORTS_CONFIG[sportKey];
+      const roster = Array.from({ length: 11 }, (_, i) => ({
+        player_id: 'demo-' + (i + 1), player_name: 'Jugadora demo ' + (i + 1)
+      }));
+      const events = [
+        ['muni', 'ingreso_derecha', '1Q'],
+        ['muni', 'tiro_arco', '1Q'],
+        ['muni', 'gol_jugada', '1Q', roster[2]],
+        ['rival', 'ingreso_medio', '2Q'],
+        ['rival', 'tiro_arco', '2Q'],
+        ['rival', 'gol_rival', '2Q'],
+        ['muni', 'corto_favor', '2Q']
+      ].map(([side, code, period, player]) => {
+        const action = (side === 'muni' ? cfg.muniActions : cfg.rivalActions).find(item => item.code === code);
+        return { side, action_code: code, action_label: action.label, period, points_delta: action.delta,
+          player_id: player?.player_id || null, player_name: player?.player_name || null, meta_json: {} };
+      });
+      Object.assign(state, {
+        sportKey, roster, events, currentPeriod: '3Q', pendingAction: null, canCorrect: false, correcting: false, corrections: [],
+        competition: { id: 'demo-cesped', revision: 0, activity_id: 'Hockey sobre Césped Damas', category: 'Primera',
+          team: 'Muni demo', opponent_or_event: 'Club Los Arrayanes · ficticio', date_ar: '2026-12-12T19:00:00Z',
+          status: 'live', mode: 'live', is_home: true }
+      });
+      $('viewAuth').classList.add('hidden');
+      $('playerModal').classList.add('hidden');
+      $('demoNotice').classList.remove('hidden');
+      $('syncBadge').textContent = 'Demo · sin guardado';
+      $('back').textContent = 'Reiniciar partido simulado';
+      $('backPortal').textContent = '← Competiciones';
+      $('backPortal').href = './';
+      showBoard();
+      message('');
+    }
+
+    if (demoMode) startHockeyDemo();
   </script>
 </body>
 </html>
