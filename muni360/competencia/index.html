@@ -37,7 +37,14 @@
     button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #0284c7;outline-offset:3px;}
     button:disabled {opacity:.55;cursor:wait;}
     @media(max-width:420px){.grid-2{grid-template-columns:1fr;}header{gap:12px;flex-wrap:wrap;}}
-    .event-item { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eef2f7; font-size:.92rem; }
+    .analysis-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr)); gap:16px; }
+    .analysis-scroll { overflow-x:auto; }
+    .analysis-table { width:100%; border-collapse:collapse; font-size:.88rem; white-space:nowrap; }
+    .analysis-table caption { font-weight:700; text-align:left; padding:6px 0; }
+    .analysis-table td,.analysis-table th { padding:6px; border-bottom:1px solid #dce8f0; text-align:right; }
+    .analysis-table th:first-child { text-align:left; }
+    .analysis-table thead th { background:#edf5fb; }
+    .event-item { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eef2f7; font-size:.92rem; }
   </style>
 </head>
 <body>
@@ -49,15 +56,15 @@
   <main>
     <p id="message" role="status" aria-live="polite"></p>
     <button id="logout" class="btn btn-ghost hidden">Cerrar sesión</button>
-    <!-- 1. Login propietario -->
+    <!-- 1. Acceso -->
     <section id="viewAuth" class="card">
-      <p>Acceso privado del propietario. Los registros no se publican en Comunidad.</p>
+      <p>Ingresá para ver y cargar las competencias de tus equipos autorizados.</p>
       <button id="btnLogin" class="btn btn-primary" style="width:100%">Ingresar con Google</button>
     </section>
 
     <!-- 2. Armado rápido -->
     <section id="viewSetup" class="card hidden">
-      <h2 style="margin-top:0;font-family:'Outfit',sans-serif;">Nueva Competencia</h2>
+      <h2>Preparar competencia</h2>
       <label>Deporte
         <select id="selSport"></select>
       </label>
@@ -74,13 +81,18 @@
         <input id="inpOpponent" placeholder="Ej: GEBA / Torneo Metropolitano" />
       </label>
       <label>Actividad <select id="activity"></select></label>
+      <label>Condición <select id="home"><option value="local">Local</option><option value="visitante">Visitante</option></select></label>
       <label>Fecha y hora (Argentina) <input id="date" type="datetime-local" required /></label>
       <fieldset><legend>Convocados del padrón</legend><div id="roster"></div></fieldset>
       <p>Elegí el deporte y verificá la actividad, el grupo y los convocados.</p>
       <button id="resume" class="btn btn-ghost hidden">Recuperar borrador de este dispositivo</button>
-      <button id="history" class="btn btn-ghost">Ver últimas competencias</button>
+      <button id="btnPrepare" class="btn btn-ghost">Programar partido</button>
+      <button id="btnStart" class="btn btn-primary">Abrir mesa de control</button>
+      <hr />
+      <h2>Partidos programados e historial</h2>
+      <button id="history" class="btn btn-ghost">Ver partidos de esta actividad</button>
       <div id="historyList"></div>
-      <button id="btnStart" class="btn btn-primary" style="width:100%;margin-top:12px;">Abrir Mesa de Control</button>
+      <button id="historyMore" class="btn btn-ghost hidden">Ver más partidos</button>
     </section>
 
     <!-- 3. Mesa de Control -->
@@ -105,18 +117,37 @@
         <div id="rivalButtons" class="grid-2"></div>
       </div>
 
+      <section id="hockeyAnalysis" class="card hidden" aria-labelledby="hockeyAnalysisTitle">
+        <h2 id="hockeyAnalysisTitle">Análisis por cuarto</h2>
+        <p id="hockeySummary"></p>
+        <div id="hockeyTables" class="analysis-tables"></div>
+      </section>
+
       <!-- Planilla Arquetipo E (Jueces / Recorrido) -->
       <div id="judgeControls" class="card hidden">
         <h3 style="margin-top:0;">Planilla de Torneo</h3>
         <div id="judgeForm"></div>
       </div>
 
-      <button id="back" class="btn btn-ghost">Volver al inicio (conservar borrador)</button>
+      <div class="card">
+        <strong id="matchTitle"></strong>
+        <p id="matchDetails"></p>
+        <button id="btnCorrect" class="btn btn-ghost hidden">Corregir partido cerrado</button>
+        <div id="matchEdit" class="hidden">
+          <label>Rival o torneo <input id="editOpponent" maxlength="160" /></label>
+          <label>Fecha y hora (Argentina) <input id="editDate" type="datetime-local" /></label>
+          <label>Condición <select id="editHome"><option value="local">Local</option><option value="visitante">Visitante</option></select></label>
+        </div>
+        <label id="correctionLabel" class="hidden">Motivo de la corrección <input id="correctionReason" maxlength="300" /></label>
+        <ul id="correctionLog" class="hidden"></ul>
+      </div>
+      <button id="back" class="btn btn-ghost">Volver a partidos</button>
       <!-- Tarjeta Verde UGI + Guardar -->
       <div class="card row" style="justify-content:space-between;">
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
           <input type="checkbox" id="chkFairPlay" style="width:auto;margin:0;" /> 🟩 Tarjeta Verde / Fair Play UGI
         </label>
+        <button id="btnSaveProgress" class="btn btn-ghost">Guardar avance</button>
         <button id="btnSaveFinal" class="btn btn-green">Finalizar y Guardar</button>
       </div>
 
@@ -144,100 +175,314 @@
   <script type="module">
     import { SPORTS_CONFIG } from './competencia-config.mjs';
 
-    let ownerUid=null, availableRoster=[], groups=[], saving=false;
+    let sessionUid = null, sessionEpoch = 0, sportAreas = [], availableRoster = [], groups = [];
+    let rosterRequest = 0, historyRequest = 0, detailRequest = 0, nextCursor = null, saving = false;
     const api=(action,body={})=>window.MuniGoogle.call('/api/competencia/'+action,body);
     const message=text=>$('message').textContent=text;
     const OFFLINE_KEY = 'muni360_competencia_draft';
 
     const state = {
-      token: null,
       sportKey: 'hockey_patines',
       competition: null,
       roster: [],
       events: [],
       currentPeriod: '1T',
-      pendingAction: null
+      pendingAction: null,
+      canCorrect: false,
+      correcting: false,
+      corrections: []
     };
 
     const $ = id => document.getElementById(id);
 
-    // Poblar selector de deportes
-    Object.entries(SPORTS_CONFIG).forEach(([key, cfg]) => {
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = cfg.label;
-      $('selSport').appendChild(opt);
+    const dateFormat = new Intl.DateTimeFormat('es-AR', {
+      timeZone: 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short'
     });
-
-    function draftKey(){return OFFLINE_KEY+'_'+ownerUid;}
-    function showSetup(){ $('viewAuth').classList.add('hidden');$('viewBoard').classList.add('hidden');$('viewSetup').classList.remove('hidden');$('logout').classList.remove('hidden');$('resume').classList.toggle('hidden',!localStorage.getItem(draftKey())); }
-    $('btnLogin').onclick=()=>window.MuniGoogle.login().catch(e=>message(e.message));
-    $('logout').onclick=()=>window.MuniGoogle.logout();
-    window.MuniGoogle.observe(async(user,error)=>{
-      ownerUid=null;
-      $('viewAuth').classList.remove('hidden');$('viewSetup').classList.add('hidden');$('viewBoard').classList.add('hidden');$('logout').classList.add('hidden');
-      if(!user){state.competition=null;state.roster=[];state.events=[];availableRoster=[];groups=[];$('historyList').replaceChildren();$('roster').replaceChildren();$('eventLog').replaceChildren();$('inpCategory').replaceChildren();message(error?.message||'Ingresá con tu cuenta autorizada.');return;}
-      try{const me=await window.MuniGoogle.call('/api/me');if(!me.profile.canManageUsers||me.profile.status!=='activo')throw Error('Acceso exclusivo del propietario.');ownerUid=user.uid;showSetup();await loadSport();message('Sesión privada activa.');}catch(e){message(e.message);}
-    });
-    async function loadSport(){
-      $('btnStart').disabled=true;
-      const sportKey=$('selSport').value;
-      const cfg=Object.hasOwn(SPORTS_CONFIG,sportKey)?SPORTS_CONFIG[sportKey]:null;$('activity').replaceChildren();
-      if(!cfg)return;
-      cfg.activities.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;$('activity').append(o);});
-      await loadRoster();
+    const localInput = date => new Date(new Date(date).getTime() - 3 * 3600000).toISOString().slice(0, 16);
+    const statusLabel = { draft: 'Programado', live: 'En carga', final: 'Finalizado' };
+    const draftKey = () => OFFLINE_KEY + '_' + sessionUid;
+    const correctionKey = id => draftKey() + '_correccion_' + id;
+    const canEdit = () => state.competition.status !== 'final' || state.correcting;
+    function showSetup() {
+      $('viewAuth').classList.add('hidden');
+      $('viewBoard').classList.add('hidden');
+      $('viewSetup').classList.remove('hidden');
+      $('logout').classList.remove('hidden');
+      $('resume').classList.toggle('hidden', !localStorage.getItem(draftKey()));
     }
-    async function loadRoster(){
-      $('btnStart').disabled=true;$('roster').replaceChildren();$('inpCategory').replaceChildren();
-      const activity=$('activity').value;
-      try{const data=await api('roster',{activity});if(activity!==$('activity').value)return;availableRoster=data.roster;
-        groups=[...new Map(availableRoster.map(p=>[JSON.stringify([p.category,p.team]),[p.category,p.team]])).values()];
-        groups.forEach(([category,team],i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=category+' · '+team;$('inpCategory').append(o);});renderRoster();
-      }catch(e){message(e.message);}
-    }
-    function renderRoster(){
-      const [category,team]=groups[Number($('inpCategory').value)]||[];$('roster').replaceChildren();
-      availableRoster.filter(p=>p.category===category&&p.team===team).forEach(p=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=p.player_id;i.checked=true;i.style.width='auto';l.append(i,document.createTextNode(' '+p.player_name));l.style.display='block';$('roster').append(l);});
-      $('btnStart').disabled=!$('roster').childElementCount;
-      if(!$('roster').childElementCount)message('Esta actividad no tiene convocados en el padrón activo.');
-    }
-    $('selSport').onchange=loadSport;$('activity').onchange=loadRoster;$('inpCategory').onchange=renderRoster;
-    $('date').value=new Date(Date.now()-3*3600000).toISOString().slice(0,16);
-    $('back').onclick=()=>{persistDraft();showSetup();};
-    $('resume').onclick=()=>{try{const d=JSON.parse(localStorage.getItem(draftKey()));if(!d?.competition||!Object.hasOwn(SPORTS_CONFIG,d.sportKey)||!Array.isArray(d.events)||!Array.isArray(d.roster))throw Error('Borrador inválido.');Object.assign(state,d);$('chkFairPlay').checked=state.competition.fair_play_ugi===true;$('viewSetup').classList.add('hidden');$('viewBoard').classList.remove('hidden');renderBoard();message('Borrador recuperado.');}catch(e){message(e.message);}};
-    $('history').onclick=async()=>{try{const d=await api('list');$('historyList').replaceChildren();for(const c of d.items){const row=document.createElement('p');row.textContent=new Date(c.date_ar).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'})+' · '+c.activity_id+' · '+c.category+' · '+c.opponent_or_event+' · '+c.score_muni+'–'+c.score_rival+' · '+c.status;const open=document.createElement('button');open.className='btn btn-ghost';open.textContent='Ver detalle';open.onclick=async()=>{try{const d=await api('detail',{id:c.id});const sk=d.competition.summary_json?.sportKey;if(!Object.hasOwn(SPORTS_CONFIG,sk))throw Error('Deporte desconocido.');state.sportKey=sk;state.competition={...d.competition,team:d.competition.summary_json.team};state.roster=d.roster;state.events=d.events;state.currentPeriod=SPORTS_CONFIG[state.sportKey].periods?.[0]||'Torneo';$('chkFairPlay').checked=d.competition.fair_play_ugi;showSetup();$('viewSetup').classList.add('hidden');$('viewBoard').classList.remove('hidden');renderBoard();message('Registro guardado · consulta de detalle.');}catch(e){message(e.message);}};row.append(document.createTextNode(' '),open);$('historyList').append(row);}}catch(e){message(e.message);}};
-
-    // Iniciar Mesa de Control
-    $('btnStart').onclick = () => {
-      state.sportKey = $('selSport').value;
-      const cfg = SPORTS_CONFIG[state.sportKey];
-      state.currentPeriod = cfg.periods ? cfg.periods[0] : 'Torneo';
-
-      const selected=new Set([...$('roster').querySelectorAll('input:checked')].map(i=>i.value));
-      state.roster=availableRoster.filter(p=>selected.has(p.player_id)).map(({player_id,player_name})=>({player_id,player_name}));
-      if(!state.roster.length||!$('inpOpponent').value.trim()||!$('date').value){message('Completá rival, fecha y convocados.');return;}
-      const [category,team]=groups[Number($('inpCategory').value)];
-      state.competition = {
-        id:crypto.randomUUID(), revision:0,
-        activity_id: $('activity').value, team,
-        category,
-        date_ar: new Date($('date').value+':00-03:00').toISOString(),
-        mode: $('selMode').value,
-        archetype: cfg.archetype,
-        opponent_or_event: $('inpOpponent').value.trim() || 'Rival / Torneo',
-        status: 'live'
-      };
-      state.events = []; $('chkFairPlay').checked=false;
-
+    function showBoard() {
       $('viewSetup').classList.add('hidden');
       $('viewBoard').classList.remove('hidden');
+      const match = state.competition;
+      $('chkFairPlay').checked = match.fair_play_ugi === true;
+      $('editOpponent').value = match.opponent_or_event;
+      $('editDate').value = localInput(match.date_ar);
+      $('editHome').value = match.is_home === false ? 'visitante' : 'local';
+      $('correctionReason').value = '';
       renderBoard();
+    }
+    function clearHistory() {
+      historyRequest++;
+      detailRequest++;
+      nextCursor = null;
+      $('historyList').replaceChildren();
+      $('historyMore').classList.add('hidden');
+      $('history').disabled = false;
+      $('historyMore').disabled = false;
+    }
+    $('btnLogin').onclick = () => window.MuniGoogle.login().catch(e => message(e.message));
+    $('logout').onclick = () => window.MuniGoogle.logout();
+    window.MuniGoogle.observe(async (user, error) => {
+      const epoch = ++sessionEpoch;
+      sessionUid = null;
+      saving = false;
+      sportAreas = [];
+      state.competition = null;
+      state.roster = [];
+      state.events = [];
+      state.corrections = [];
+      availableRoster = [];
+      groups = [];
+      clearHistory();
+      for (const id of ['viewSetup', 'viewBoard', 'logout', 'playerModal']) $(id).classList.add('hidden');
+      for (const id of ['selSport', 'roster', 'eventLog', 'inpCategory', 'correctionLog', 'playerGrid', 'hockeyTables', 'hockeySummary']) $(id).replaceChildren();
+      $('matchTitle').textContent = '';
+      $('matchDetails').textContent = '';
+      $('boardTitle').textContent = '';
+      $('editOpponent').value = '';
+      $('inpOpponent').value = '';
+      $('correctionReason').value = '';
+      $('syncBadge').textContent = 'Ingresá para comenzar';
+      $('viewAuth').classList.remove('hidden');
+      if (!user) {
+        message(error?.message || 'Ingresá con tu cuenta autorizada.');
+        return;
+      }
+      try {
+        const { profile } = await window.MuniGoogle.call('/api/me');
+        if (epoch !== sessionEpoch) return;
+        if (profile.status !== 'activo' || !['Dirección UGI', 'Coordinación', 'Profe'].includes(profile.rol)) {
+          throw Error('Tu cuenta no tiene acceso a Competiciones.');
+        }
+        sportAreas = profile.areas;
+        for (const [key, cfg] of Object.entries(SPORTS_CONFIG)) {
+          if (cfg.activities.some(activity => sportAreas.includes(activity))) $('selSport').add(new Option(cfg.label, key));
+        }
+        if (!$('selSport').options.length) throw Error('Tu cuenta no tiene deportes habilitados en Competiciones.');
+        sessionUid = user.uid;
+        showSetup();
+        $('syncBadge').textContent = 'Sesión activa';
+        message('');
+        await loadSport();
+      } catch (e) {
+        if (epoch === sessionEpoch) message(e.message);
+      }
+    });
+
+    async function loadSport() {
+      const cfg = SPORTS_CONFIG[$('selSport').value];
+      $('activity').replaceChildren();
+      cfg.activities.filter(a => sportAreas.includes(a)).forEach(a => $('activity').add(new Option(a, a)));
+      await loadRoster();
+    }
+    async function loadRoster() {
+      clearHistory();
+      const request = ++rosterRequest;
+      const epoch = sessionEpoch;
+      $('btnStart').disabled = true;
+      $('btnPrepare').disabled = true;
+      $('roster').replaceChildren();
+      $('inpCategory').replaceChildren();
+      try {
+        const data = await api('roster', { activity: $('activity').value });
+        if (epoch !== sessionEpoch || request !== rosterRequest) return;
+        availableRoster = data.roster;
+        groups = [...new Map(availableRoster.filter(p => p.groupId).map(p => [p.groupId, p])).values()];
+        for (const group of groups) $('inpCategory').add(new Option(group.category + ' · ' + group.team, group.groupId));
+        renderRoster();
+      } catch (e) {
+        if (epoch === sessionEpoch && request === rosterRequest) message(e.message);
+      }
+    }
+    function renderRoster() {
+      $('roster').replaceChildren();
+      for (const p of availableRoster.filter(p => p.groupId === $('inpCategory').value)) {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        input.type = 'checkbox';
+        input.value = p.player_id;
+        input.checked = true;
+        input.style.width = 'auto';
+        label.style.display = 'block';
+        label.append(input, document.createTextNode(' ' + p.player_name));
+        $('roster').append(label);
+      }
+      const noRoster = !$('roster').childElementCount;
+      $('btnStart').disabled = noRoster;
+      $('btnPrepare').disabled = noRoster;
+      message(noRoster ? 'Esta actividad no tiene convocados en tus equipos activos.' : '');
+    }
+    $('selSport').onchange = loadSport;
+    $('activity').onchange = loadRoster;
+    $('inpCategory').onchange = renderRoster;
+    $('date').value = localInput(Date.now());
+    $('back').onclick = () => {
       persistDraft();
+      showSetup();
+      loadHistory(false);
+    };
+    $('resume').onclick = async () => {
+      const epoch = sessionEpoch;
+      try {
+        const d = JSON.parse(localStorage.getItem(draftKey()));
+        if (!d?.competition || !Object.hasOwn(SPORTS_CONFIG, d.sportKey) ||
+            !sportAreas.includes(d.competition.activity_id) || !Array.isArray(d.events) || !Array.isArray(d.roster)) {
+          throw Error('El borrador no corresponde a tus actividades vigentes.');
+        }
+        if (d.competition.revision > 0) {
+          const current = await api('detail', { id: d.competition.id });
+          if (current.competition.revision !== d.competition.revision || current.competition.status === 'final') {
+            throw Error('El partido ya cambió en el servidor. Abrilo desde el historial.');
+          }
+        } else {
+          const { roster } = await api('roster', { activity: d.competition.activity_id });
+          const group = roster.find(p => d.competition.grupo_id ? p.groupId === d.competition.grupo_id :
+            p.category === d.competition.category && p.team === d.competition.team);
+          if (!group?.groupId || !d.roster.every(player => roster.some(p => p.groupId === group.groupId && p.player_id === player.player_id))) {
+            throw Error('El equipo o los convocados del borrador cambiaron.');
+          }
+          d.competition.grupo_id = group.groupId;
+        }
+        if (epoch !== sessionEpoch) return;
+        Object.assign(state, d, { correcting: false, canCorrect: false, corrections: [] });
+        showBoard();
+        message('Borrador recuperado.');
+      } catch (e) { if (epoch === sessionEpoch) message(e.message); }
+    };
+
+    async function openMatch(id) {
+      const epoch = sessionEpoch;
+      const request = ++detailRequest;
+      try {
+        const d = await api('detail', { id });
+        if (epoch !== sessionEpoch || request !== detailRequest) return;
+        const sportKey = d.competition.summary_json?.sportKey;
+        if (!Object.hasOwn(SPORTS_CONFIG, sportKey)) throw Error('Deporte desconocido.');
+        Object.assign(state, {
+          sportKey, competition: { ...d.competition, team: d.competition.summary_json.team },
+          roster: d.roster, events: d.events, currentPeriod: SPORTS_CONFIG[sportKey].periods?.[0] || 'Torneo',
+          canCorrect: d.canCorrect, corrections: d.corrections || [], correcting: false
+        });
+        showBoard();
+        $('syncBadge').textContent = 'Registro guardado';
+        message('');
+      } catch (e) {
+        if (epoch === sessionEpoch && request === detailRequest) message(e.message);
+      }
+    }
+    async function loadHistory(more) {
+      if (!more) clearHistory();
+      if (more && !nextCursor) return;
+      const epoch = sessionEpoch;
+      const request = ++historyRequest;
+      $('history').disabled = true;
+      $('historyMore').disabled = true;
+      try {
+        const body = { activity: $('activity').value };
+        if (more) body.cursor = nextCursor;
+        const d = await api('list', body);
+        if (epoch !== sessionEpoch || request !== historyRequest) return;
+        for (const c of d.items) {
+          const row = document.createElement('p');
+          row.textContent = [dateFormat.format(new Date(c.date_ar)), c.category, c.summary_json.team, c.opponent_or_event,
+            statusLabel[c.status], c.status === 'draft' ? '' : c.score_muni + '–' + c.score_rival].filter(Boolean).join(' · ');
+          const open = document.createElement('button');
+          open.className = 'btn btn-ghost';
+          open.textContent = 'Abrir partido';
+          open.onclick = () => openMatch(c.id);
+          row.append(document.createTextNode(' '), open);
+          $('historyList').append(row);
+        }
+        if (!more && !d.items.length) $('historyList').textContent = 'Todavía no hay partidos para esta actividad.';
+        nextCursor = d.nextCursor;
+        $('historyMore').classList.toggle('hidden', !nextCursor);
+      } catch (e) {
+        if (epoch === sessionEpoch && request === historyRequest) message(e.message);
+      } finally {
+        if (epoch === sessionEpoch && request === historyRequest) {
+          $('history').disabled = false;
+          $('historyMore').disabled = false;
+        }
+      }
+    }
+    $('history').onclick = () => loadHistory(false);
+    $('historyMore').onclick = () => loadHistory(true);
+
+    function prepareMatch(status) {
+      const group = groups.find(g => g.groupId === $('inpCategory').value);
+      const selected = new Set([...$('roster').querySelectorAll('input:checked')].map(i => i.value));
+      const roster = availableRoster.filter(p => selected.has(p.player_id))
+        .map(({ player_id, player_name }) => ({ player_id, player_name }));
+      if (!group || !roster.length || !$('inpOpponent').value.trim() || !$('date').value) {
+        message('Completá equipo, rival, fecha y convocados.');
+        return false;
+      }
+      const sportKey = $('selSport').value;
+      Object.assign(state, {
+        sportKey, roster, events: [], currentPeriod: SPORTS_CONFIG[sportKey].periods?.[0] || 'Torneo',
+        correcting: false, canCorrect: false, corrections: [],
+        competition: {
+          id: crypto.randomUUID(), revision: 0, activity_id: $('activity').value, grupo_id: group.groupId,
+          category: group.category, team: group.team, date_ar: new Date($('date').value + ':00-03:00').toISOString(),
+          mode: $('selMode').value, opponent_or_event: $('inpOpponent').value.trim(), is_home: $('home').value === 'local', status
+        }
+      });
+      showBoard();
+      persistDraft();
+      return true;
+    }
+    $('btnStart').onclick = () => prepareMatch('live');
+    $('btnPrepare').onclick = () => { if (prepareMatch('draft')) saveMatch('draft'); };
+
+    $('btnCorrect').onclick = () => {
+      if (!state.canCorrect) return;
+      state.correcting = true;
+      const stored = localStorage.getItem(correctionKey(state.competition.id));
+      if (stored) {
+        try {
+          const d = JSON.parse(stored);
+          if (d.revision === state.competition.revision && Array.isArray(d.events)) {
+            state.events = d.events;
+            $('editOpponent').value = d.opponent;
+            $('editDate').value = d.date;
+            $('editHome').value = d.home;
+            $('chkFairPlay').checked = d.fairPlay;
+            $('correctionReason').value = d.reason;
+          }
+        } catch { /* Si el borrador está dañado, se puede editar desde la versión guardada. */ }
+      }
+      message('Indicá el motivo y guardá la corrección.');
+      renderBoard();
+      $('correctionReason').focus();
     };
 
     function renderBoard() {
       const cfg = SPORTS_CONFIG[state.sportKey];
-      $('boardTitle').textContent = `${cfg.label} · ${state.competition.category} vs ${state.competition.opponent_or_event}`;
+      const match = state.competition;
+      $('boardTitle').textContent = cfg.label;
+      $('matchTitle').textContent = match.category + ' · ' + match.team + ' vs ' + match.opponent_or_event;
+      $('matchDetails').textContent = [dateFormat.format(new Date(match.date_ar)), match.is_home === false ? 'Visitante' : 'Local',
+        statusLabel[match.status]].join(' · ');
+      $('matchEdit').classList.toggle('hidden', !canEdit());
+      $('correctionLabel').classList.toggle('hidden', !state.correcting);
+      $('btnCorrect').classList.toggle('hidden', !state.canCorrect || state.correcting);
+      $('correctionLog').replaceChildren();
+      for (const entry of state.corrections) {
+        const item = document.createElement('li');
+        item.textContent = [dateFormat.format(new Date(entry.at)), entry.by, entry.reason].join(' · ');
+        $('correctionLog').append(item);
+      }
+      $('correctionLog').classList.toggle('hidden', !state.corrections.length);
 
       if (cfg.archetype === 'E') {
         $('scoreboardBox').classList.add('hidden');
@@ -282,9 +527,12 @@
         });
       }
 
-      const locked=state.competition.status==='final';
+      const locked = !canEdit();
       document.querySelectorAll('#liveControls button,#judgeControls button,#judgeControls input,#judgeControls select,#periodBar button,#chkFairPlay').forEach(b=>b.disabled=locked);
-      $('btnSaveFinal').disabled=locked;
+      $('btnSaveFinal').disabled = locked;
+      $('btnSaveFinal').textContent = state.correcting ? 'Guardar corrección' : 'Finalizar y guardar';
+      $('btnSaveProgress').classList.toggle('hidden', locked || state.correcting);
+      $('btnSaveProgress').textContent = match.status === 'draft' && !state.events.length ? 'Guardar partido programado' : 'Guardar avance';
       recalcAndRenderLog();
     }
 
@@ -349,7 +597,7 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('playerModal').classList.contains('hidden'))closeModal();if(e.key==='Tab'&&!$('playerModal').classList.contains('hidden')){const buttons=[...$('playerModal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 
     function pushEvent(side, act, player, meta = {}) {
-      state.events.push({
+      const event = {
         side,
         action_code: act.code,
         action_label: act.label,
@@ -358,7 +606,8 @@
         player_id: player?.player_id || null,
         player_name: player?.player_name || null,
         meta_json: meta
-      });
+      };
+      state.events.push(event);
       persistDraft();
       recalcAndRenderLog();
     }
@@ -369,6 +618,78 @@
       recalcAndRenderLog();
     };
 
+    const HOCKEY_ROWS = [
+      ['Ingresos al área', ['ingreso_derecha', 'ingreso_medio', 'ingreso_izquierda']],
+      ['Por derecha', ['ingreso_derecha']],
+      ['Por el medio', ['ingreso_medio']],
+      ['Por izquierda', ['ingreso_izquierda']],
+      ['Tiros al arco', ['tiro_arco']],
+      ['Cortos', ['corto_favor', 'corto_rival']],
+      ['Goles', ['gol_jugada', 'gol_corto', 'gol_penal', 'gol_rival']],
+      ['Largos', ['largo']],
+      ['Salidas', ['salida_e', 'salida_n']]
+    ];
+    const hockeyPercent = new Intl.NumberFormat('es-AR', { style:'percent', maximumFractionDigits:1 });
+    function renderHockeyAnalysis() {
+      const visible = state.sportKey === 'hockey_cesped';
+      $('hockeyAnalysis').classList.toggle('hidden', !visible);
+      $('hockeyTables').replaceChildren();
+      if (!visible) return;
+
+      const periods = SPORTS_CONFIG.hockey_cesped.periods;
+      const counts = { muni: new Map(), rival: new Map() };
+      for (const event of state.events) {
+        const side = counts[event.side];
+        if (!side) continue;
+        const key = event.period + ':' + event.action_code;
+        side.set(key, (side.get(key) || 0) + 1);
+      }
+      const totals = {};
+      for (const [side, title] of [['muni', 'Ataque de Muni'], ['rival', 'Ataque del rival · defensa de Muni']]) {
+        const rows = HOCKEY_ROWS.map(([label, actions]) => {
+          const quarters = periods.map(period => actions.reduce((sum, action) =>
+            sum + (counts[side].get(period + ':' + action) || 0), 0));
+          return { label, quarters, total: quarters.reduce((sum, value) => sum + value, 0) };
+        });
+        const [entries, , , , shots, corners, goals] = rows;
+        totals[side] = { entries: entries.total, shots: shots.total, corners: corners.total, goals: goals.total };
+
+        const container = document.createElement('div');
+        container.className = 'analysis-scroll';
+        container.tabIndex = 0;
+        container.setAttribute('role', 'region');
+        container.setAttribute('aria-label', title);
+        const table = document.createElement('table');
+        table.className = 'analysis-table';
+        table.createCaption().textContent = title;
+        const header = table.createTHead().insertRow();
+        for (const value of ['Acción', ...periods, 'Total']) {
+          const cell = document.createElement('th');
+          cell.scope = 'col';
+          cell.textContent = value;
+          header.append(cell);
+        }
+        const body = table.createTBody();
+        for (const { label, quarters, total } of rows) {
+          const row = body.insertRow();
+          const heading = document.createElement('th');
+          heading.scope = 'row';
+          heading.textContent = label;
+          row.append(heading);
+          for (const value of [...quarters, total]) row.insertCell().textContent = value;
+        }
+        container.append(table);
+        $('hockeyTables').append(container);
+      }
+      const { muni, rival } = totals;
+      const conversion = muni.entries
+        ? ' · Tiros por ingreso: ' + hockeyPercent.format(muni.shots / muni.entries) +
+          ' · Goles por ingreso: ' + hockeyPercent.format(muni.goals / muni.entries)
+        : '';
+      $('hockeySummary').textContent = 'Ingresos al área: ' + muni.entries + ' a favor y ' + rival.entries +
+        ' en contra · Cortos: ' + muni.corners + ' a favor y ' + rival.corners + ' en contra' + conversion;
+    }
+
     function recalcAndRenderLog() {
       let muni = 0, rival = 0, teamFouls = 0;
       state.events.forEach(ev => {
@@ -377,6 +698,7 @@
         if (ev.action_code === 'falta_equipo') teamFouls++;
       });
       $('scoreLabel').textContent=SPORTS_CONFIG[state.sportKey].archetype==='C'?'Tantos / games acumulados · ver desglose por set':'Puntos registrados (acumulado)';
+      renderHockeyAnalysis();
       $('scoreMuni').textContent = muni;
       $('scoreRival').textContent = rival;
 
@@ -390,24 +712,130 @@
 
       $('eventLog').replaceChildren();
       if(SPORTS_CONFIG[state.sportKey].archetype==='C'){for(const period of SPORTS_CONFIG[state.sportKey].periods){const row=document.createElement('p');const sum=side=>state.events.filter(e=>e.period===period&&e.side===side).reduce((n,e)=>n+e.points_delta,0);row.textContent=period+': '+sum('muni')+'–'+sum('rival');$('eventLog').append(row);}}
-      state.events.slice().reverse().forEach(ev=>{const row=document.createElement('div');row.className='event-item';row.textContent='['+ev.period+'] '+ev.action_label+(ev.player_name?' · '+ev.player_name:'')+' · '+(ev.side==='muni'?'Muni':'Rival')+(Object.keys(ev.meta_json||{}).length?' · '+Object.entries(ev.meta_json).map(([k,v])=>k+': '+v).join(' · '):'');$('eventLog').append(row);});
+      for (let index = state.events.length - 1; index >= 0; index--) {
+        const ev = state.events[index];
+        const row = document.createElement('div');
+        row.className = 'event-item';
+        const label = document.createElement('span');
+        label.textContent = '[' + ev.period + '] ' + ev.action_label + (ev.player_name ? ' · ' + ev.player_name : '') +
+          ' · ' + (ev.side === 'muni' ? 'Muni' : 'Rival') + Object.entries(ev.meta_json || {}).map(([k, v]) => ' · ' + k + ': ' + v).join('');
+        row.append(label);
+        if (canEdit()) {
+          const controls = document.createElement('span');
+          controls.className = 'row';
+          const periods = SPORTS_CONFIG[state.sportKey].periods;
+          if (periods) {
+            const period = document.createElement('select');
+            period.setAttribute('aria-label', 'Período de ' + ev.action_label);
+            periods.forEach(value => period.add(new Option(value, value)));
+            period.value = ev.period;
+            period.onchange = () => { ev.period = period.value; persistDraft(); recalcAndRenderLog(); };
+            controls.append(period);
+            const cfg = SPORTS_CONFIG[state.sportKey];
+            const actions = ev.side === 'muni' ? cfg.muniActions : cfg.rivalActions;
+            const actionSelect = document.createElement('select');
+            actionSelect.setAttribute('aria-label', 'Cambiar acción de ' + ev.action_label);
+            for (const action of actions) {
+              if (ev.side === 'rival' || ev.player_id || action.noPlayer || action.teamFoul) {
+                actionSelect.add(new Option(action.label, action.code));
+              }
+            }
+            actionSelect.value = ev.action_code;
+            actionSelect.onchange = () => {
+              const selected = actions.find(action => action.code === actionSelect.value);
+              if (!selected) return;
+              ev.action_code = selected.code;
+              ev.action_label = selected.label;
+              ev.points_delta = selected.delta || 0;
+              persistDraft();
+              recalcAndRenderLog();
+            };
+            controls.append(actionSelect);
+          }
+          const remove = document.createElement('button');
+          remove.className = 'btn btn-ghost';
+          remove.textContent = 'Quitar';
+          remove.setAttribute('aria-label', 'Quitar ' + ev.action_label);
+          remove.onclick = () => { state.events.splice(index, 1); persistDraft(); recalcAndRenderLog(); };
+          controls.append(remove);
+          row.append(controls);
+        }
+        $('eventLog').append(row);
+      }
     }
 
-    function persistDraft(){
-      if(!ownerUid||!state.competition||state.competition.status==='final')return;
-      state.competition.fair_play_ugi=$('chkFairPlay').checked;
-      try{localStorage.setItem(draftKey(),JSON.stringify({sportKey:state.sportKey,competition:{...state.competition,status:state.competition.revision===0?'live':state.competition.status},roster:state.roster,events:state.events,currentPeriod:state.currentPeriod}));$('syncBadge').textContent='Borrador en este dispositivo';}
-      catch(e){message('No se pudo guardar el borrador en este dispositivo. No cierres esta página antes de guardar.');}
+    function persistDraft() {
+      if (!sessionUid || !state.competition || !canEdit()) return;
+      const match = state.competition;
+      try {
+        if (state.correcting) {
+          localStorage.setItem(correctionKey(match.id), JSON.stringify({
+            revision: match.revision, events: state.events, opponent: $('editOpponent').value,
+            date: $('editDate').value, home: $('editHome').value, fairPlay: $('chkFairPlay').checked,
+            reason: $('correctionReason').value
+          }));
+        } else {
+          localStorage.setItem(draftKey(), JSON.stringify({
+            sportKey: state.sportKey, competition: { ...match, fair_play_ugi: $('chkFairPlay').checked },
+            roster: state.roster, events: state.events, currentPeriod: state.currentPeriod
+          }));
+        }
+        $('syncBadge').textContent = 'Borrador en este dispositivo';
+      } catch {
+        message('No se pudo conservar el borrador en este dispositivo. Guardá antes de salir.');
+      }
     }
-    $('chkFairPlay').onchange=persistDraft;
-    $('btnSaveFinal').onclick=async()=>{
-      if(saving)return;saving=true;const savingUid=ownerUid,savingKey=draftKey();
-      document.querySelectorAll('#viewBoard button,#viewBoard input,#viewBoard select').forEach(b=>b.disabled=true);
-      const previous=state.competition.status;state.competition.status='final';persistDraft();$('syncBadge').textContent='Guardando…';
-      try{const res=await api('save',{sportKey:state.sportKey,competition:state.competition,roster:state.roster,events:state.events});localStorage.removeItem(savingKey);if(ownerUid!==savingUid)return;state.competition.revision=res.revision;renderBoard();$('syncBadge').textContent='Guardado confirmado';message('Competencia finalizada. Podés consultarla en el historial.');}
-      catch(e){if(ownerUid!==savingUid)return;state.competition.status=previous;persistDraft();$('syncBadge').textContent='Guardado pendiente';message(e.message+' El borrador sigue en este dispositivo; volvé a presionar Finalizar y Guardar para reintentar.');$('btnSaveFinal').disabled=false;}
-      finally{saving=false;if(ownerUid===savingUid){document.querySelectorAll('#viewBoard button,#viewBoard input,#viewBoard select').forEach(b=>b.disabled=false);renderBoard();}}
-    };
+    for (const id of ['chkFairPlay', 'editOpponent', 'editDate', 'editHome', 'correctionReason']) {
+      $(id).onchange = persistDraft;
+    }
+    async function saveMatch(status) {
+      if (!sessionUid || saving || !canEdit()) return;
+      const correcting = state.correcting;
+      const reason = $('correctionReason').value.trim();
+      if (!$('editOpponent').value.trim() || !$('editDate').value || (correcting && !reason)) {
+        message('Completá rival, fecha y, para una corrección, el motivo.');
+        return;
+      }
+      const epoch = sessionEpoch;
+      const key = correcting ? correctionKey(state.competition.id) : draftKey();
+      Object.assign(state.competition, {
+        opponent_or_event: $('editOpponent').value.trim(), date_ar: new Date($('editDate').value + ':00-03:00').toISOString(),
+        is_home: $('editHome').value === 'local', fair_play_ugi: $('chkFairPlay').checked
+      });
+      persistDraft();
+      saving = true;
+      const controls = [...$('viewBoard').querySelectorAll('button,input,select')];
+      controls.forEach(input => input.disabled = true);
+      $('syncBadge').textContent = 'Guardando…';
+      try {
+        const result = await api(correcting ? 'correct' : 'save', {
+          sportKey: state.sportKey, competition: { ...state.competition, status }, roster: state.roster, events: state.events,
+          ...(correcting ? { reason } : {})
+        });
+        localStorage.removeItem(key);
+        if (epoch !== sessionEpoch) return;
+        state.competition.revision = result.revision;
+        state.competition.status = status;
+        state.correcting = false;
+        if (correcting) state.corrections.unshift({ revision: result.revision, at: new Date().toISOString(), by: 'Coordinación', reason });
+        if (status === 'final') state.canCorrect = result.canCorrect === true;
+        $('syncBadge').textContent = 'Guardado confirmado';
+        message(correcting ? 'Corrección guardada en el historial.' : 'Partido guardado.');
+        if (status === 'draft') { showSetup(); await loadHistory(false); }
+      } catch (e) {
+        if (epoch !== sessionEpoch) return;
+        $('syncBadge').textContent = 'Guardado pendiente';
+        message(e.message + ' Tu borrador queda disponible en este dispositivo.');
+      } finally {
+        if (epoch === sessionEpoch) {
+          saving = false;
+          controls.forEach(input => input.disabled = false);
+          renderBoard();
+        }
+      }
+    }
+    $('btnSaveFinal').onclick = () => saveMatch('final');
+    $('btnSaveProgress').onclick = () => saveMatch(state.competition.status === 'draft' && !state.events.length ? 'draft' : 'live');
   </script>
 </body>
 </html>

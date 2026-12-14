@@ -28,7 +28,13 @@ export const SPORTS_CONFIG = {
       { code: 'gol_jugada', label: 'Gol Jugada', delta: 1, assist: true },
       { code: 'gol_corto', label: 'Gol Corto', delta: 1, assist: true },
       { code: 'gol_penal', label: 'Gol Penal', delta: 1 },
-      { code: 'corto_favor', label: 'Corto a favor', delta: 0 },
+      { code: 'corto_favor', label: 'Corto a favor', delta: 0, noPlayer: true },
+      { code: 'ingreso_derecha', label: 'Ingreso por derecha', delta: 0, noPlayer: true },
+      { code: 'ingreso_medio', label: 'Ingreso por medio', delta: 0, noPlayer: true },
+      { code: 'ingreso_izquierda', label: 'Ingreso por izquierda', delta: 0, noPlayer: true },
+      { code: 'tiro_arco', label: 'Tiro al arco', delta: 0, noPlayer: true },
+      { code: 'salida_e', label: 'Salida (E)', delta: 0, noPlayer: true },
+      { code: 'largo', label: 'Largo', delta: 0, noPlayer: true },
       { code: 'verde', label: '🟩 Verde (2\')', delta: 0, card: 'green' },
       { code: 'amarilla', label: '🟨 Amarilla', delta: 0, card: 'yellow' },
       { code: 'roja', label: '🟥 Roja', delta: 0, card: 'red' }
@@ -36,6 +42,12 @@ export const SPORTS_CONFIG = {
     rivalActions: [
       { code: 'gol_rival', label: '+1 Gol Rival', delta: 1 },
       { code: 'corto_rival', label: 'Corto Rival', delta: 0 },
+      { code: 'ingreso_derecha', label: 'Ingreso por derecha', delta: 0 },
+      { code: 'ingreso_medio', label: 'Ingreso por medio', delta: 0 },
+      { code: 'ingreso_izquierda', label: 'Ingreso por izquierda', delta: 0 },
+      { code: 'tiro_arco', label: 'Tiro al arco', delta: 0 },
+      { code: 'salida_n', label: 'Salida (N)', delta: 0 },
+      { code: 'largo', label: 'Largo', delta: 0 },
       { code: 'tarjeta_rival', label: 'Tarjeta Rival', delta: 0 }
     ]
   },
