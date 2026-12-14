@@ -3,6 +3,7 @@
  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
  const root = document.getElementById('root');
  const params = new URLSearchParams(location.search);
+ if (params.has('h')) return;
  const code = (params.get('c') || location.hash.replace(/^#/, '') || '').trim();
  const isDemo = params.get('demo') === '1' || code.startsWith('demo_');
  const base = (window.MUNI_CONFIG && window.MUNI_CONFIG.apiBaseUrl) || '';
