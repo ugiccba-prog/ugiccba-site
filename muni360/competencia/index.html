@@ -22,6 +22,7 @@
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .btn { border:0; border-radius:12px; padding:11px 14px; font-weight:700; cursor:pointer; font-family:inherit; }
+    .nav-back { display:inline-flex; align-items:center; text-decoration:none; }
     .btn-primary { background:var(--navy); color:#fff; border-radius:999px; }
     .btn-sky { background:var(--sky); color:var(--navy); }
     .btn-rival { background:#fee2e2; color:#991b1b; }
@@ -34,7 +35,7 @@
     .hidden { display:none !important; }
     .modal { position:fixed; inset:0; background:rgba(8,43,73,.65); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
     .modal-sheet { background:#fff; width:100%; max-width:720px; border-radius:18px 18px 0 0; padding:16px; max-height:75vh; overflow:auto; }
-    button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #0284c7;outline-offset:3px;}
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #0284c7;outline-offset:3px;}
     button:disabled {opacity:.55;cursor:wait;}
     @media(max-width:420px){.grid-2{grid-template-columns:1fr;}header{gap:12px;flex-wrap:wrap;}}
     .analysis-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr)); gap:16px; }
@@ -49,7 +50,10 @@
 </head>
 <body>
   <header>
-    <h1>Muni 360 · Competencia</h1>
+    <div class="row">
+      <a id="backPortal" class="btn btn-ghost nav-back" href="../">← Muni360</a>
+      <h1>Muni360 · Competiciones</h1>
+    </div>
     <span id="syncBadge" style="font-size:.8rem;opacity:.85;">Ingresá para comenzar</span>
   </header>
 
@@ -89,7 +93,7 @@
       <button id="btnPrepare" class="btn btn-ghost">Programar partido</button>
       <button id="btnStart" class="btn btn-primary">Abrir mesa de control</button>
       <hr />
-      <h2>Partidos programados e historial</h2>
+      <h2 id="historyTitle" tabindex="-1">Partidos programados e historial</h2>
       <button id="history" class="btn btn-ghost">Ver partidos de esta actividad</button>
       <div id="historyList"></div>
       <button id="historyMore" class="btn btn-ghost hidden">Ver más partidos</button>
@@ -97,6 +101,9 @@
 
     <!-- 3. Mesa de Control -->
     <section id="viewBoard" class="hidden">
+      <div class="row" style="margin-bottom:12px;">
+        <button type="button" id="back" class="btn btn-ghost">← Volver a partidos</button>
+      </div>
       <div id="alertBar" class="alert-bar"></div>
 
       <div id="scoreboardBox" class="scoreboard">
@@ -141,7 +148,6 @@
         <label id="correctionLabel" class="hidden">Motivo de la corrección <input id="correctionReason" maxlength="300" /></label>
         <ul id="correctionLog" class="hidden"></ul>
       </div>
-      <button id="back" class="btn btn-ghost">Volver a partidos</button>
       <!-- Tarjeta Verde UGI + Guardar -->
       <div class="card row" style="justify-content:space-between;">
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
@@ -208,7 +214,10 @@
       $('viewBoard').classList.add('hidden');
       $('viewSetup').classList.remove('hidden');
       $('logout').classList.remove('hidden');
-      $('resume').classList.toggle('hidden', !localStorage.getItem(draftKey()));
+      let hasDraft = false;
+      try { hasDraft = Boolean(localStorage.getItem(draftKey())); }
+      catch { /* El acceso a los partidos sigue disponible si el navegador bloquea los borradores. */ }
+      $('resume').classList.toggle('hidden', !hasDraft);
     }
     function showBoard() {
       $('viewSetup').classList.add('hidden');
@@ -326,9 +335,26 @@
     $('activity').onchange = loadRoster;
     $('inpCategory').onchange = renderRoster;
     $('date').value = localInput(Date.now());
+    if (document.referrer) {
+      const entry = new URL(document.referrer);
+      const deportes = new URL('../deportes/', location.href);
+      if (entry.origin === deportes.origin &&
+          [deportes.pathname, deportes.pathname + 'index.html'].includes(entry.pathname)) {
+        $('backPortal').href = deportes.href;
+      }
+    }
+    $('backPortal').onclick = event => {
+      if (saving) {
+        event.preventDefault();
+        message('Esperá a que termine el guardado antes de volver.');
+        return;
+      }
+      if (!$('viewBoard').classList.contains('hidden')) persistDraft();
+    };
     $('back').onclick = () => {
       persistDraft();
       showSetup();
+      $('historyTitle').focus();
       loadHistory(false);
     };
     $('resume').onclick = async () => {
@@ -775,8 +801,15 @@
             reason: $('correctionReason').value
           }));
         } else {
+          const date = Date.parse($('editDate').value + ':00-03:00');
+          const competition = {
+            ...match, fair_play_ugi: $('chkFairPlay').checked,
+            opponent_or_event: $('editOpponent').value.trim() || match.opponent_or_event,
+            date_ar: Number.isFinite(date) ? new Date(date).toISOString() : match.date_ar,
+            is_home: $('editHome').value === 'local'
+          };
           localStorage.setItem(draftKey(), JSON.stringify({
-            sportKey: state.sportKey, competition: { ...match, fair_play_ugi: $('chkFairPlay').checked },
+            sportKey: state.sportKey, competition,
             roster: state.roster, events: state.events, currentPeriod: state.currentPeriod
           }));
         }
