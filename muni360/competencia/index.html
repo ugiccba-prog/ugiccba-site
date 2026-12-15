@@ -38,6 +38,37 @@
     a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #0284c7;outline-offset:3px;}
     button:disabled {opacity:.55;cursor:wait;}
     @media(max-width:420px){.grid-2{grid-template-columns:1fr;}header{gap:12px;flex-wrap:wrap;}}
+    main:has(.hockey-board:not(.hidden)) { max-width:1180px; }
+    .hockey-board .scoreboard { display:grid; gap:12px; }
+    .hockey-board #scoreMatch { font-size:1rem; font-weight:700; }
+    .hockey-clock { justify-content:center; gap:10px; }
+    .hockey-clock output { min-width:6ch; font-size:1.35rem; font-variant-numeric:tabular-nums; }
+    .hockey-clock input { width:5.5rem; margin:0; background:white; color:#082b49; }
+    .hockey-board #actionSides { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .hockey-board #actionSides section { border:1px solid var(--muni-border,#dfd7c8); border-radius:16px; padding:12px; }
+    .hockey-board #actionSides section:last-child { background:#fff5f2; }
+    .hockey-board #actionSides h3 { margin:0 0 10px; }
+    .hockey-board #actionSides h4 { margin:12px 0 6px; font-size:.84rem; }
+    .hockey-board .action-zones { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+    .hockey-board .action-zones button { padding:9px 4px; }
+    .hockey-board #muniButtons, .hockey-board #rivalButtons { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .hockey-board .action-total { display:block; margin:5px 0 0; font-variant-numeric:tabular-nums; }
+    .hockey-board .count-main { min-width:2ch; display:inline-block; text-align:center; }
+    .hockey-board .count-btn { padding:4px 7px; min-width:26px; margin:0 2px; }
+    .hockey-board #copyText { width:100%; min-height:100px; }
+    .hockey-evolution { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr)); gap:16px; }
+    .hockey-evolution h3 { font-size:1rem; }
+    .hockey-bar { display:grid; grid-template-columns:4rem 1fr 2rem; gap:6px; align-items:center; margin:4px 0; }
+    .hockey-bar meter { width:100%; height:.95rem; accent-color:#1c7fb2; }
+    .hockey-bar.rival meter { accent-color:#aa4437; }
+    @media(max-width:620px){.hockey-board #actionSides{grid-template-columns:1fr;}}
+    @media print {
+      header, #message, #logout, #back, #demoNotice, #liveControls, #hockeyExports, #hockeyClock, #periodBar, #matchEdit, #correctionLabel, #btnCorrect, #copyText, #competitionSave, #eventLog .row, .count-btn { display:none !important; }
+      body { background:white; padding:0; }
+      .card { box-shadow:none; break-inside:avoid; }
+      .scoreboard { color:#082b49; background:white; border:1px solid #082b49; }
+      .analysis-scroll { overflow:visible; }
+    }
     .analysis-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr)); gap:16px; }
     .analysis-scroll { overflow-x:auto; }
     .analysis-table { width:100%; border-collapse:collapse; font-size:.88rem; white-space:nowrap; }
@@ -65,7 +96,6 @@
       <p>Ingresá para ver y cargar las competencias de tus equipos autorizados.</p>
       <div class="row">
         <button id="btnLogin" class="btn btn-primary">Ingresar con Google</button>
-        <a class="btn btn-ghost nav-back" href="?demo=cesped">Probar demo de Hockey sobre Césped</a>
       </div>
     </section>
 
@@ -108,31 +138,54 @@
       <div class="row" style="margin-bottom:12px;">
         <button type="button" id="back" class="btn btn-ghost">← Volver a partidos</button>
       </div>
-      <p id="demoNotice" class="hidden">Partido simulado. Podés practicar la carga y corregir jugadas. Al salir o recargar, se descartan los cambios.</p>
+      <p id="demoNotice" class="hidden">Partido simulado. Al salir o recargar, se descartan los cambios.</p>
+      <div id="hockeyExports" class="row hidden" style="margin-bottom:12px;">
+        <button type="button" id="copyHockey" class="btn btn-ghost">Resumen / Copiar</button>
+        <button type="button" id="csvHockey" class="btn btn-ghost">CSV</button>
+        <button type="button" id="printHockey" class="btn btn-ghost">PDF / Imprimir</button>
+      </div>
+      <textarea id="copyText" class="hidden" aria-label="Resumen del partido" readonly></textarea>
       <div id="alertBar" class="alert-bar"></div>
 
       <div id="scoreboardBox" class="scoreboard">
         <div id="boardTitle" style="font-size:.9rem;opacity:.85;"></div>
+        <strong id="scoreMatch" class="hidden"></strong>
         <div id="scoreLabel">Puntos registrados (acumulado)</div><div class="score-nums"><span id="scoreMuni">0</span> - <span id="scoreRival">0</span></div>
         <div class="row" style="justify-content:center;margin-top:8px;" id="periodBar"></div>
+        <div id="hockeyClock" class="row hockey-clock hidden">
+          <output id="clockValue" aria-label="Tiempo restante del cuarto">15:00</output>
+          <button type="button" id="clockToggle" class="btn btn-sky">Iniciar</button>
+          <label>Minutos <input id="clockLength" type="number" min="1" max="60" value="15" required /></label>
+          <button type="button" id="clockReset" class="btn btn-ghost">Reiniciar reloj</button>
+        </div>
       </div>
 
       <!-- Botonera Arquetipos A, B, C, D -->
       <div id="liveControls" class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:8px;">
-          <strong>Acciones Muni (2 toques)</strong>
-          <button id="btnUndo" class="btn btn-ghost" style="padding:6px 10px;">↩ Deshacer</button>
+          <strong id="liveTitle">Carga de acciones</strong>
+          <button id="btnUndo" class="btn btn-ghost">↩ Deshacer</button>
         </div>
-        <div id="muniButtons" class="grid-2"></div>
-        <hr style="border:0;border-top:1px solid #eef2f7;margin:12px 0;" />
-        <strong style="display:block;margin-bottom:8px;">Rival (1 toque)</strong>
-        <div id="rivalButtons" class="grid-2"></div>
+        <div id="actionSides">
+          <section aria-labelledby="muniActionTitle">
+            <h3 id="muniActionTitle">Acciones Muni</h3>
+            <div id="muniZones" class="action-zones hidden"></div>
+            <div id="muniButtons" class="grid-2"></div>
+          </section>
+          <section aria-labelledby="rivalActionTitle">
+            <h3 id="rivalActionTitle">Rival</h3>
+            <div id="rivalZones" class="action-zones hidden"></div>
+            <div id="rivalButtons" class="grid-2"></div>
+          </section>
+        </div>
       </div>
 
       <section id="hockeyAnalysis" class="card hidden" aria-labelledby="hockeyAnalysisTitle">
-        <h2 id="hockeyAnalysisTitle">Análisis por cuarto</h2>
+        <h2 id="hockeyAnalysisTitle">Planilla por cuartos</h2>
         <p id="hockeySummary"></p>
         <div id="hockeyTables" class="analysis-tables"></div>
+        <h2>Evolución por cuarto y zonas</h2>
+        <div id="hockeyEvolution" class="hockey-evolution"></div>
       </section>
 
       <!-- Planilla Arquetipo E (Jueces / Recorrido) -->
@@ -154,7 +207,7 @@
         <ul id="correctionLog" class="hidden"></ul>
       </div>
       <!-- Tarjeta Verde UGI + Guardar -->
-      <div class="card row" style="justify-content:space-between;">
+      <div id="competitionSave" class="card row" style="justify-content:space-between;">
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
           <input type="checkbox" id="chkFairPlay" style="width:auto;margin:0;" /> 🟩 Tarjeta Verde / Fair Play UGI
         </label>
@@ -186,9 +239,11 @@
   <script type="module">
     import { SPORTS_CONFIG } from './competencia-config.mjs';
 
-    const demoMode = new URLSearchParams(location.search).get('demo') === 'cesped';
+    const demoRequested = new URLSearchParams(location.search).get('demo') === 'cesped';
+    let demoMode = false, demoAllowed = false;
     let sessionUid = null, sessionEpoch = 0, sportAreas = [], availableRoster = [], groups = [];
     let rosterRequest = 0, historyRequest = 0, detailRequest = 0, nextCursor = null, saving = false;
+    let hockeyUndo = [], clockTicker = null, clockDeadline = null, pendingMoment = null;
     function api(action, body = {}) {
       if (demoMode) throw Error('La demo funciona solo con el partido simulado.');
       return window.MuniGoogle.call('/api/competencia/' + action, body);
@@ -219,6 +274,7 @@
     const correctionKey = id => draftKey() + '_correccion_' + id;
     const canEdit = () => state.competition.status !== 'final' || state.correcting;
     function showSetup() {
+      stopClock();
       $('viewAuth').classList.add('hidden');
       $('viewBoard').classList.add('hidden');
       $('viewSetup').classList.remove('hidden');
@@ -229,6 +285,10 @@
       $('resume').classList.toggle('hidden', !hasDraft);
     }
     function showBoard() {
+      stopClock();
+      hockeyUndo = [];
+      pendingMoment = null;
+      $('copyText').classList.add('hidden');
       $('viewSetup').classList.add('hidden');
       $('viewBoard').classList.remove('hidden');
       const match = state.competition;
@@ -250,8 +310,12 @@
     }
     $('btnLogin').onclick = () => window.MuniGoogle.login().catch(e => message(e.message));
     $('logout').onclick = () => window.MuniGoogle.logout();
-    if (!demoMode) window.MuniGoogle.observe(async (user, error) => {
+    window.MuniGoogle.observe(async (user, error) => {
+      stopClock();
       const epoch = ++sessionEpoch;
+      demoMode = false;
+      demoAllowed = false;
+      $('demoNotice').classList.add('hidden');
       sessionUid = null;
       saving = false;
       sportAreas = [];
@@ -283,6 +347,22 @@
           throw Error('Tu cuenta no tiene acceso a Competiciones.');
         }
         sportAreas = profile.areas;
+        const hockeyAreas = SPORTS_CONFIG.hockey_cesped.activities.filter(activity => sportAreas.includes(activity));
+        if (hockeyAreas.length && profile.rol === 'Profe') {
+          const groupsByArea = await Promise.allSettled(hockeyAreas.map(deporte =>
+            window.MuniGoogle.call('/api/grupos/list', { deporte })));
+          if (epoch !== sessionEpoch) return;
+          demoAllowed = groupsByArea.some(result => result.status === 'fulfilled' && result.value.grupos?.length);
+        } else demoAllowed = hockeyAreas.length > 0;
+        if (demoRequested) {
+          if (!demoAllowed) throw Error('La demo está disponible para cuentas con acceso a Hockey sobre Césped.');
+          sessionUid = user.uid;
+          demoMode = true;
+          $('viewAuth').classList.add('hidden');
+          $('logout').classList.remove('hidden');
+          startHockeyDemo();
+          return;
+        }
         for (const [key, cfg] of Object.entries(SPORTS_CONFIG)) {
           if (cfg.activities.some(activity => sportAreas.includes(activity))) $('selSport').add(new Option(cfg.label, key));
         }
@@ -300,7 +380,7 @@
     async function loadSport() {
       const sport = $('selSport').value;
       const cfg = SPORTS_CONFIG[sport];
-      $('tryHockeyDemo').classList.toggle('hidden', sport !== 'hockey_cesped');
+      $('tryHockeyDemo').classList.toggle('hidden', sport !== 'hockey_cesped' || !demoAllowed);
       $('activity').replaceChildren();
       cfg.activities.filter(a => sportAreas.includes(a)).forEach(a => $('activity').add(new Option(a, a)));
       await loadRoster();
@@ -363,6 +443,7 @@
       if (!$('viewBoard').classList.contains('hidden')) persistDraft();
     };
     $('back').onclick = () => {
+      stopClock();
       if (demoMode) { startHockeyDemo(); return; }
       persistDraft();
       showSetup();
@@ -407,7 +488,8 @@
         const sportKey = d.competition.summary_json?.sportKey;
         if (!Object.hasOwn(SPORTS_CONFIG, sportKey)) throw Error('Deporte desconocido.');
         Object.assign(state, {
-          sportKey, competition: { ...d.competition, team: d.competition.summary_json.team },
+          sportKey, competition: { ...d.competition, team: d.competition.summary_json.team,
+            hockey_clock: d.competition.summary_json.hockeyClock },
           roster: d.roster, events: d.events, currentPeriod: SPORTS_CONFIG[sportKey].periods?.[0] || 'Torneo',
           canCorrect: d.canCorrect, corrections: d.corrections || [], correcting: false
         });
@@ -496,6 +578,7 @@
             $('editHome').value = d.home;
             $('chkFairPlay').checked = d.fairPlay;
             $('correctionReason').value = d.reason;
+            if (d.hockey_clock) state.competition.hockey_clock = d.hockey_clock;
           }
         } catch { /* Si el borrador está dañado, se puede editar desde la versión guardada. */ }
       }
@@ -507,6 +590,17 @@
     function renderBoard() {
       const cfg = SPORTS_CONFIG[state.sportKey];
       const match = state.competition;
+      const hockey = state.sportKey === 'hockey_cesped';
+      $('viewBoard').classList.toggle('hockey-board', hockey);
+      for (const id of ['hockeyExports', 'hockeyClock', 'scoreMatch', 'muniZones', 'rivalZones']) {
+        $(id).classList.toggle('hidden', !hockey);
+      }
+      $('scoreMatch').textContent = match.team + ' vs ' + match.opponent_or_event + ' · ' + match.category;
+      $('scoreMatch').title = dateFormat.format(new Date(match.date_ar));
+      $('liveTitle').textContent = hockey ? 'Carga rápida de estadísticas' : 'Carga de acciones';
+      $('muniActionTitle').textContent = hockey ? 'Ataque de Muni' : 'Acciones Muni';
+      $('rivalActionTitle').textContent = hockey ? 'Defensa de Muni · acciones del rival' : 'Rival';
+      if (hockey) renderClock();
       $('boardTitle').textContent = cfg.label;
       $('matchTitle').textContent = match.category + ' · ' + match.team + ' vs ' + match.opponent_or_event;
       $('matchDetails').textContent = [dateFormat.format(new Date(match.date_ar)), match.is_home === false ? 'Visitante' : 'Local',
@@ -540,33 +634,17 @@
           b.style.padding = '6px 10px';
           b.textContent = p;
           b.setAttribute('aria-pressed',String(state.currentPeriod===p));
-          b.onclick = () => { state.currentPeriod = p; persistDraft(); renderBoard(); };
+          b.onclick = () => { stopClock(); state.currentPeriod = p; persistDraft(); renderBoard(); };
           $('periodBar').appendChild(b);
         });
 
-        // Botones Muni
-        $('muniButtons').innerHTML = '';
-        cfg.muniActions.forEach(act => {
-          const b = document.createElement('button');
-          b.className = 'btn btn-sky';
-          b.textContent = act.label;
-          b.onclick = () => (act.noPlayer || act.teamFoul) ? pushEvent('muni', act, null) : openPlayerPicker(act);
-          $('muniButtons').appendChild(b);
-        });
-
-        // Botones Rival
-        $('rivalButtons').innerHTML = '';
-        cfg.rivalActions.forEach(act => {
-          const b = document.createElement('button');
-          b.className = 'btn btn-rival';
-          b.textContent = act.label;
-          b.onclick = () => pushEvent('rival', act, null);
-          $('rivalButtons').appendChild(b);
-        });
+        renderActionSide('muni', cfg.muniActions, hockey);
+        renderActionSide('rival', cfg.rivalActions, hockey);
       }
 
       const locked = !canEdit();
       document.querySelectorAll('#liveControls button,#judgeControls button,#judgeControls input,#judgeControls select,#periodBar button,#chkFairPlay').forEach(b=>b.disabled=locked);
+      for (const id of ['clockToggle', 'clockLength', 'clockReset']) $(id).disabled = locked;
       $('btnSaveFinal').disabled = locked;
       $('btnSaveFinal').textContent = demoMode
         ? (state.correcting ? 'Aplicar corrección de prueba' : 'Finalizar partido simulado')
@@ -576,6 +654,219 @@
         : (match.status === 'draft' && !state.events.length ? 'Guardar partido programado' : 'Guardar avance');
       recalcAndRenderLog();
     }
+
+    function clockFor(period = state.currentPeriod) {
+      const clocks = state.competition.hockey_clock ||= {};
+      return clocks[period] ||= { duration: 900, remaining: 900 };
+    }
+    function clockText(seconds) {
+      return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+    }
+    function captureHockeySeconds(period) {
+      if (state.sportKey !== 'hockey_cesped' || period !== state.currentPeriod) return undefined;
+      return clockDeadline === null ? clockFor(period).remaining : Math.max(0, Math.ceil((clockDeadline - performance.now()) / 1000));
+    }
+    function renderClock() {
+      const clock = clockFor();
+      $('clockValue').textContent = clockText(captureHockeySeconds(state.currentPeriod));
+      $('clockLength').value = clock.duration / 60;
+      $('clockToggle').textContent = clockDeadline === null ? 'Iniciar' : 'Pausar';
+    }
+    function stopClock() {
+      if (clockDeadline === null) return;
+      clockFor().remaining = captureHockeySeconds(state.currentPeriod);
+      clockDeadline = null;
+      clearInterval(clockTicker);
+      clockTicker = null;
+      renderClock();
+    }
+    $('clockToggle').onclick = () => {
+      if (clockDeadline !== null) {
+        stopClock();
+        persistDraft();
+        return;
+      }
+      if (!clockFor().remaining) return;
+      clockDeadline = performance.now() + clockFor().remaining * 1000;
+      renderClock();
+      clockTicker = setInterval(() => {
+        const remaining = captureHockeySeconds(state.currentPeriod);
+        $('clockValue').textContent = clockText(remaining);
+        if (!remaining) { stopClock(); persistDraft(); }
+      }, 200);
+    };
+    $('clockReset').onclick = () => {
+      const minutes = Number($('clockLength').value);
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 60) {
+        $('clockLength').reportValidity();
+        return;
+      }
+      stopClock();
+      Object.assign(clockFor(), { duration: minutes * 60, remaining: minutes * 60 });
+      renderClock();
+      persistDraft();
+    };
+    window.addEventListener('pagehide', () => {
+      if (clockDeadline === null) return;
+      stopClock();
+      persistDraft();
+    });
+
+    function allowedHockeyActions(side, codes) {
+      const cfg = SPORTS_CONFIG.hockey_cesped;
+      return (side === 'muni' ? cfg.muniActions : cfg.rivalActions).filter(action => codes.includes(action.code));
+    }
+    function takeAction(side, action, period) {
+      if (side === 'muni' && !action.noPlayer && !action.teamFoul) openPlayerPicker(action, period);
+      else pushEvent(side, action, null, {}, period);
+    }
+    function renderActionSide(side, actions, hockey) {
+      const zones = $(side + 'Zones');
+      const actionsBox = $(side + 'Buttons');
+      zones.replaceChildren();
+      actionsBox.replaceChildren();
+      for (const action of actions) {
+        const zone = hockey && action.code.startsWith('ingreso_') && action.code !== 'ingreso_sin_zona';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = side === 'muni' ? 'btn btn-sky' : 'btn btn-rival';
+        button.textContent = zone ? action.label.replace('Ingreso por ', '') : action.label;
+        if (hockey) {
+          button.setAttribute('aria-label', action.label);
+          const count = document.createElement('span');
+          count.className = 'action-total';
+          count.dataset.side = side;
+          count.dataset.actionCode = action.code;
+          button.append(count);
+        }
+        button.onclick = () => takeAction(side, action, state.currentPeriod);
+        (zone ? zones : actionsBox).append(button);
+      }
+    }
+    function changeEvent(index, next) {
+      const exists = index < state.events.length;
+      const removed = state.events.splice(index, exists ? 1 : 0, ...(next ? [next] : []));
+      if (state.sportKey === 'hockey_cesped') {
+        hockeyUndo.push({ index, removed, inserted: Boolean(next) });
+      }
+    }
+    function removeLastHockeyEvent(side, period, codes) {
+      const index = state.events.findLastIndex(event => event.side === side && event.period === period && codes.includes(event.action_code));
+      if (index < 0) return;
+      changeEvent(index, null);
+      persistDraft();
+      recalcAndRenderLog();
+    }
+    function countButton(label, name, handler) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn btn-ghost count-btn';
+      button.textContent = label;
+      button.setAttribute('aria-label', name);
+      button.onclick = handler;
+      return button;
+    }
+    function askAction(side, actions, period) {
+      $('modalActionTitle').textContent = 'Elegí el tipo de gol';
+      $('playerGrid').replaceChildren();
+      for (const action of actions) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-ghost';
+        button.textContent = action.label;
+        button.onclick = () => takeAction(side, action, period);
+        $('playerGrid').append(button);
+      }
+      $('playerModal').classList.remove('hidden');
+      $('btnCloseModal').focus();
+    }
+    function renderHockeyEvolution(counts, periods) {
+      const view = $('hockeyEvolution');
+      const zones = ['derecha', 'medio', 'izquierda'];
+      const data = [
+        ['Ingresos por cuarto', periods.map(period => [period, ...['muni', 'rival'].map(side =>
+          [...zones, 'sin_zona'].reduce((sum, zone) => sum + (counts[side].get(period + ':ingreso_' + zone) || 0), 0))])],
+        ['Ingresos por zona', zones.map(zone => [zone, ...['muni', 'rival'].map(side =>
+          periods.reduce((sum, period) => sum + (counts[side].get(period + ':ingreso_' + zone) || 0), 0))])]
+      ];
+      view.replaceChildren();
+      for (const [title, groups] of data) {
+        const panel = document.createElement('div');
+        const heading = document.createElement('h3');
+        heading.textContent = title;
+        panel.append(heading);
+        const max = Math.max(1, ...groups.flatMap(group => group.slice(1)));
+        for (const [label, home, away] of groups) {
+          const name = document.createElement('strong');
+          name.textContent = label;
+          panel.append(name);
+          for (const [side, value, css] of [['Muni', home, ''], ['Rival', away, 'rival']]) {
+            const row = document.createElement('div');
+            row.className = 'hockey-bar ' + css;
+            const meter = document.createElement('meter');
+            meter.max = max;
+            meter.value = value;
+            meter.setAttribute('aria-label', title + ' · ' + label + ' · ' + side);
+            row.append(side, meter, String(value));
+            panel.append(row);
+          }
+        }
+        view.append(panel);
+      }
+    }
+
+    function hockeyReportRows() {
+      const match = state.competition;
+      const periods = SPORTS_CONFIG.hockey_cesped.periods;
+      const rows = [
+        ['Partido', match.team, match.opponent_or_event, match.category, dateFormat.format(new Date(match.date_ar))],
+        ['Marcador', $('scoreMuni').textContent, $('scoreRival').textContent],
+        ['Resumen', $('hockeySummary').textContent],
+        [],
+        ['Lado', 'Acción', ...periods, 'Total']
+      ];
+      for (const side of ['muni', 'rival']) {
+        for (const [label, codes] of HOCKEY_ROWS) {
+          const quarters = periods.map(period => state.events.filter(event =>
+            event.period === period && event.side === side && codes.includes(event.action_code)).length);
+          rows.push([side === 'muni' ? 'Muni' : 'Rival', label, ...quarters, quarters.reduce((a, b) => a + b, 0)]);
+        }
+      }
+      rows.push([], ['Cuarto', 'Reloj restante', 'Equipo', 'Acción', 'Autor/a']);
+      for (const event of state.events) rows.push([event.period,
+        Number.isInteger(event.meta_json?.hockeySeconds) ? clockText(event.meta_json.hockeySeconds) : '',
+        event.side === 'muni' ? 'Muni' : 'Rival', event.action_label, event.player_name || '']);
+      return rows;
+    }
+    $('copyHockey').onclick = async () => {
+      const summary = hockeyReportRows().map(row => row.join(' · ')).join('\n');
+      const field = $('copyText');
+      field.value = summary;
+      field.classList.remove('hidden');
+      try {
+        await navigator.clipboard.writeText(summary);
+        message('Resumen copiado.');
+      } catch {
+        field.focus();
+        field.select();
+        message('El resumen está seleccionado para copiar.');
+      }
+    };
+    $('csvHockey').onclick = () => {
+      const cell = value => {
+        const text = String(value);
+        const literal = typeof value === 'string' && /^[\s\uFEFF]*[=+\-@]/.test(text) ? "'" + text : text;
+        return '"' + literal.replaceAll('"', '""') + '"';
+      };
+      const csv = hockeyReportRows().map(row => row.map(cell).join(';')).join('\r\n');
+      const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Muni360-hockey-' + state.competition.date_ar.slice(0, 10) + '.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    $('printHockey').onclick = () => window.print();
 
     function renderJudgeForm(cfg) {
       const box = $('judgeForm');
@@ -616,7 +907,8 @@
       box.appendChild(btn);
     }
 
-    function openPlayerPicker(act) {
+    function openPlayerPicker(act, period = state.currentPeriod) {
+      pendingMoment = { period, seconds: captureHockeySeconds(period) };
       state.pendingAction = act;
       $('modalActionTitle').textContent = `${act.label} — ¿Quién?`;
       $('playerGrid').innerHTML = '';
@@ -625,7 +917,9 @@
         b.className = 'btn btn-ghost';
         b.textContent = p.player_name;
         b.onclick = () => {
-          pushEvent('muni', state.pendingAction, p);
+          const moment = pendingMoment;
+          pendingMoment = null;
+          pushEvent('muni', state.pendingAction, p, {}, moment.period, moment.seconds);
           $('playerModal').classList.add('hidden');
         };
         $('playerGrid').appendChild(b);
@@ -633,34 +927,40 @@
       $('playerModal').classList.remove('hidden');$('btnCloseModal').focus();
     }
 
-    function closeModal(){$('playerModal').classList.add('hidden');$('btnUndo').focus();}
+    function closeModal(){ pendingMoment = null; $('playerModal').classList.add('hidden'); $('btnUndo').focus(); }
     $('btnCloseModal').onclick=closeModal;
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('playerModal').classList.contains('hidden'))closeModal();if(e.key==='Tab'&&!$('playerModal').classList.contains('hidden')){const buttons=[...$('playerModal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 
-    function pushEvent(side, act, player, meta = {}) {
+    function pushEvent(side, act, player, meta = {}, period = state.currentPeriod, seconds = captureHockeySeconds(period)) {
+      if (!canEdit()) return;
+      if (state.events.length >= 5000) { message('El partido llegó al límite de 5000 eventos.'); return; }
       const event = {
         side,
         action_code: act.code,
         action_label: act.label,
         points_delta: act.delta || 0,
-        period: state.currentPeriod,
+        period,
         player_id: player?.player_id || null,
         player_name: player?.player_name || null,
-        meta_json: meta
+        meta_json: Number.isInteger(seconds) ? { ...meta, hockeySeconds: seconds } : meta
       };
-      state.events.push(event);
+      changeEvent(state.events.length, event);
       persistDraft();
       recalcAndRenderLog();
     }
 
     $('btnUndo').onclick = () => {
-      state.events.pop();
+      if (state.sportKey === 'hockey_cesped') {
+        const operation = hockeyUndo.pop();
+        if (!operation) return;
+        state.events.splice(operation.index, operation.inserted ? 1 : 0, ...operation.removed);
+      } else state.events.pop();
       persistDraft();
       recalcAndRenderLog();
     };
 
     const HOCKEY_ROWS = [
-      ['Ingresos al área', ['ingreso_derecha', 'ingreso_medio', 'ingreso_izquierda']],
+      ['Ingresos al área', ['ingreso_derecha', 'ingreso_medio', 'ingreso_izquierda', 'ingreso_sin_zona']],
       ['Por derecha', ['ingreso_derecha']],
       ['Por el medio', ['ingreso_medio']],
       ['Por izquierda', ['ingreso_izquierda']],
@@ -668,13 +968,21 @@
       ['Cortos', ['corto_favor', 'corto_rival']],
       ['Goles', ['gol_jugada', 'gol_corto', 'gol_penal', 'gol_rival']],
       ['Largos', ['largo']],
-      ['Salidas', ['salida_e', 'salida_n']]
+      ['Salidas', ['salida_e', 'salida_n']],
+      ['Verdes', ['verde']],
+      ['Amarillas', ['amarilla']],
+      ['Rojas', ['roja']],
+      ['Tarjetas rival', ['tarjeta_rival']],
+      ['Sin zona', ['ingreso_sin_zona']]
     ];
     const hockeyPercent = new Intl.NumberFormat('es-AR', { style:'percent', maximumFractionDigits:1 });
     function renderHockeyAnalysis() {
       const visible = state.sportKey === 'hockey_cesped';
       $('hockeyAnalysis').classList.toggle('hidden', !visible);
-      $('hockeyTables').replaceChildren();
+      const tables = $('hockeyTables');
+      const scrolled = [...tables.children].map(region => region.scrollLeft);
+      const focused = tables.contains(document.activeElement) && document.activeElement.getAttribute('aria-label');
+      tables.replaceChildren();
       if (!visible) return;
 
       const periods = SPORTS_CONFIG.hockey_cesped.periods;
@@ -711,22 +1019,46 @@
           header.append(cell);
         }
         const body = table.createTBody();
-        for (const { label, quarters, total } of rows) {
+        for (const [index, { label, quarters, total }] of rows.entries()) {
           const row = body.insertRow();
           const heading = document.createElement('th');
           heading.scope = 'row';
           heading.textContent = label;
           row.append(heading);
-          for (const value of [...quarters, total]) row.insertCell().textContent = value;
+          quarters.forEach((value, q) => {
+            const cell = row.insertCell();
+            const period = periods[q];
+            const codes = index === 0 ? ['ingreso_sin_zona'] : HOCKEY_ROWS[index][1];
+            const actions = allowedHockeyActions(side, codes);
+            const counter = document.createElement('span');
+            counter.className = 'count-main';
+            counter.textContent = value;
+            cell.append(counter);
+            if (!canEdit() || !actions.length) return;
+            const minus = countButton('−', 'Quitar ' + label + ' · ' + title + ' · ' + period, () =>
+              removeLastHockeyEvent(side, period, codes));
+            minus.disabled = !codes.some(code => counts[side].has(period + ':' + code));
+            const plus = countButton('+', 'Sumar ' + label + ' · ' + title + ' · ' + period, () => {
+              if (actions.length === 1) takeAction(side, actions[0], period);
+              else askAction(side, actions, period);
+            });
+            cell.prepend(minus);
+            cell.append(plus);
+          });
+          row.insertCell().textContent = total;
         }
         container.append(table);
-        $('hockeyTables').append(container);
+        tables.append(container);
+        container.scrollLeft = scrolled[side === 'muni' ? 0 : 1] || 0;
       }
+      if (focused) [...tables.querySelectorAll('button')].find(button =>
+        button.getAttribute('aria-label') === focused && !button.disabled)?.focus({ preventScroll:true });
       const { muni, rival } = totals;
       const conversion = muni.entries
         ? ' · Tiros por ingreso: ' + hockeyPercent.format(muni.shots / muni.entries) +
           ' · Goles por ingreso: ' + hockeyPercent.format(muni.goals / muni.entries)
         : '';
+      renderHockeyEvolution(counts, periods);
       $('hockeySummary').textContent = 'Ingresos al área: ' + muni.entries + ' a favor y ' + rival.entries +
         ' en contra · Cortos: ' + muni.corners + ' a favor y ' + rival.corners + ' en contra' + conversion;
     }
@@ -740,6 +1072,15 @@
       });
       $('scoreLabel').textContent=SPORTS_CONFIG[state.sportKey].archetype==='C'?'Tantos / games acumulados · ver desglose por set':'Puntos registrados (acumulado)';
       renderHockeyAnalysis();
+      if (state.sportKey === 'hockey_cesped') {
+        $('btnUndo').disabled = !canEdit() || !hockeyUndo.length;
+        $('btnUndo').textContent = '↩ Deshacer' + (hockeyUndo.length ? ' (' + hockeyUndo.length + ')' : '');
+        for (const element of $('actionSides').querySelectorAll('[data-action-code]')) {
+          const total = state.events.filter(ev => ev.period === state.currentPeriod && ev.side === element.dataset.side &&
+            ev.action_code === element.dataset.actionCode).length;
+          element.textContent = total;
+        }
+      } else $('btnUndo').textContent = '↩ Deshacer';
       $('scoreMuni').textContent = muni;
       $('scoreRival').textContent = rival;
 
@@ -758,8 +1099,11 @@
         const row = document.createElement('div');
         row.className = 'event-item';
         const label = document.createElement('span');
-        label.textContent = '[' + ev.period + '] ' + ev.action_label + (ev.player_name ? ' · ' + ev.player_name : '') +
-          ' · ' + (ev.side === 'muni' ? 'Muni' : 'Rival') + Object.entries(ev.meta_json || {}).map(([k, v]) => ' · ' + k + ': ' + v).join('');
+        const remaining = ev.meta_json?.hockeySeconds;
+        label.textContent = '[' + ev.period + (Number.isInteger(remaining) ? ' · ' + clockText(remaining) : '') +
+          '] ' + ev.action_label + (ev.player_name ? ' · ' + ev.player_name : '') +
+          ' · ' + (ev.side === 'muni' ? 'Muni' : 'Rival') + Object.entries(ev.meta_json || {})
+            .filter(([key]) => key !== 'hockeySeconds').map(([key, value]) => ' · ' + key + ': ' + value).join('');
         row.append(label);
         if (canEdit()) {
           const controls = document.createElement('span');
@@ -770,7 +1114,13 @@
             period.setAttribute('aria-label', 'Período de ' + ev.action_label);
             periods.forEach(value => period.add(new Option(value, value)));
             period.value = ev.period;
-            period.onchange = () => { ev.period = period.value; persistDraft(); recalcAndRenderLog(); };
+            period.onchange = () => {
+              const updated = { ...ev, period: period.value, meta_json: { ...ev.meta_json } };
+              delete updated.meta_json.hockeySeconds;
+              changeEvent(index, updated);
+              persistDraft();
+              recalcAndRenderLog();
+            };
             controls.append(period);
             const cfg = SPORTS_CONFIG[state.sportKey];
             const actions = ev.side === 'muni' ? cfg.muniActions : cfg.rivalActions;
@@ -785,9 +1135,8 @@
             actionSelect.onchange = () => {
               const selected = actions.find(action => action.code === actionSelect.value);
               if (!selected) return;
-              ev.action_code = selected.code;
-              ev.action_label = selected.label;
-              ev.points_delta = selected.delta || 0;
+              changeEvent(index, { ...ev, action_code: selected.code, action_label: selected.label,
+                points_delta: selected.delta || 0 });
               persistDraft();
               recalcAndRenderLog();
             };
@@ -797,7 +1146,7 @@
           remove.className = 'btn btn-ghost';
           remove.textContent = 'Quitar';
           remove.setAttribute('aria-label', 'Quitar ' + ev.action_label);
-          remove.onclick = () => { state.events.splice(index, 1); persistDraft(); recalcAndRenderLog(); };
+          remove.onclick = () => { changeEvent(index, null); persistDraft(); recalcAndRenderLog(); };
           controls.append(remove);
           row.append(controls);
         }
@@ -813,7 +1162,7 @@
           localStorage.setItem(correctionKey(match.id), JSON.stringify({
             revision: match.revision, events: state.events, opponent: $('editOpponent').value,
             date: $('editDate').value, home: $('editHome').value, fairPlay: $('chkFairPlay').checked,
-            reason: $('correctionReason').value
+            reason: $('correctionReason').value, hockey_clock: match.hockey_clock
           }));
         } else {
           const date = Date.parse($('editDate').value + ':00-03:00');
@@ -844,6 +1193,7 @@
         message('Completá rival, fecha y, para una corrección, el motivo.');
         return;
       }
+      stopClock();
       Object.assign(state.competition, {
         opponent_or_event: $('editOpponent').value.trim(), date_ar: new Date($('editDate').value + ':00-03:00').toISOString(),
         is_home: $('editHome').value === 'local', fair_play_ugi: $('chkFairPlay').checked
@@ -909,17 +1259,20 @@
         ['rival', 'ingreso_medio', '2Q'],
         ['rival', 'tiro_arco', '2Q'],
         ['rival', 'gol_rival', '2Q'],
-        ['muni', 'corto_favor', '2Q']
-      ].map(([side, code, period, player]) => {
+        ['muni', 'corto_favor', '2Q'],
+        ['muni', 'ingreso_izquierda', '3Q'],
+        ['muni', 'gol_corto', '3Q', roster[6]]
+      ].map(([side, code, period, player], index) => {
         const action = (side === 'muni' ? cfg.muniActions : cfg.rivalActions).find(item => item.code === code);
         return { side, action_code: code, action_label: action.label, period, points_delta: action.delta,
-          player_id: player?.player_id || null, player_name: player?.player_name || null, meta_json: {} };
+          player_id: player?.player_id || null, player_name: player?.player_name || null,
+          meta_json: { hockeySeconds: 840 - index * 65 } };
       });
       Object.assign(state, {
         sportKey, roster, events, currentPeriod: '3Q', pendingAction: null, canCorrect: false, correcting: false, corrections: [],
         competition: { id: 'demo-cesped', revision: 0, activity_id: 'Hockey sobre Césped Damas', category: 'Primera',
           team: 'Muni demo', opponent_or_event: 'Club Los Arrayanes · ficticio', date_ar: '2026-12-12T19:00:00Z',
-          status: 'live', mode: 'live', is_home: true }
+          status: 'live', mode: 'live', is_home: true, hockey_clock: { '3Q': { duration: 900, remaining: 284 } } }
       });
       $('viewAuth').classList.add('hidden');
       $('playerModal').classList.add('hidden');
@@ -932,7 +1285,6 @@
       message('');
     }
 
-    if (demoMode) startHockeyDemo();
   </script>
 </body>
 </html>
