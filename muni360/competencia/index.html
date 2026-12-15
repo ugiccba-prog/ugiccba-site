@@ -157,7 +157,7 @@
     @media print {
       #sanctions,#clockAlert,#hockeyKeys { display:none }
       #individual { min-width:0 }
-      header, #message, #logout, #back, #demoNotice, #liveControls, #hockeyExports, #hockeyClock, #periodBar, #matchEdit, #correctionLabel, #btnCorrect, #copyText, #competitionSave, #eventLog .row, .count-btn { display:none !important; }
+      header, #message, #logout, #back, #demoNotice, #hockeyTabs, #liveControls, #hockeyExports, #hockeyClock, #periodBar, #matchEdit, #correctionLabel, #btnCorrect, #copyText, #competitionSave, #eventLog .row, .count-btn { display:none !important; }
       body { background:white; padding:0; }
       .card { box-shadow:none; break-inside:avoid; }
       .scoreboard { color:#082b49; background:white; border:1px solid #082b49; }
@@ -182,6 +182,72 @@
     }
     .analysis-table thead th { background:#edf5fb; }
     .event-item { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eef2f7; font-size:.92rem; }
+    /* Mesa de césped en vivo: botonera fija y una sección por vez, sin scroll de página.
+       El reloj y los datos viven en el estado del partido; cambiar de sección solo cambia qué se ve. */
+    #hockeyTabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+    #hockeyTabs button {
+      min-height:60px; display:grid; align-content:center; justify-items:center; gap:2px; padding:6px 4px;
+      border-radius:14px; border:2px solid #cfdfe9; background:#fff; color:#174865; cursor:pointer;
+      font-family:inherit; font-size:1rem; font-weight:800; line-height:1.1; text-align:center;
+    }
+    #hockeyTabs small { font-size:.72rem; font-weight:600; opacity:.85; }
+    #hockeyTabs button[aria-pressed=true] { background:#082b49; border-color:#082b49; color:#fff; box-shadow:inset 0 -5px 0 #95edee; }
+    #hockeyTabs button:focus-visible { outline:3px solid #0284c7; outline-offset:2px; }
+    @media screen {
+      body:has(.hockey-board:not(.hidden)) { height:100vh; height:100dvh; overflow:hidden; padding-bottom:0; display:flex; flex-direction:column; }
+      body:has(.hockey-board:not(.hidden)) header { flex:none; padding:8px 14px; }
+      body:has(.hockey-board:not(.hidden)) main { flex:1; min-height:0; width:100%; display:flex; flex-direction:column; padding:8px 14px 10px; }
+      body:has(.hockey-board:not(.hidden)) :is(#message:empty,#logout) { display:none; }
+      body:has(.hockey-board:not(.hidden)) #message { margin:0 0 6px; }
+      .hockey-board:not(.hidden) { flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; }
+      .hockey-board #boardTop { margin:0 !important; flex-wrap:nowrap; }
+      .hockey-board #boardTop .btn { padding:8px 12px; }
+      .hockey-board #demoNotice { margin:0; font-size:.8rem; line-height:1.2; }
+      .hockey-board .scoreboard { margin:0; flex:none; }
+      .hockey-board #boardPanels { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; gap:10px; }
+      .hockey-board #boardPanels > .card { margin:0; }
+      .hockey-board #hockeyExports { margin:0 !important; }
+      .hockey-board[data-seccion=evolucion] [data-panel]:not([data-panel~=evolucion]),
+      .hockey-board[data-seccion=planilla] [data-panel]:not([data-panel~=planilla]),
+      .hockey-board[data-seccion=carga] [data-panel]:not([data-panel~=carga]),
+      .hockey-board[data-seccion=individual] [data-panel]:not([data-panel~=individual]),
+      .hockey-board[data-seccion=partido] [data-panel]:not([data-panel~=partido]) { display:none; }
+      .hockey-board [data-panel] > h2:first-child, .hockey-board [data-panel] > h3:first-child { margin-top:0; }
+    }
+    @media screen and (min-width:800px) {
+      #hockeyTabs button { min-height:68px; font-size:1.15rem; }
+      #hockeyTabs small { font-size:.8rem; }
+    }
+    @media screen and (max-width:799px) {
+      .hockey-board #hockeyTabs { order:10; grid-template-columns:repeat(6,minmax(0,1fr)); }
+      .hockey-board #hockeyTabs button { grid-column:span 2; }
+      .hockey-board #hockeyTabs button:nth-child(n+4) { grid-column:span 3; }
+      .hockey-board #hockeyTabs button { min-height:52px; font-size:.95rem; }
+      body:has(.hockey-board:not(.hidden)) header { flex-wrap:nowrap; }
+      body:has(.hockey-board:not(.hidden)) header h1 { display:none; }
+      body:has(.hockey-board:not(.hidden)) #backPortal { padding:7px 12px; }
+      .hockey-board .scoreboard { grid-template-columns:auto 1fr; gap:8px 10px; align-items:center; padding:10px 12px; text-align:left; }
+      .hockey-board #boardTitle { display:none; }
+      .hockey-board #scoreMatch { grid-column:1/-1; font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .hockey-board .score-nums { font-size:2.1rem; }
+      .hockey-board #periodBar { margin:0 !important; flex-wrap:nowrap; justify-content:flex-end; gap:6px; }
+      .hockey-board #periodBar button { min-width:44px; min-height:42px; }
+      .hockey-board #hockeyClock { grid-column:1/-1; flex-wrap:nowrap; justify-content:space-between; gap:6px; }
+      .hockey-board #hockeyClock output { font-size:1.6rem; min-width:5ch; }
+      .hockey-board #hockeyClock label { font-size:.8rem; white-space:nowrap; }
+      .hockey-board #hockeyClock input { width:3.4rem; padding:8px 6px; }
+      .hockey-board #hockeyClock .btn { padding:10px; }
+      .hockey-board #hockeyKeys { display:none; }
+      .hockey-board #liveControls { padding:10px; }
+      .hockey-board #actionSides button { min-height:62px; font-size:.86rem; }
+    }
+    @media screen and (max-width:399px) {
+      .hockey-board #hockeyClock { gap:4px; }
+      .hockey-board #hockeyClock output { font-size:1.35rem; min-width:4.6ch; }
+      .hockey-board #hockeyClock label { font-size:.72rem; }
+      .hockey-board #hockeyClock input { width:2.9rem; padding:8px 4px; }
+      .hockey-board #hockeyClock .btn { padding:9px 7px; font-size:.82rem; }
+    }
   </style>
 </head>
 <body>
@@ -240,16 +306,10 @@
 
     <!-- 3. Mesa de Control -->
     <section id="viewBoard" class="hidden">
-      <div class="row" style="margin-bottom:12px;">
+      <div id="boardTop" class="row" style="margin-bottom:12px;">
         <button type="button" id="back" class="btn btn-ghost">← Volver a partidos</button>
+        <p id="demoNotice" class="hidden">Partido simulado. Al salir o recargar, se descartan los cambios.</p>
       </div>
-      <p id="demoNotice" class="hidden">Partido simulado. Al salir o recargar, se descartan los cambios.</p>
-      <div id="hockeyExports" class="row hidden" style="margin-bottom:12px;">
-        <button type="button" id="copyHockey" class="btn btn-ghost">Resumen / Copiar</button>
-        <button type="button" id="csvHockey" class="btn btn-ghost">CSV</button>
-        <button type="button" id="printHockey" class="btn btn-ghost">PDF / Imprimir</button>
-      </div>
-      <textarea id="copyText" class="hidden" aria-label="Resumen del partido" readonly></textarea>
       <div id="alertBar" class="alert-bar"></div>
 
       <div id="scoreboardBox" class="scoreboard">
@@ -267,8 +327,25 @@
         <div role="status" id="clockAlert"></div>
       </div>
 
+      <!-- Botonera fija de secciones (Hockey sobre Césped). Solo cambia qué se ve: no toca el reloj ni los datos. -->
+      <nav id="hockeyTabs" class="hidden" aria-label="Secciones de la mesa">
+        <button type="button" data-seccion="carga" aria-pressed="true">Carga rápida<small>ataque y defensa</small></button>
+        <button type="button" data-seccion="evolucion" aria-pressed="false">Evolución<small>por cuarto y zonas</small></button>
+        <button type="button" data-seccion="planilla" aria-pressed="false">Planilla<small>por cuartos</small></button>
+        <button type="button" data-seccion="individual" aria-pressed="false">Individual<small>rendimiento</small></button>
+        <button type="button" data-seccion="partido" aria-pressed="false">Partido<small>guardar · datos</small></button>
+      </nav>
+
+      <div id="boardPanels">
+      <div id="hockeyExports" class="row hidden" data-panel="partido" style="margin-bottom:12px;">
+        <button type="button" id="copyHockey" class="btn btn-ghost">Resumen / Copiar</button>
+        <button type="button" id="csvHockey" class="btn btn-ghost">CSV</button>
+        <button type="button" id="printHockey" class="btn btn-ghost">PDF / Imprimir</button>
+      </div>
+      <textarea id="copyText" class="hidden" data-panel="partido" aria-label="Resumen del partido" readonly></textarea>
+
       <!-- Botonera Arquetipos A, B, C, D -->
-      <div id="liveControls" class="card">
+      <div id="liveControls" class="card" data-panel="carga">
         <div class="row" style="justify-content:space-between;margin-bottom:8px;">
           <strong id="liveTitle">Carga de acciones</strong>
           <button id="btnUndo" class="btn btn-ghost">↩ Deshacer</button>
@@ -290,15 +367,21 @@
         </div>
       </div>
 
-      <section id="hockeyAnalysis" class="card hidden" aria-labelledby="hockeyAnalysisTitle">
-        <h2>Evolución por cuarto y zonas</h2>
-        <div id="hockeyEvolution" class="hockey-evolution"></div>
-        <div id="hockeyMetrics"></div>
-        <h2 id="hockeyAnalysisTitle">Planilla por cuartos</h2>
-        <p id="hockeySummary"></p>
-        <div id="hockeyTables" class="analysis-tables"></div>
-        <h3>Rendimiento individual</h3>
-        <div class="analysis-scroll" tabindex="0"><table class="analysis-table" id="individual" aria-label="Rendimiento individual"></table></div>
+      <section id="hockeyAnalysis" class="card hidden" aria-labelledby="hockeyAnalysisTitle" data-panel="evolucion planilla individual">
+        <div data-panel="evolucion">
+          <h2>Evolución por cuarto y zonas</h2>
+          <div id="hockeyEvolution" class="hockey-evolution"></div>
+          <div id="hockeyMetrics"></div>
+        </div>
+        <div data-panel="planilla">
+          <h2 id="hockeyAnalysisTitle">Planilla por cuartos</h2>
+          <p id="hockeySummary"></p>
+          <div id="hockeyTables" class="analysis-tables"></div>
+        </div>
+        <div data-panel="individual">
+          <h3>Rendimiento individual</h3>
+          <div class="analysis-scroll" tabindex="0"><table class="analysis-table" id="individual" aria-label="Rendimiento individual"></table></div>
+        </div>
       </section>
 
       <!-- Planilla Arquetipo E (Jueces / Recorrido) -->
@@ -307,7 +390,7 @@
         <div id="judgeForm"></div>
       </div>
 
-      <div id="matchPanel" class="card">
+      <div id="matchPanel" class="card" data-panel="partido">
         <strong id="matchTitle"></strong>
         <p id="matchDetails"></p>
         <button id="btnCorrect" class="btn btn-ghost hidden">Corregir partido cerrado</button>
@@ -320,7 +403,7 @@
         <ul id="correctionLog" class="hidden"></ul>
       </div>
       <!-- Tarjeta Verde UGI + Guardar -->
-      <div id="competitionSave" class="card row" style="justify-content:space-between;">
+      <div id="competitionSave" class="card row" data-panel="partido" style="justify-content:space-between;">
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
           <input type="checkbox" id="chkFairPlay" style="width:auto;margin:0;" /> 🟩 Tarjeta Verde / Fair Play UGI
         </label>
@@ -329,9 +412,10 @@
       </div>
 
       <!-- Cronología -->
-      <div id="timelinePanel" class="card">
+      <div id="timelinePanel" class="card" data-panel="partido">
         <strong>Cronología</strong>
         <div id="eventLog" style="margin-top:8px;"></div>
+      </div>
       </div>
     </section>
   </main>
@@ -417,6 +501,17 @@
         details.open = panel === match && state.correcting;
       }
     }
+    function showSection(section) {
+      $('viewBoard').dataset.seccion = section;
+      for (const tab of $('hockeyTabs').querySelectorAll('button')) {
+        tab.setAttribute('aria-pressed', String(tab.dataset.seccion === section));
+      }
+      $('boardPanels').scrollTop = 0;
+    }
+    // Cambiar de sección no llama a renderBoard ni a stopClock: el reloj y el partido siguen igual.
+    for (const tab of $('hockeyTabs').querySelectorAll('button')) {
+      tab.onclick = () => showSection(tab.dataset.seccion);
+    }
     let foldedForPrint = [];
     window.addEventListener('beforeprint', () => {
       foldedForPrint = [...document.querySelectorAll('.hockey-board .card > details:not([open])')]
@@ -445,6 +540,7 @@
       $('editDate').value = localInput(match.date_ar);
       $('editHome').value = match.is_home === false ? 'visitante' : 'local';
       $('correctionReason').value = '';
+      showSection(match.status === 'final' || state.correcting ? 'partido' : 'carga');
       renderBoard();
     }
     function clearHistory() {
@@ -740,7 +836,7 @@
       const match = state.competition;
       const hockey = state.sportKey === 'hockey_cesped';
       $('viewBoard').classList.toggle('hockey-board', hockey);
-      for (const id of ['hockeyKeys', 'hockeyExports', 'hockeyClock', 'scoreMatch', 'muniZones', 'rivalZones']) {
+      for (const id of ['hockeyKeys', 'hockeyExports', 'hockeyClock', 'hockeyTabs', 'scoreMatch', 'muniZones', 'rivalZones']) {
         $(id).classList.toggle('hidden', !hockey);
       }
       $('scoreMatch').textContent = match.team + ' vs ' + match.opponent_or_event + ' · ' + match.category;
