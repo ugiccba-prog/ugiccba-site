@@ -7,6 +7,15 @@
  const date = iso => iso.split('-').reverse().join('/');
  const jornadaLabel = jornada => (jornada.rival ? 'Partido vs. ' + jornada.rival :
   jornada.tipo === 'partido' ? 'Partido' : 'Entrenamiento') + ' · ' + date(jornada.fecha);
+ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+ const activityLabel = jornada => jornadaLabel(jornada).split(' · ')[0];
+ const dayLabel = iso => {
+  const [year, month, day] = iso.split('-');
+  const weekday = new Date(iso + 'T12:00:00Z').toLocaleDateString('es-AR', { weekday: 'long', timeZone: 'UTC' });
+  return weekday + ' ' + day + '/' + month + (year === today().slice(0,4) ? '' : '/' + year);
+ };
+ const stateTag = jornada => '<span class="pill hockey-eval-state' + (jornada.abierta ? ' v' : '') + '">' +
+  (jornada.abierta ? 'Abierta' : 'Cerrada') + '</span>';
  const groupLabel = group => [group.categoria, group.equipo === 'General' ? '' : group.equipo].filter(Boolean).join(' ');
  const option = (value, label) => '<option value="' + esc(value) + '">' + esc(label) + '</option>';
  const levels = [[1,'1 · Muy bajo'],[2,'2 · Bajo'],[3,'3 · Intermedio'],[4,'4 · Alto'],[5,'5 · Muy alto'],['na','No tuve oportunidad de evaluarlo']];
@@ -280,10 +289,37 @@
   const cells = qrMatrix(text);
   if (!cells) return '';
   const side = cells.length + 8;
-  return '<p><svg data-qr role="img" aria-label="Código QR del enlace" width="200" height="200" shape-rendering="crispEdges" viewBox="0 0 ' +
+  return '<svg data-qr role="img" aria-label="Código QR del enlace" width="150" height="150" shape-rendering="crispEdges" viewBox="0 0 ' +
    side + ' ' + side + '"><path fill="#fff" d="M0 0h' + side + 'v' + side + 'H0z"/><path fill="#000" d="' +
    cells.map((line, y) => line.map((dark, x) => dark ? 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z' : '').join('')).join('') +
-   '"/></svg></p>';
+   '"/></svg>';
+ }
+ async function downloadQr(text, title, detail) {
+  const cells = qrMatrix(text);
+  if (!cells) throw new Error('No se pudo generar el QR.');
+  const scale = 16, side = (cells.length + 8) * scale;
+  const canvas = document.createElement('canvas');
+  canvas.width = side;
+  canvas.height = side + 110;
+  const draw = canvas.getContext('2d');
+  draw.fillStyle = '#fff';
+  draw.fillRect(0, 0, canvas.width, canvas.height);
+  draw.fillStyle = '#000';
+  cells.forEach((line, y) => line.forEach((dark, x) => {
+   if (dark) draw.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+  }));
+  draw.textAlign = 'center';
+  draw.font = '700 40px sans-serif';
+  draw.fillText(title, side / 2, side, side - 40);
+  draw.font = '30px sans-serif';
+  draw.fillText(detail, side / 2, side + 50, side - 40);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('No se pudo generar el QR.');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = ('autoevaluacion ' + title + ' ' + detail).normalize('NFKD').replace(/[^\w]+/g, '-').toLowerCase() + '.png';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
  }
 
  function staffPanel(card, api) {
@@ -307,37 +343,105 @@
   };
   const call = (action, values) => api(route + action, values);
 
-  const copyLink = async href => {
+  const copyLink = async (href, button) => {
    try {
     await navigator.clipboard.writeText(href);
-    status.textContent = 'Enlace copiado.';
    } catch (_) {
     throw new Error('No se pudo copiar. Mantené apretado el enlace para copiarlo: ' + href);
    }
+   status.textContent = 'Enlace copiado.';
+   button.textContent = '¡Copiado!';
+   setTimeout(() => {
+    button.textContent = 'Copiar enlace';
+    if (status.textContent === 'Enlace copiado.') status.textContent = '';
+   }, 2000);
   };
 
-  async function loadTeam(grupo, content) {
+  function showLink(jornada, team, note) {
+   const box = panel.querySelector('[data-link]');
+   const href = linkFor(jornada.code);
+   const detail = activityLabel(jornada) + ' · ' + dayLabel(jornada.fecha);
+   const message = 'Autoevaluación de Hockey Damas, ' + team + '. ' + detail + '. Completala acá:';
+   box.innerHTML = '<section class="hockey-eval-link" aria-label="Enlace de la jornada"><div class="hockey-eval-title"><div><h4 tabindex="-1">' + esc(team) +
+    '</h4><p>' + esc(detail) + '</p></div>' + stateTag(jornada) + '</div>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') +
+    (jornada.abierta ? '<div class="hockey-eval-share"><div class="hockey-eval-qr">' + qrSvg(href) + '</div><div class="hockey-eval-actions">' +
+     '<button type="button" class="btn" data-copy-new>Copiar enlace</button>' +
+     (navigator.share ? '<button type="button" class="btn-sec" data-share>Compartir</button>' :
+      '<a class="btn-sec" data-share target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=' +
+       encodeURIComponent(message + ' ' + href) + '">Compartir por WhatsApp</a>') +
+     '<button type="button" class="btn-sec" data-download>Descargar QR</button></div></div>' : '') + '</section>';
+   const on = (selector, action) => {
+    const button = box.querySelector(selector);
+    if (button) button.onclick = guarded(button, () => action(button));
+   };
+   on('[data-copy-new]', button => copyLink(href, button));
+   on('[data-download]', () => downloadQr(href, team, detail));
+   if (navigator.share) on('[data-share]', async () => {
+    try { await navigator.share({ title: 'Autoevaluación · ' + team, text: message, url: href }); }
+    catch (error) { if (error.name !== 'AbortError') throw new Error('No se pudo compartir. Probá con «Copiar enlace».'); }
+   });
+  }
+
+  async function loadTeam(grupo, content, team, focus) {
    content.innerHTML = '<p>Cargando jornadas…</p>';
    try {
     const data = await call('list',{grupo});
-    content.innerHTML = (data.jornadas.length ? '<h4>Jornadas</h4>' + data.jornadas.map(j =>
-     '<p><button type="button" class="btn-sec" data-jornada="' + esc(j.id) + '">' + esc(jornadaLabel(j)) +
-     ' · ' + j.respuestas + (j.respuestas === 1 ? ' respuesta' : ' respuestas') + '</button> ' +
-     (j.abierta ? 'Abierta' : 'Cerrada') +
-     (j.code && j.abierta ? ' <button type="button" class="btn-sec" data-copy="' + esc(j.code) + '">Copiar enlace</button>' : '') +
-     (data.canManage ? ' <button type="button" class="btn-sec" data-toggle="' + esc(j.id) + '" data-next="' +
-      !j.abierta + '">' + (j.abierta ? 'Cerrar' : 'Reabrir') + '</button>' : '') + '</p>').join('') :
+    const jornadas = [...data.jornadas].sort((a,b) => b.fecha.localeCompare(a.fecha));
+    const action = (name, jornada, label) => '<button type="button" class="btn-sec" data-' + name + '="' + esc(jornada.id) +
+     '" aria-label="' + esc(label + ': ' + activityLabel(jornada) + ' ' + dayLabel(jornada.fecha)) + '">' + label + '</button>';
+    content.innerHTML = (jornadas.length ? '<h4>Jornadas</h4><ul class="hockey-eval-list">' + jornadas.map(j =>
+     '<li data-row="' + esc(j.id) + '"><div><strong>' + esc(activityLabel(j)) + '</strong><span>' + esc(dayLabel(j.fecha)) + '</span></div>' +
+     '<span class="hockey-eval-count">' + j.respuestas + (j.respuestas === 1 ? ' respuesta' : ' respuestas') + '</span>' + stateTag(j) +
+     '<div class="hockey-eval-row-actions">' + action('jornada', j, 'Ver respuestas') + (j.code ?
+      (j.abierta ? action('copy', j, 'Copiar enlace') + action('qr', j, 'Ver QR') : '') +
+      (data.canManage ? action('toggle', j, j.abierta ? 'Cerrar' : 'Reabrir') : '') : '<span class="hockey-eval-count">Sin enlace</span>') +
+     '</div></li>').join('') + '</ul>' :
      '<p class="hint">Todavía no hay jornadas para este equipo.</p>') + '<div data-responses></div>';
+    const find = id => jornadas.find(j => j.id === id);
     content.querySelectorAll('[data-copy]').forEach(button => {
-     button.onclick = guarded(button, () => copyLink(linkFor(button.dataset.copy)));
+     button.onclick = guarded(button, () => copyLink(linkFor(find(button.dataset.copy).code), button));
     });
+    content.querySelectorAll('[data-qr]').forEach(button => {
+     button.onclick = () => {
+      showLink(find(button.dataset.qr), team);
+      const title = panel.querySelector('[data-link] h4');
+      title.focus({ preventScroll: true });
+      title.closest('section').scrollIntoView({ block: 'nearest' });
+     };
+    });
+    const setOpen = async (id, abierta) => {
+     await call('status', { grupo, jornada: id, abierta });
+     panel.querySelector('[data-link]').replaceChildren();
+     await loadTeam(grupo, content, team, id);
+     status.textContent = abierta ? 'Jornada reabierta.' : 'Jornada cerrada.';
+    };
     content.querySelectorAll('[data-toggle]').forEach(button => {
-     button.onclick = guarded(button, async () => {
-      await call('status', { grupo, jornada: button.dataset.toggle, abierta: button.dataset.next === 'true' });
-      panel.querySelector('[data-link]').replaceChildren();
-      await loadTeam(grupo, content);
-     });
+     const id = button.dataset.toggle;
+     if (!find(id).abierta) {
+      button.onclick = guarded(button, () => setOpen(id, true));
+      return;
+     }
+     button.onclick = () => {
+      const actions = button.parentElement;
+      const ask = document.createElement('div');
+      ask.className = 'hockey-eval-confirm';
+      ask.setAttribute('role', 'group');
+      ask.setAttribute('aria-label', 'Confirmar cierre');
+      ask.innerHTML = '<span>¿Cerrar la jornada? Deja de recibir respuestas.</span>' +
+       '<button type="button" class="btn-sec" data-yes>Sí, cerrar</button><button type="button" class="btn-sec" data-no>Cancelar</button>';
+      actions.hidden = true;
+      actions.after(ask);
+      ask.querySelector('[data-no]').onclick = () => {
+       ask.remove();
+       actions.hidden = false;
+       button.focus();
+      };
+      const yes = ask.querySelector('[data-yes]');
+      yes.onclick = guarded(yes, () => setOpen(id, false));
+      ask.querySelector('[data-no]').focus();
+     };
     });
+    if (focus) content.querySelector('[data-toggle="' + CSS.escape(focus) + '"]')?.focus();
     content.querySelectorAll('[data-jornada]').forEach(button => {
      const jornada = button.dataset.jornada;
      const target = content.querySelector('[data-responses]');
@@ -370,22 +474,23 @@
     panel.textContent = 'Todavía no hay categorías y equipos habilitados para tu cuenta.';
     return;
    }
-   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
-   panel.innerHTML = '<form data-create><label>Categoría y equipo<select name="grupo" required>' +
+   const now = today();
+   panel.innerHTML = '<form data-create class="hockey-eval-form"><label>Categoría y equipo<select name="grupo" required>' +
     option('', 'Elegí un equipo') +
     grupos.map(group => option(group.id,[group.categoria,group.equipo].filter(Boolean).join(' · '))).join('') +
-    '</select></label><label>Día<input type="date" name="fecha" required max="' + today + '" value="' + today + '"></label>' +
+    '</select></label><label>Día<input type="date" name="fecha" required max="' + now + '" value="' + now + '"></label>' +
     '<label>Actividad<select name="tipo" required>' + option('', 'Elegí la actividad') +
     option('partido', 'Partido') + option('entrenamiento', 'Entrenamiento') + '</select></label>' +
-    '<button type="submit" class="btn-sec">Generar enlace</button></form><div data-link></div><div data-team></div>';
+    '<button type="submit" class="btn">Generar enlace</button></form><div data-link></div><div data-team></div>';
    const form = panel.querySelector('form');
    const linkBox = panel.querySelector('[data-link]');
    const select = form.elements.grupo;
+   const teamName = () => groupLabel(grupos.find(group => group.id === select.value));
    const showTeam = () => {
     const updated = document.createElement('div');
     updated.dataset.team = '';
     panel.querySelector('[data-team]').replaceWith(updated);
-    return select.value ? loadTeam(select.value, updated) : undefined;
+    return select.value ? loadTeam(select.value, updated, teamName()) : undefined;
    };
    select.onchange = () => {
     status.textContent = '';
@@ -395,18 +500,12 @@
    form.elements.fecha.onchange = form.elements.tipo.onchange = () => linkBox.replaceChildren();
    form.onsubmit = guarded(form.querySelector('button'), async () => {
     const grupo = select.value;
-    const name = select.selectedOptions[0].textContent;
+    const team = teamName();
     linkBox.replaceChildren();
     const { jornada, nueva } = await call('create', { grupo, fecha: form.elements.fecha.value, tipo: form.elements.tipo.value });
     if (select.value !== grupo) return;
-    const href = linkFor(jornada.code);
-    linkBox.innerHTML = '<p><strong>' + esc(name + ' · ' + jornadaLabel(jornada)) + '</strong></p>' + (jornada.abierta ?
-     (nueva ? '' : '<p class="hint">Esta jornada ya existía. Es el mismo enlace.</p>') +
-     '<p><a target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere" href="' + esc(href) + '">' + esc(href) +
-     '</a></p><button type="button" class="btn-sec" data-copy-new>Copiar enlace</button>' + qrSvg(href) :
-     '<p class="hint">Esta jornada está cerrada. Coordinación puede reabrirla.</p>');
-    const copy = linkBox.querySelector('[data-copy-new]');
-    if (copy) copy.onclick = guarded(copy, () => copyLink(href));
+    showLink(jornada, team, !jornada.abierta ? 'Esta jornada está cerrada. Coordinación puede reabrirla.' :
+     nueva ? '' : 'Esta jornada ya existía. Es el mismo enlace.');
     await showTeam();
    });
   });

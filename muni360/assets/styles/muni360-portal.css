@@ -428,3 +428,53 @@ details[open] > .mm-panel-heading::after,
     width: 100%;
   }
 }
+
+/* Autoevaluaciones de Hockey Damas: enlace de la jornada y lista */
+.muni-portal #card-hockey-eval [hidden] { display: none; }
+.muni-portal #card-hockey-eval h4 { margin: 0; color: var(--muni-ink); font-size: 1rem; }
+.hockey-eval-form { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: end; margin-top: 12px; }
+.hockey-eval-form label { margin: 0; }
+.hockey-eval-form :is(select, input) { margin-top: 4px; }
+.hockey-eval-link { margin: 18px 0; padding: 18px; border: 1px solid var(--muni-border); border-radius: 16px; background: #fff; }
+.hockey-eval-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.hockey-eval-title p { margin: 2px 0 0; color: var(--muni-muted); font-size: .875rem; }
+.hockey-eval-share { display: grid; grid-template-columns: auto minmax(0, 260px); justify-content: start; gap: 20px; align-items: center; }
+.hockey-eval-qr { padding: 4px; border: 1px solid var(--muni-border); border-radius: 12px; line-height: 0; }
+.hockey-eval-actions { display: grid; gap: 8px; }
+.muni-portal .hockey-eval-actions .btn-sec { justify-content: center; text-decoration: none; }
+.hockey-eval-state { justify-self: start; background: #ece7dc; color: #46596a; }
+.hockey-eval-list { margin: 8px 0 18px; padding: 0; list-style: none; border-top: 1px solid var(--muni-border); }
+.hockey-eval-list li {
+  display: grid;
+  grid-template-columns: minmax(130px, 1fr) 95px 75px 400px;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--muni-border);
+}
+.hockey-eval-list strong { display: block; color: var(--muni-ink); font-size: .9rem; overflow-wrap: anywhere; }
+.hockey-eval-list li > div > span, .hockey-eval-count { color: var(--muni-muted); font-size: .8125rem; }
+.hockey-eval-row-actions, .hockey-eval-confirm { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.muni-portal :is(.hockey-eval-row-actions, .hockey-eval-confirm) .btn-sec { padding: 8px 13px; }
+
+@media (max-width: 1150px) {
+  .hockey-eval-form { grid-template-columns: 1fr 1fr; }
+  .hockey-eval-form label:first-child, .hockey-eval-form .btn { grid-column: 1 / -1; }
+  .hockey-eval-list { border-top: 0; }
+  .hockey-eval-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-bottom: 10px;
+    padding: 14px;
+    border: 1px solid var(--muni-border);
+    border-radius: 14px;
+    background: #fff;
+  }
+  .hockey-eval-list li > .hockey-eval-count { grid-row: 2; }
+  .hockey-eval-list li > .hockey-eval-state { grid-area: 1 / 2; align-self: start; }
+  .hockey-eval-row-actions, .hockey-eval-confirm { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+@media (max-width: 480px) {
+  .hockey-eval-share { grid-template-columns: 1fr; }
+  .hockey-eval-qr { justify-self: center; }
+}
