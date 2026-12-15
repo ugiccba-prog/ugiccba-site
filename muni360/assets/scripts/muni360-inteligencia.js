@@ -3,7 +3,7 @@
  let identity='',generation=0,activeOpen=null;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const STATUS_LABELS={abierta:'Abierta',en_revision:'En revisión',intervenida:'Intervenida',escalada:'Escalada +48 h',resuelta:'Resuelta'};
- const RULE_LABELS={CAIDA_ASISTENCIA:'Caída de asistencia',AUSENCIAS_CONSECUTIVAS:'Ausencias consecutivas',SEMAFORO_ALERTA:'Semáforo en alerta',CUESTIONARIO_ALERTA:'Señal en cuestionario'};
+ const RULE_LABELS={CAIDA_ASISTENCIA:'Caída de asistencia',AUSENCIAS_CONSECUTIVAS:'Ausencias consecutivas',SEMAFORO_ALERTA:'Semáforo en alerta',CUESTIONARIO_ALERTA:'Señal en cuestionario',AUTOEVALUACION_ALERTA:'Señal en autoevaluación'};
  const fmtDate=iso=>{
   if(!iso)return '';
   try{return new Date(iso).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
@@ -44,7 +44,7 @@
   box.open=true;
   const areas=Array.isArray(session.areas)?session.areas:[];
   box.innerHTML=
-   '<summary><strong>Módulo de Inteligencia</strong><span>Alertas automáticas, intervenciones y escalamiento a 48 h'+(isDemo?' (Demostración local)':'')+'</span><span id="mi-summary-pill" class="mi-summary-pill">4 reglas activas</span></summary>'+
+   '<summary><strong>Módulo de Inteligencia</strong><span>Alertas automáticas, intervenciones y escalamiento a 48 h'+(isDemo?' (Demostración local)':'')+'</span><span id="mi-summary-pill" class="mi-summary-pill">Reglas activas</span></summary>'+
    '<div class="mi-content">'+
     '<div class="mi-controls">'+
      '<label>Estado<select id="mi-status">'+
@@ -128,11 +128,14 @@
     {label:'Señal en cuestionario',hint:'escala < 3.2 o ≤ 2',count:rc.CUESTIONARIO_ALERTA||0},
     {label:'Escalamiento 48 h',hint:'sin intervención',count:counts.escalada||0,warn:true}
    ];
-   const activeRulesSum=(rc.CAIDA_ASISTENCIA||0)+(rc.AUSENCIAS_CONSECUTIVAS||0)+(rc.SEMAFORO_ALERTA||0)+(rc.CUESTIONARIO_ALERTA||0);
+   if(areas.includes('Hockey sobre Césped Damas')||rc.AUTOEVALUACION_ALERTA){
+    items.splice(4,0,{label:'Señal en autoevaluación',hint:'Hockey Damas · valoraciones bajas o descensos',count:rc.AUTOEVALUACION_ALERTA||0});
+   }
+   const activeRulesSum=(rc.CAIDA_ASISTENCIA||0)+(rc.AUSENCIAS_CONSECUTIVAS||0)+(rc.SEMAFORO_ALERTA||0)+(rc.CUESTIONARIO_ALERTA||0)+(rc.AUTOEVALUACION_ALERTA||0);
    if(summaryPill){
     summaryPill.textContent=hasData
      ?(activeRulesSum?activeRulesSum+' alerta(s) activa(s) ahora':'Monitoreo activo · 0 en curso')
-     :'4 reglas activas';
+     :(items.length-1)+' reglas activas';
     summaryPill.classList.toggle('is-live',activeRulesSum>0);
    }
    const activeCases=(r?.cases||[]).filter(c=>c.status!=='resuelta');
