@@ -16,6 +16,7 @@
  };
  const stateTag = jornada => '<span class="pill hockey-eval-state' + (jornada.abierta ? ' v' : '') + '">' +
   (jornada.abierta ? 'Abierta' : 'Cerrada') + '</span>';
+ const countLabel = count => count + (count === 1 ? ' respuesta' : ' respuestas');
  const groupLabel = group => [group.categoria, group.equipo === 'General' ? '' : group.equipo].filter(Boolean).join(' ');
  const option = (value, label) => '<option value="' + esc(value) + '">' + esc(label) + '</option>';
  const levels = [[1,'1 · Muy bajo'],[2,'2 · Bajo'],[3,'3 · Intermedio'],[4,'4 · Alto'],[5,'5 · Muy alto'],['na','No tuve oportunidad de evaluarlo']];
@@ -169,7 +170,7 @@
  }
 
  const when = iso => new Date(iso).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires',
-  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
  function marks(row) {
   const tags = [];
   if (row.anulada) tags.push('Anulada');
@@ -322,7 +323,9 @@
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
  }
 
- function staffPanel(card, api) {
+ function staffPanel(card, api, manages) {
+  // Lista en pantalla. La usan la tarjeta del enlace y las filas.
+  let team = null;
   const linkFor = code => {
    const link = new URL('/muni360/encuesta/', location.origin);
    link.searchParams.set('h', code);
@@ -357,53 +360,107 @@
    }, 2000);
   };
 
-  function showLink(jornada, team, note) {
+  // Confirmación en el lugar: reemplaza los botones de la fila o de la tarjeta.
+  function confirmInline(button, { title, text, yes, reason }, run) {
+   const actions = button.parentElement;
+   const ask = document.createElement('form');
+   ask.className = 'hockey-eval-confirm';
+   ask.setAttribute('aria-label', title);
+   ask.innerHTML = '<p>' + esc(text) + '</p>' + (reason ?
+    '<label>Motivo<input name="motivo" required minlength="3" maxlength="300" autocomplete="off"></label>' : '') +
+    '<button type="submit" class="btn-sec' + (reason ? ' hockey-eval-danger' : '') + '" data-yes>' + esc(yes) +
+    '</button><button type="button" class="btn-sec" data-no>Cancelar</button>';
+   actions.hidden = true;
+   actions.after(ask);
+   ask.querySelector('[data-no]').onclick = () => {
+    ask.remove();
+    actions.hidden = false;
+    button.focus();
+   };
+   ask.onsubmit = guarded(ask.querySelector('[data-yes]'), () => run(ask.elements.motivo?.value));
+   (ask.elements.motivo || ask.querySelector('[data-no]')).focus();
+  }
+  function askDelete(button, jornada) {
+   if (!team) {
+    status.textContent = 'Esperá a que se carguen las jornadas.';
+    return;
+   }
+   const { grupo, jornadas, reload } = team;
+   const count = jornadas.find(item => item.id === jornada.id)?.respuestas ?? 0;
+   confirmInline(button, {
+    title: 'Confirmar eliminación',
+    text: 'Se eliminará la jornada con ' + countLabel(count) + '. ' + (jornada.code ? 'El enlace dejará de funcionar. ' : '') + 'Podés restaurarla después.',
+    yes: 'Sí, eliminar', reason: true,
+   }, async motivo => {
+    await call('delete', { grupo, jornada: jornada.id, motivo });
+    panel.querySelector('[data-link]').replaceChildren();
+    await reload(jornada.id);
+    status.textContent = 'Jornada eliminada.';
+   });
+  }
+
+  function showLink(jornada, name, note) {
    const box = panel.querySelector('[data-link]');
    const href = linkFor(jornada.code);
    const detail = activityLabel(jornada) + ' · ' + dayLabel(jornada.fecha);
-   const message = 'Autoevaluación de Hockey Damas, ' + team + '. ' + detail + '. Completala acá:';
-   box.innerHTML = '<section class="hockey-eval-link" aria-label="Enlace de la jornada"><div class="hockey-eval-title"><div><h4 tabindex="-1">' + esc(team) +
+   const message = 'Autoevaluación de Hockey Damas, ' + name + '. ' + detail + '. Completala acá:';
+   box.innerHTML = '<section class="hockey-eval-link" aria-label="Enlace de la jornada"><div class="hockey-eval-title"><div><h4 tabindex="-1">' + esc(name) +
     '</h4><p>' + esc(detail) + '</p></div>' + stateTag(jornada) + '</div>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') +
     (jornada.abierta ? '<div class="hockey-eval-share"><div class="hockey-eval-qr">' + qrSvg(href) + '</div><div class="hockey-eval-actions">' +
      '<button type="button" class="btn" data-copy-new>Copiar enlace</button>' +
      (navigator.share ? '<button type="button" class="btn-sec" data-share>Compartir</button>' :
       '<a class="btn-sec" data-share target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=' +
        encodeURIComponent(message + ' ' + href) + '">Compartir por WhatsApp</a>') +
-     '<button type="button" class="btn-sec" data-download>Descargar QR</button></div></div>' : '') + '</section>';
+     '<button type="button" class="btn-sec" data-download>Descargar QR</button></div></div>' : '') +
+    (manages ? '<div class="hockey-eval-remove"><button type="button" class="btn-sec hockey-eval-danger" data-delete-new>Eliminar jornada</button></div>' : '') +
+    '</section>';
    const on = (selector, action) => {
     const button = box.querySelector(selector);
     if (button) button.onclick = guarded(button, () => action(button));
    };
    on('[data-copy-new]', button => copyLink(href, button));
-   on('[data-download]', () => downloadQr(href, team, detail));
+   on('[data-download]', () => downloadQr(href, name, detail));
+   const remove = box.querySelector('[data-delete-new]');
+   if (remove) remove.onclick = () => askDelete(remove, jornada);
    if (navigator.share) on('[data-share]', async () => {
-    try { await navigator.share({ title: 'Autoevaluación · ' + team, text: message, url: href }); }
+    try { await navigator.share({ title: 'Autoevaluación · ' + name, text: message, url: href }); }
     catch (error) { if (error.name !== 'AbortError') throw new Error('No se pudo compartir. Probá con «Copiar enlace».'); }
    });
   }
 
-  async function loadTeam(grupo, content, team, focus) {
+  async function loadTeam(grupo, content, name, focus) {
+   team = null;
    content.innerHTML = '<p>Cargando jornadas…</p>';
    try {
     const data = await call('list',{grupo});
+    // Se eligió otro equipo mientras cargaba.
+    if (!content.isConnected) return;
     const jornadas = [...data.jornadas].sort((a,b) => b.fecha.localeCompare(a.fecha));
-    const action = (name, jornada, label) => '<button type="button" class="btn-sec" data-' + name + '="' + esc(jornada.id) +
+    const eliminadas = data.eliminadas || [];
+    team = { grupo, jornadas, reload: next => loadTeam(grupo, content, name, next) };
+    const action = (kind, jornada, label) => '<button type="button" class="btn-sec' +
+     (kind === 'delete' ? ' hockey-eval-danger' : '') + '" data-' + kind + '="' + esc(jornada.id) +
      '" aria-label="' + esc(label + ': ' + activityLabel(jornada) + ' ' + dayLabel(jornada.fecha)) + '">' + label + '</button>';
-    content.innerHTML = (jornadas.length ? '<h4>Jornadas</h4><ul class="hockey-eval-list">' + jornadas.map(j =>
-     '<li data-row="' + esc(j.id) + '"><div><strong>' + esc(activityLabel(j)) + '</strong><span>' + esc(dayLabel(j.fecha)) + '</span></div>' +
-     '<span class="hockey-eval-count">' + j.respuestas + (j.respuestas === 1 ? ' respuesta' : ' respuestas') + '</span>' + stateTag(j) +
+    const summary = j => '<div><strong>' + esc(activityLabel(j)) + '</strong><span>' + esc(dayLabel(j.fecha)) + '</span></div>' +
+     '<span class="hockey-eval-count">' + countLabel(j.respuestas) + '</span>';
+    content.innerHTML = '<h4 tabindex="-1">Jornadas</h4>' + (jornadas.length ? '<ul class="hockey-eval-list">' + jornadas.map(j =>
+     '<li data-row="' + esc(j.id) + '">' + summary(j) + stateTag(j) +
      '<div class="hockey-eval-row-actions">' + action('jornada', j, 'Ver respuestas') + (j.code ?
       (j.abierta ? action('copy', j, 'Copiar enlace') + action('qr', j, 'Ver QR') : '') +
       (data.canManage ? action('toggle', j, j.abierta ? 'Cerrar' : 'Reabrir') : '') : '<span class="hockey-eval-count">Sin enlace</span>') +
-     '</div></li>').join('') + '</ul>' :
-     '<p class="hint">Todavía no hay jornadas para este equipo.</p>') + '<div data-responses></div>';
+     (data.canManage ? action('delete', j, 'Eliminar') : '') + '</div></li>').join('') + '</ul>' :
+     '<p class="hint">Todavía no hay jornadas para este equipo.</p>') + '<div data-responses></div>' +
+     (eliminadas.length ? '<details class="hockey-eval-deleted"><summary>Eliminadas (' + eliminadas.length + ')</summary>' +
+      '<ul class="hockey-eval-list">' + eliminadas.map(j => '<li>' + summary(j) + '<span class="pill hockey-eval-state">Eliminada</span>' +
+       '<div class="hockey-eval-row-actions">' + action('undelete', j, 'Restaurar') + '</div><p class="hint">Eliminada por ' + esc(j.por) +
+       ' el ' + esc(when(j.cuando)) + '. Motivo: ' + esc(j.motivo) + '</p></li>').join('') + '</ul></details>' : '');
     const find = id => jornadas.find(j => j.id === id);
     content.querySelectorAll('[data-copy]').forEach(button => {
      button.onclick = guarded(button, () => copyLink(linkFor(find(button.dataset.copy).code), button));
     });
     content.querySelectorAll('[data-qr]').forEach(button => {
      button.onclick = () => {
-      showLink(find(button.dataset.qr), team);
+      showLink(find(button.dataset.qr), name);
       const title = panel.querySelector('[data-link] h4');
       title.focus({ preventScroll: true });
       title.closest('section').scrollIntoView({ block: 'nearest' });
@@ -412,7 +469,7 @@
     const setOpen = async (id, abierta) => {
      await call('status', { grupo, jornada: id, abierta });
      panel.querySelector('[data-link]').replaceChildren();
-     await loadTeam(grupo, content, team, id);
+     await team.reload(id);
      status.textContent = abierta ? 'Jornada reabierta.' : 'Jornada cerrada.';
     };
     content.querySelectorAll('[data-toggle]').forEach(button => {
@@ -421,27 +478,21 @@
       button.onclick = guarded(button, () => setOpen(id, true));
       return;
      }
-     button.onclick = () => {
-      const actions = button.parentElement;
-      const ask = document.createElement('div');
-      ask.className = 'hockey-eval-confirm';
-      ask.setAttribute('role', 'group');
-      ask.setAttribute('aria-label', 'Confirmar cierre');
-      ask.innerHTML = '<span>¿Cerrar la jornada? Deja de recibir respuestas.</span>' +
-       '<button type="button" class="btn-sec" data-yes>Sí, cerrar</button><button type="button" class="btn-sec" data-no>Cancelar</button>';
-      actions.hidden = true;
-      actions.after(ask);
-      ask.querySelector('[data-no]').onclick = () => {
-       ask.remove();
-       actions.hidden = false;
-       button.focus();
-      };
-      const yes = ask.querySelector('[data-yes]');
-      yes.onclick = guarded(yes, () => setOpen(id, false));
-      ask.querySelector('[data-no]').focus();
-     };
+     button.onclick = () => confirmInline(button, {
+      title: 'Confirmar cierre', text: '¿Cerrar la jornada? Deja de recibir respuestas.', yes: 'Sí, cerrar',
+     }, () => setOpen(id, false));
     });
-    if (focus) content.querySelector('[data-toggle="' + CSS.escape(focus) + '"]')?.focus();
+    content.querySelectorAll('[data-delete]').forEach(button => {
+     button.onclick = () => askDelete(button, find(button.dataset.delete));
+    });
+    content.querySelectorAll('[data-undelete]').forEach(button => {
+     button.onclick = guarded(button, async () => {
+      await call('undelete', { grupo, jornada: button.dataset.undelete });
+      await team.reload(button.dataset.undelete);
+      status.textContent = 'Jornada restaurada.';
+     });
+    });
+    if (focus) (content.querySelector('[data-toggle="' + CSS.escape(focus) + '"]') || content.querySelector('h4')).focus();
     content.querySelectorAll('[data-jornada]').forEach(button => {
      const jornada = button.dataset.jornada;
      const target = content.querySelector('[data-responses]');
@@ -529,7 +580,7 @@
    if (host && card.parentElement !== host) host.prepend(card);
    if (session !== panelSession) {
     panelSession = session;
-    staffPanel(card,api);
+    staffPanel(card, api, session.rol !== 'Profe');
    }
   },
  };

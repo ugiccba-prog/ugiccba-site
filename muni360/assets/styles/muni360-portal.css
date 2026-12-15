@@ -446,7 +446,7 @@ details[open] > .mm-panel-heading::after,
 .hockey-eval-list { margin: 8px 0 18px; padding: 0; list-style: none; border-top: 1px solid var(--muni-border); }
 .hockey-eval-list li {
   display: grid;
-  grid-template-columns: minmax(130px, 1fr) 95px 75px 400px;
+  grid-template-columns: minmax(130px, 1fr) 95px 80px 500px;
   gap: 6px 12px;
   align-items: center;
   padding: 12px 0;
@@ -454,10 +454,22 @@ details[open] > .mm-panel-heading::after,
 }
 .hockey-eval-list strong { display: block; color: var(--muni-ink); font-size: .9rem; overflow-wrap: anywhere; }
 .hockey-eval-list li > div > span, .hockey-eval-count { color: var(--muni-muted); font-size: .8125rem; }
-.hockey-eval-row-actions, .hockey-eval-confirm { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.hockey-eval-row-actions, .hockey-eval-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hockey-eval-row-actions { justify-content: flex-end; }
+.hockey-eval-confirm { grid-column: 1 / -1; align-items: end; gap: 10px; }
+.hockey-eval-confirm p { flex: 1 0 100%; margin: 0; color: var(--muni-ink); font-size: .875rem; }
+.hockey-eval-confirm label { flex: 1 1 220px; margin: 0; }
+.hockey-eval-confirm input { margin-top: 4px; }
+.muni-portal #card-hockey-eval .hockey-eval-danger { border-color: #fecdd3; background: #fff1f2; color: #991b1b; }
+.hockey-eval-row-actions .hockey-eval-danger { margin-left: 12px; }
+.hockey-eval-remove { display: flex; justify-content: flex-end; }
+.hockey-eval-remove + .hockey-eval-confirm { margin-top: 14px; }
+.muni-portal #card-hockey-eval [data-team] { margin-top: 20px; }
+.hockey-eval-deleted { margin-top: 12px; }
+.hockey-eval-deleted .hint { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
 .muni-portal :is(.hockey-eval-row-actions, .hockey-eval-confirm) .btn-sec { padding: 8px 13px; }
 
-@media (max-width: 1150px) {
+@media (max-width: 1250px) {
   .hockey-eval-form { grid-template-columns: 1fr 1fr; }
   .hockey-eval-form label:first-child, .hockey-eval-form .btn { grid-column: 1 / -1; }
   .hockey-eval-list { border-top: 0; }
@@ -471,7 +483,7 @@ details[open] > .mm-panel-heading::after,
   }
   .hockey-eval-list li > .hockey-eval-count { grid-row: 2; }
   .hockey-eval-list li > .hockey-eval-state { grid-area: 1 / 2; align-self: start; }
-  .hockey-eval-row-actions, .hockey-eval-confirm { grid-column: 1 / -1; justify-content: flex-start; }
+  .hockey-eval-row-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 
 @media (max-width: 480px) {
