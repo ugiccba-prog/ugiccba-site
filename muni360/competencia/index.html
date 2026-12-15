@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/muni360/assets/images/muni360-icono-192.png">
   <link rel="apple-touch-icon" href="/muni360/assets/images/muni360-icono-180.png">
   <link rel="manifest" href="/muni360/muni360.webmanifest">
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../assets/styles/muni360-theme.css?v=b77f3ca1b82e" />
   <style>
     :root { --navy:var(--muni-ink,#082b49); --sky:var(--muni-sky-soft,#a9def1); --paper:var(--muni-surface,#fffdf9); --ok:#15803d; --warn:#b45309; --err:#b91c1c; }
@@ -53,6 +53,10 @@
     .hockey-board .action-zones button { padding:9px 4px; }
     .hockey-board #muniButtons, .hockey-board #rivalButtons { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .hockey-board .action-total { display:block; margin:5px 0 0; font-variant-numeric:tabular-nums; }
+    .hockey-board, body:has(.hockey-board:not(.hidden)) #playerModal {
+      font-family:"Nunito","Segoe UI",sans-serif;
+    }
+    .hockey-board :is(h2,h3,h4,.score-nums), .hockey-board #actionSides button.btn { font-family:inherit }
     .hockey-board .count-main { min-width:2ch; display:inline-block; text-align:center; }
     .hockey-board .count-btn { padding:4px 7px; min-width:26px; margin:0 2px; }
     .hockey-board #copyText { width:100%; min-height:100px; }
@@ -62,19 +66,120 @@
     .hockey-bar meter { width:100%; height:.95rem; accent-color:#1c7fb2; }
     .hockey-bar.rival meter { accent-color:#aa4437; }
     @media(max-width:620px){.hockey-board #actionSides{grid-template-columns:1fr;}}
+    .hockey-board #actionSides section {
+      --tone:#116994; --wash:#e0f3ff; --edge:#c4e6f6;
+      background:#f5faff; border:1px solid #dcebf4; border-radius:22px; padding:16px; min-width:0;
+    }
+    .hockey-board #actionSides section:last-child {
+      --tone:#92520b; --wash:#fff0d1; --edge:#f3dbab;
+      background:#fffbf3; border-color:#f2e8d2;
+    }
+    .hockey-board #actionSides h3 { font-size:1.06rem; margin:0; display:flex; align-items:center; gap:8px }
+    .hockey-board #actionSides h3::before { content:""; background:var(--tone); width:9px; height:9px; border-radius:50% }
+    .hockey-board #actionSides h3 span { order:1; margin-left:auto; font-size:.82rem; color:var(--tone); background:var(--wash); padding:6px 11px; border-radius:24px; white-space:nowrap }
+    .hockey-board #actionSides :is(.grid-2,.action-zones) { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+    .hockey-board #actionSides button {
+      display:grid; grid-template-columns:1fr auto; align-items:center; justify-items:start;
+      text-align:left; gap:6px; background:white; color:#153a54; border:1px solid #e3eaf0;
+      box-shadow:0 3px 6px #10395509,0 1px 1px #1039550d; border-radius:16px;
+      min-height:80px; font-size:.93rem; font-weight:700; line-height:1.2;
+      padding:10px 14px; white-space:normal; transition:transform .14s,box-shadow .14s;
+    }
+    .hockey-board #actionSides button svg { width:23px; height:23px; color:var(--tone) }
+    .hockey-board #actionSides button .action-name { grid-column:1/-1 }
+    .hockey-board #actionSides .action-total { grid-area:1/2; margin:0; font-size:1.12rem; font-weight:700; font-variant-numeric:tabular-nums }
+    .hockey-board #actionSides .action-zones button { background:var(--wash); border-color:var(--edge); color:var(--tone) }
+    .hockey-board #actionSides button.goal { background:linear-gradient(120deg,#087f86,#08687d); color:white; border-color:transparent }
+    .hockey-board #rivalButtons button.goal { background:linear-gradient(120deg,#cc4262,#ad294e) }
+    .hockey-board #actionSides button.goal svg { color:white }
+    .hockey-board #actionSides button:focus-visible { outline:3px solid #206395; outline-offset:2px }
+    @media(hover:hover) and (prefers-reduced-motion:no-preference) {
+      .hockey-board #actionSides button:enabled:hover { transform:translateY(-2px); box-shadow:0 5px 12px #17355020 }
+    }
+    .hockey-board #actionSides button:enabled:active { transform:scale(.97) }
+    .hockey-board #btnUndo { background:#fff1cf; color:#774605; border-radius:24px }
+    @media screen {
+      .hockey-board .scoreboard { background:linear-gradient(115deg,#102e50,#124a67); border-radius:22px; padding:20px; box-shadow:0 8px 22px #092d4517 }
+      .hockey-board .score-nums { font:700 2.8rem/1 "Outfit","Segoe UI",sans-serif; letter-spacing:.08em }
+      .hockey-board #scoreMuni { color:#95edee }
+      .hockey-board #boardTitle { color:#c1e5f7 }
+      .hockey-board #periodBar button,.hockey-board #clockReset { background:#ffffff15; border:1px solid #ffffff38; color:white; border-radius:14px }
+      .hockey-board #clockToggle { background:#adf0eb; border-radius:14px }
+      .hockey-board #clockValue { font-weight:700 }
+      .hockey-board .card { border:1px solid #e4ebef; background:#ffffffef; border-radius:24px; box-shadow:0 8px 24px #1536510a }
+      .hockey-board #liveTitle { font-size:1.15rem }
+      .hockey-board :is(#hockeyExports,#playerGrid) button,.hockey-board #back,body:has(.hockey-board) #playerGrid button { background:#fff; border:1px solid #dbe6ed; border-radius:14px; color:#174865 }
+      .hockey-board #demoNotice { color:#456479; font-size:.88rem }
+    }
+    @media(max-width:850px) {
+      .hockey-board #actionSides section,.hockey-board #liveControls { padding:10px }
+      .hockey-board #actionSides :is(.grid-2,.action-zones) { gap:6px }
+      .hockey-board #actionSides button { font-size:.8rem; padding:9px 7px; border-radius:13px }
+      .hockey-board #actionSides h3 { font-size:.91rem }
+      .hockey-board .scoreboard { padding:14px 8px }
+    }
+    #playerGrid form { grid-column:1/-1; display:grid; gap:12px }
+    #playerGrid button { min-height:46px }
+    #hockeyMetrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:10px; margin-bottom:16px }
+    #hockeyMetrics div { border:1px solid var(--muni-border); border-radius:12px; padding:12px; font-size:.85rem }
+    #hockeyMetrics strong { display:block; font-size:1.4rem; color:#166ea0 }
+    @media screen and (min-width:800px) {
+      .hockey-board .scoreboard { grid-template-columns:1fr 1.4fr; gap:6px; align-items:center }
+      .hockey-board #boardTitle,.hockey-board #scoreMatch,.hockey-board .score-nums { grid-column:1 }
+      .hockey-board #periodBar { grid-column:2; grid-row:1/3 }
+      .hockey-board #hockeyClock { grid-column:2; grid-row:3 }
+    }
+    .hockey-board #actionSides h4 { color:#4f6476; text-transform:uppercase; font-size:.7rem; letter-spacing:.06em; margin:14px 0 7px }
+    .hockey-board #periodBar button { min-width:52px; min-height:42px }
+    .hockey-board #periodBar [aria-pressed=true] { background:#bceaff; color:#082b49; outline:0 }
+    .hockey-board #scoreLabel { display:none }
+    .hockey-board #hockeyAnalysis > h2:first-child { margin-top:0 }
+    .hockey-board #hockeyEvolution { margin-bottom:20px }
+    .hockey-board :is(#matchPanel,#timelinePanel) summary {
+      cursor:pointer; padding:5px 0; color:#103955; font-size:1.05rem;
+    }
+    .hockey-board :is(#matchPanel,#timelinePanel) summary::marker { color:#166ea0 }
+    .hockey-board :is(#matchPanel,#timelinePanel) details[open] summary { border-bottom:1px solid #dce8f0; padding-bottom:12px }
+    #sanctions { grid-column:1/-1; text-align:left; border-top:1px solid #ffffff45; padding-top:10px }
+    #penalties { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px }
+    #penalties span, #clockAlert:not(:empty) { border-radius:12px; padding:8px 12px; color:#5e4200; background:#fff1c8; font-weight:700 }
+    #penalties span.green { background:#d7f8e3; color:#125639 }
+    #penalties .ready { background:#bcf6df; color:#074530 }
+    #clockAlert { grid-column:1/-1 }
+    #clockAlert:empty { display:none }
+    #individual { min-width:620px; table-layout:auto }
+    #individual th:first-child { width:auto }
+    #individual th:last-child { width:auto }
+    #individual td:first-child { text-align:left }
+    #playerGrid .wide { grid-column:1/-1 }
+    #playerGrid input[type=checkbox] { width:auto; margin-right:8px }
+    #hockeyKeys { margin:10px 0; font-size:.87rem }
     @media print {
+      #sanctions,#clockAlert,#hockeyKeys { display:none }
+      #individual { min-width:0 }
       header, #message, #logout, #back, #demoNotice, #liveControls, #hockeyExports, #hockeyClock, #periodBar, #matchEdit, #correctionLabel, #btnCorrect, #copyText, #competitionSave, #eventLog .row, .count-btn { display:none !important; }
       body { background:white; padding:0; }
       .card { box-shadow:none; break-inside:avoid; }
       .scoreboard { color:#082b49; background:white; border:1px solid #082b49; }
       .analysis-scroll { overflow:visible; }
     }
-    .analysis-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr)); gap:16px; }
+    .analysis-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr)); gap:16px; }
     .analysis-scroll { overflow-x:auto; }
     .analysis-table { width:100%; border-collapse:collapse; font-size:.88rem; white-space:nowrap; }
     .analysis-table caption { font-weight:700; text-align:left; padding:6px 0; }
-    .analysis-table td,.analysis-table th { padding:6px; border-bottom:1px solid #dce8f0; text-align:right; }
+    .analysis-table td,.analysis-table th { padding:6px; border-bottom:1px solid #dce8f0; text-align:center; vertical-align:middle; font-variant-numeric:tabular-nums; }
     .analysis-table th:first-child { text-align:left; }
+    @media screen {
+      .analysis-table { table-layout:fixed; min-width:540px; }
+      .analysis-table th:first-child { width:136px; }
+      .analysis-table thead th:last-child { width:48px; }
+      .analysis-table tbody tr { height:42px; }
+      .analysis-table :is(td,th) { padding:4px 2px; }
+      .analysis-table tbody td:last-child { font-weight:800; color:#125d83; }
+      .hockey-board .count-btn { width:26px; height:26px; padding:0; margin:0 1px; background:#e6f2fa; color:#165b80; vertical-align:middle; }
+      .hockey-board .count-btn:first-child { background:#eff1f4; color:#465d70; }
+      .hockey-board .count-main { vertical-align:middle; }
+    }
     .analysis-table thead th { background:#edf5fb; }
     .event-item { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eef2f7; font-size:.92rem; }
   </style>
@@ -158,6 +263,8 @@
           <label>Minutos <input id="clockLength" type="number" min="1" max="60" value="15" required /></label>
           <button type="button" id="clockReset" class="btn btn-ghost">Reiniciar reloj</button>
         </div>
+        <div id="sanctions" class="hidden"><strong>Sanciones activas</strong><div id="penalties"></div></div>
+        <div role="status" id="clockAlert"></div>
       </div>
 
       <!-- Botonera Arquetipos A, B, C, D -->
@@ -166,6 +273,9 @@
           <strong id="liveTitle">Carga de acciones</strong>
           <button id="btnUndo" class="btn btn-ghost">↩ Deshacer</button>
         </div>
+        <details id="hockeyKeys" class="hidden"><summary>Atajos de teclado</summary>
+          Espacio · iniciar o pausar reloj · 1 / 2 / 3 · derecha / medio / izquierda de Muni · T · tiro · C · corto · Ctrl+Z · deshacer
+        </details>
         <div id="actionSides">
           <section aria-labelledby="muniActionTitle">
             <h3 id="muniActionTitle">Acciones Muni</h3>
@@ -181,11 +291,14 @@
       </div>
 
       <section id="hockeyAnalysis" class="card hidden" aria-labelledby="hockeyAnalysisTitle">
+        <h2>Evolución por cuarto y zonas</h2>
+        <div id="hockeyEvolution" class="hockey-evolution"></div>
+        <div id="hockeyMetrics"></div>
         <h2 id="hockeyAnalysisTitle">Planilla por cuartos</h2>
         <p id="hockeySummary"></p>
         <div id="hockeyTables" class="analysis-tables"></div>
-        <h2>Evolución por cuarto y zonas</h2>
-        <div id="hockeyEvolution" class="hockey-evolution"></div>
+        <h3>Rendimiento individual</h3>
+        <div class="analysis-scroll" tabindex="0"><table class="analysis-table" id="individual" aria-label="Rendimiento individual"></table></div>
       </section>
 
       <!-- Planilla Arquetipo E (Jueces / Recorrido) -->
@@ -194,7 +307,7 @@
         <div id="judgeForm"></div>
       </div>
 
-      <div class="card">
+      <div id="matchPanel" class="card">
         <strong id="matchTitle"></strong>
         <p id="matchDetails"></p>
         <button id="btnCorrect" class="btn btn-ghost hidden">Corregir partido cerrado</button>
@@ -216,7 +329,7 @@
       </div>
 
       <!-- Cronología -->
-      <div class="card">
+      <div id="timelinePanel" class="card">
         <strong>Cronología</strong>
         <div id="eventLog" style="margin-top:8px;"></div>
       </div>
@@ -284,8 +397,43 @@
       catch { /* El acceso a los partidos sigue disponible si el navegador bloquea los borradores. */ }
       $('resume').classList.toggle('hidden', !hasDraft);
     }
+    function arrangeMatchPanels() {
+      const hockey = state.sportKey === 'hockey_cesped';
+      const match = $('matchPanel'), save = $('competitionSave');
+      if (hockey) save.after(match);
+      else save.before(match);
+      for (const panel of [match,$('timelinePanel')]) {
+        const current = panel.querySelector('details');
+        if (current) {
+          current.firstElementChild.replaceWith(current.firstElementChild.firstElementChild);
+          panel.replaceChildren(...current.childNodes);
+        }
+        if (!hockey) continue;
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.append(panel.firstElementChild);
+        details.append(summary,...panel.childNodes);
+        panel.replaceChildren(details);
+        details.open = panel === match && state.correcting;
+      }
+    }
+    let foldedForPrint = [];
+    window.addEventListener('beforeprint', () => {
+      foldedForPrint = [...document.querySelectorAll('.hockey-board .card > details:not([open])')]
+        .filter(d => d.id !== 'hockeyKeys');
+      foldedForPrint.forEach(d => { d.open = true; });
+    });
+    window.addEventListener('afterprint', () => {
+      foldedForPrint.forEach(d => { d.open = false; });
+      foldedForPrint = [];
+    });
     function showBoard() {
+      arrangeMatchPanels();
       stopClock();
+      $('clockAlert').textContent = '';
+      $('sanctions').classList.add('hidden');
+      $('penalties').replaceChildren();
+      $('individual').replaceChildren();
       hockeyUndo = [];
       pendingMoment = null;
       $('copyText').classList.add('hidden');
@@ -327,7 +475,7 @@
       groups = [];
       clearHistory();
       for (const id of ['viewSetup', 'viewBoard', 'logout', 'playerModal']) $(id).classList.add('hidden');
-      for (const id of ['selSport', 'roster', 'eventLog', 'inpCategory', 'correctionLog', 'playerGrid', 'hockeyTables', 'hockeySummary']) $(id).replaceChildren();
+      for (const id of ['selSport', 'roster', 'eventLog', 'inpCategory', 'correctionLog', 'playerGrid', 'hockeyTables', 'individual', 'penalties', 'clockAlert', 'hockeySummary']) $(id).replaceChildren();
       $('matchTitle').textContent = '';
       $('matchDetails').textContent = '';
       $('boardTitle').textContent = '';
@@ -592,7 +740,7 @@
       const match = state.competition;
       const hockey = state.sportKey === 'hockey_cesped';
       $('viewBoard').classList.toggle('hockey-board', hockey);
-      for (const id of ['hockeyExports', 'hockeyClock', 'scoreMatch', 'muniZones', 'rivalZones']) {
+      for (const id of ['hockeyKeys', 'hockeyExports', 'hockeyClock', 'scoreMatch', 'muniZones', 'rivalZones']) {
         $(id).classList.toggle('hidden', !hockey);
       }
       $('scoreMatch').textContent = match.team + ' vs ' + match.opponent_or_event + ' · ' + match.category;
@@ -634,7 +782,7 @@
           b.style.padding = '6px 10px';
           b.textContent = p;
           b.setAttribute('aria-pressed',String(state.currentPeriod===p));
-          b.onclick = () => { stopClock(); state.currentPeriod = p; persistDraft(); renderBoard(); };
+          b.onclick = () => { stopClock(); $('clockAlert').textContent = ''; state.currentPeriod = p; persistDraft(); renderBoard(); };
           $('periodBar').appendChild(b);
         });
 
@@ -654,6 +802,105 @@
         : (match.status === 'draft' && !state.events.length ? 'Guardar partido programado' : 'Guardar avance');
       recalcAndRenderLog();
     }
+
+    let audioContext, screenLock, requestingLock = false, lastSecond, alertTimeout;
+    function unlockAudio() {
+      try {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio) return;
+        audioContext ||= new Audio();
+        if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+      } catch { /* El aviso visual sigue disponible. */ }
+    }
+    function signal(kind, label) {
+      clearTimeout(alertTimeout);
+      $('clockAlert').textContent = label;
+      if (kind !== 'end') alertTimeout = setTimeout(() => { $('clockAlert').textContent = ''; }, 8000);
+      if (audioContext?.state !== 'running') return;
+      const end = kind === 'end';
+      const start = audioContext.currentTime;
+      const notes = end ? [360,360,360] : kind === 'minute' ? [660] : [740,988];
+      notes.forEach((hz,i) => {
+        const at = start + i * (end ? .32 : .18);
+        const osc = audioContext.createOscillator(), gain = audioContext.createGain();
+        osc.type = end ? 'triangle' : 'sine';
+        osc.frequency.value = hz;
+        gain.gain.setValueAtTime(0,at);
+        gain.gain.linearRampToValueAtTime(end ? .32 : .1,at+.012);
+        gain.gain.linearRampToValueAtTime(0,at+(end ? .28 : .16));
+        osc.connect(gain).connect(audioContext.destination);
+        osc.start(at);
+        osc.stop(at+.3);
+      });
+    }
+    const wantsLock = () => clockDeadline !== null && !document.hidden;
+    async function syncWakeLock() {
+      if (!wantsLock()) {
+        const lock = screenLock;
+        screenLock = null;
+        if (lock) await lock.release().catch(() => {});
+        return;
+      }
+      if (screenLock || requestingLock || !navigator.wakeLock) return;
+      requestingLock = true;
+      try {
+        const lock = await navigator.wakeLock.request('screen');
+        if (!wantsLock()) { await lock.release(); return; }
+        screenLock = lock;
+        lock.addEventListener('release', () => { if (screenLock === lock) screenLock = null; });
+      } catch { /* El navegador puede denegar el bloqueo. */ }
+      finally { requestingLock = false; }
+    }
+    document.addEventListener('visibilitychange', syncWakeLock);
+
+    // El tiempo jugado no retrocede al reiniciar el reloj ni al consultar otro cuarto.
+    function playedSeconds() {
+      return Object.entries(state.competition.hockey_clock || {}).reduce((sum,[period,c]) =>
+        sum + (c.previous || 0) + c.duration - (captureHockeySeconds(period) ?? c.remaining), 0);
+    }
+    function renderPenalties(tick = false) {
+      const box = $('penalties');
+      if (state.sportKey !== 'hockey_cesped' || state.competition.status === 'final') {
+        activeCards.clear();
+        $('sanctions').classList.add('hidden');
+        box.replaceChildren();
+        return;
+      }
+      const now = playedSeconds(), items = [], finished = [], running = new Set();
+      for (const event of state.events) {
+        const meta = event.meta_json || {};
+        const color = event.side === 'muni' ? event.action_code : meta.tarjeta;
+        if (!['verde','amarilla'].includes(color) || !Number.isInteger(meta.inicio)) continue;
+        const left = (color === 'verde' ? 120 : meta.minutos * 60) - (now - meta.inicio);
+        const name = event.side === 'muni' ? event.player_name : 'Rival Nº ' + meta.dorsal;
+        if (left > 0) running.add(event);
+        if (tick && left <= 0 && activeCards.has(event)) finished.push(name);
+        if (left <= -10) continue;
+        const item = document.createElement('span');
+        if (color === 'verde') item.className = 'green';
+        item.textContent = name + ' · ' + color + ' · ' + clockText(Math.max(0,left));
+        if (left <= 0) { item.className = 'ready'; item.textContent += ' · Puede reingresar'; }
+        items.push(item);
+      }
+      activeCards = running;
+      box.replaceChildren(...items);
+      $('sanctions').classList.toggle('hidden', !items.length);
+      if (finished.length) signal('return', 'Reingreso · ' + finished.join(', '));
+    }
+    let activeCards = new Set();
+    document.addEventListener('keydown', e => {
+      if (!state.competition || state.sportKey !== 'hockey_cesped' || $('viewBoard').classList.contains('hidden') ||
+          !$('playerModal').classList.contains('hidden') || !canEdit() || e.repeat || e.defaultPrevented ||
+          e.altKey || e.metaKey || e.shiftKey || e.target.isContentEditable ||
+          e.target.closest('input,textarea,select,[role="textbox"]')) return;
+      const key = e.key.toLowerCase();
+      const target = e.ctrlKey ? (key === 'z' && $('btnUndo')) :
+        key === ' ' ? $('clockToggle') : ['1','2','3'].includes(key) ?
+          $('muniZones').children[Number(key)-1] :
+          key === 't' || key === 'c' ? $('muniButtons').querySelector('[data-action-code="' +
+            (key === 't' ? 'tiro_arco' : 'corto_favor') + '"]')?.closest('button') : null;
+      if (target && !target.disabled) { e.preventDefault(); target.click(); }
+    });
 
     function clockFor(period = state.currentPeriod) {
       const clocks = state.competition.hockey_clock ||= {};
@@ -676,6 +923,8 @@
       if (clockDeadline === null) return;
       clockFor().remaining = captureHockeySeconds(state.currentPeriod);
       clockDeadline = null;
+      syncWakeLock();
+      renderPenalties(true);
       clearInterval(clockTicker);
       clockTicker = null;
       renderClock();
@@ -687,12 +936,25 @@
         return;
       }
       if (!clockFor().remaining) return;
+      unlockAudio();
+      lastSecond = clockFor().remaining;
+      $('clockAlert').textContent = '';
       clockDeadline = performance.now() + clockFor().remaining * 1000;
       renderClock();
+      syncWakeLock();
       clockTicker = setInterval(() => {
         const remaining = captureHockeySeconds(state.currentPeriod);
+        if (remaining === lastSecond) return;
+        clockFor().remaining = remaining;
         $('clockValue').textContent = clockText(remaining);
-        if (!remaining) { stopClock(); persistDraft(); }
+        if (lastSecond > 60 && remaining <= 60 && remaining) signal('minute','Último minuto');
+        renderPenalties(true);
+        lastSecond = remaining;
+        if (!remaining) {
+          stopClock();
+          signal('end','Fin del cuarto · ' + state.currentPeriod);
+          persistDraft();
+        } else if (remaining % 5 === 0) persistDraft();
       }, 200);
     };
     $('clockReset').onclick = () => {
@@ -702,6 +964,9 @@
         return;
       }
       stopClock();
+      $('clockAlert').textContent = '';
+      const c = clockFor();
+      c.previous = (c.previous || 0) + c.duration - c.remaining;
       Object.assign(clockFor(), { duration: minutes * 60, remaining: minutes * 60 });
       renderClock();
       persistDraft();
@@ -716,15 +981,101 @@
       const cfg = SPORTS_CONFIG.hockey_cesped;
       return (side === 'muni' ? cfg.muniActions : cfg.rivalActions).filter(action => codes.includes(action.code));
     }
-    function takeAction(side, action, period) {
-      if (side === 'muni' && !action.noPlayer && !action.teamFoul) openPlayerPicker(action, period);
+    function rivalPicker(action, period, color, seconds, minutes) {
+      const grid = $('playerGrid');
+      const card = action.code === 'tarjeta_rival';
+      $('modalActionTitle').textContent = card ? '¿Quién recibió la tarjeta ' + color + '?' : '¿Quién hizo el gol rival?';
+      const form = document.createElement('form');
+      form.innerHTML = '<label>Dorsal rival<input inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" required></label><button class="btn btn-primary">Registrar</button>';
+      if (!card) form.querySelector('button').insertAdjacentHTML('beforebegin','<label><input type="checkbox" name="corner">Gol de corto</label>');
+      form.onsubmit = e => {
+        e.preventDefault();
+        const meta = { dorsal: form.querySelector('[inputmode]').value };
+        if (card) { meta.tarjeta = color; if (minutes) meta.minutos = minutes; }
+        else if (form.elements.corner.checked) meta.corto = true;
+        pushEvent('rival', action, null, meta, period, seconds);
+        closeModal();
+      };
+      grid.replaceChildren(form);
+      $('playerModal').classList.remove('hidden');
+      form.querySelector('[inputmode]').focus();
+    }
+    function takeAction(side, action, period, seconds = captureHockeySeconds(period)) {
+      if (state.sportKey === 'hockey_cesped' && side === 'rival') {
+        if (action.code === 'gol_rival') return rivalPicker(action, period, null, seconds);
+        if (action.code === 'tarjeta_rival') {
+          return chooseCard((color,minutes) => rivalPicker(action, period, color, seconds, minutes));
+        }
+      }
+      if (side === 'muni' && !action.noPlayer && !action.teamFoul) openPlayerPicker(action, period, seconds);
       else pushEvent(side, action, null, {}, period);
+    }
+    function chooseDuration(done) {
+      $('modalActionTitle').textContent = '¿Cuánto dura la amarilla?';
+      $('playerGrid').replaceChildren();
+      for (const minutes of [5,10]) {
+        const choice = document.createElement('button');
+        choice.className = 'btn btn-ghost';
+        choice.textContent = minutes + ' minutos';
+        choice.onclick = () => done({ minutos:minutes });
+        $('playerGrid').append(choice);
+      }
+      $('playerGrid').firstChild.focus();
+    }
+    function chooseCard(onSelect) {
+      $('modalActionTitle').textContent = '¿Qué tarjeta recibió?';
+      $('playerGrid').replaceChildren();
+      for (const card of SPORTS_CONFIG.hockey_cesped.muniActions.filter(a => a.card)) {
+        const button = document.createElement('button');
+        button.className = 'btn btn-ghost';
+        button.textContent = card.label;
+        button.onclick = () => {
+          if (card.code !== 'amarilla') return onSelect(card.code);
+          chooseDuration(meta => onSelect(card.code,meta.minutos));
+        };
+        $('playerGrid').append(button);
+      }
+      $('playerModal').classList.remove('hidden');
+      $('btnCloseModal').focus();
+    }
+    function hockeySymbol(code, goal, card) {
+      const paths = {
+        ingreso_derecha:'M5 19 19 5M7 5h12v12', ingreso_medio:'M12 21V3M4 11l8-8 8 8',
+        ingreso_izquierda:'M19 19 5 5M17 5H5v12', tiro_arco:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 12h.1',
+        largo:'M2 12h20m-6-6 6 6-6 6M3 7h5M3 17h5',
+        goal:'M2 19V6h20v13M6 6v9m12-9v9M2 10h20M12 6v5M15 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+        corto:'M4 21V3l14 4-14 5M2 21h20M13 21a9 9 0 0 0-9-9',
+        salida:'M11 4H4v16h7M9 12h13m-5-5 5 5-5 5'
+      };
+      const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');
+      svg.setAttribute('aria-hidden','true');
+      const key = goal ? 'goal' : code.split('_')[0];
+      svg.innerHTML = card
+        ? '<rect x="1" y="5" width="10" height="15" rx="2" fill="#209067" transform="rotate(-12 6 13)"/><rect x="13" y="5" width="10" height="15" rx="2" fill="#d74758" transform="rotate(12 18 13)"/><rect x="7" y="3" width="10" height="16" rx="2" fill="#ffc64e" stroke="white"/>'
+        : '<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="' + (paths[code] || paths[key]) + '"/>';
+      return svg;
     }
     function renderActionSide(side, actions, hockey) {
       const zones = $(side + 'Zones');
       const actionsBox = $(side + 'Buttons');
       zones.replaceChildren();
       actionsBox.replaceChildren();
+      zones.parentElement.querySelectorAll('h4').forEach(label => label.remove());
+      if (hockey) {
+        const heading = document.createElement('h4'), events = document.createElement('h4');
+        heading.textContent = side === 'muni' ? 'Zonas de ingreso' : 'Zonas de defensa';
+        events.textContent = side === 'muni' ? 'Eventos en ataque' : 'Eventos en defensa';
+        zones.before(heading);
+        actionsBox.before(events);
+      }
+      const goals = actions.filter(a => a.delta === 1);
+      const cards = actions.filter(a => a.card || a.code === 'tarjeta_rival');
+      if (hockey) {
+        actions = ['ingreso_derecha','ingreso_medio','ingreso_izquierda',goals[0].code,
+          side === 'muni' ? 'corto_favor' : 'corto_rival','tiro_arco',side === 'muni' ? 'salida_e' : 'salida_n','largo',cards[0].code]
+          .map(code => actions.find(a => a.code === code));
+      }
       for (const action of actions) {
         const zone = hockey && action.code.startsWith('ingreso_') && action.code !== 'ingreso_sin_zona';
         const button = document.createElement('button');
@@ -732,18 +1083,31 @@
         button.className = side === 'muni' ? 'btn btn-sky' : 'btn btn-rival';
         button.textContent = zone ? action.label.replace('Ingreso por ', '') : action.label;
         if (hockey) {
-          button.setAttribute('aria-label', action.label);
+          const goal = goals.includes(action), card = cards.includes(action);
+          const label = goal ? 'Gol' : card ? 'Tarjeta' : action.code.startsWith('corto_') ? 'Corto obtenido' : button.textContent;
+          button.textContent = label[0].toUpperCase() + label.slice(1);
+          if (goal || card) button.classList.add(goal ? 'goal' : 'card-event');
+          button.setAttribute('aria-label', zone ? action.label : label);
           const count = document.createElement('span');
           count.className = 'action-total';
           count.dataset.side = side;
-          count.dataset.actionCode = action.code;
-          button.append(count);
+          count.dataset.actionCode = (goal ? goals : card ? cards : [action]).map(a => a.code).join(',');
+          const name = document.createElement('span');
+          name.className = 'action-name';
+          name.textContent = button.textContent;
+          button.replaceChildren(hockeySymbol(action.code, goal, card), name, count);
         }
         button.onclick = () => takeAction(side, action, state.currentPeriod);
+        if (hockey && side === 'muni' && action === goals[0]) button.onclick = () => askAction(side, goals, state.currentPeriod);
+        if (hockey && side === 'muni' && action === cards[0]) button.onclick = () => {
+          const period = state.currentPeriod, seconds = captureHockeySeconds(period);
+          chooseCard((color,minutes) => openPlayerPicker(cards.find(a => a.code === color), period, seconds, minutes));
+        };
         (zone ? zones : actionsBox).append(button);
       }
     }
     function changeEvent(index, next) {
+      if ($('clockAlert').textContent.startsWith('Reingreso')) $('clockAlert').textContent = '';
       const exists = index < state.events.length;
       const removed = state.events.splice(index, exists ? 1 : 0, ...(next ? [next] : []));
       if (state.sportKey === 'hockey_cesped') {
@@ -767,6 +1131,7 @@
       return button;
     }
     function askAction(side, actions, period) {
+      const seconds = captureHockeySeconds(period);
       $('modalActionTitle').textContent = 'Elegí el tipo de gol';
       $('playerGrid').replaceChildren();
       for (const action of actions) {
@@ -774,7 +1139,7 @@
         button.type = 'button';
         button.className = 'btn btn-ghost';
         button.textContent = action.label;
-        button.onclick = () => takeAction(side, action, period);
+        button.onclick = () => takeAction(side, action, period, seconds);
         $('playerGrid').append(button);
       }
       $('playerModal').classList.remove('hidden');
@@ -815,6 +1180,39 @@
       }
     }
 
+    function individualRows() {
+      const byId = new Map(state.roster.map(p => [p.player_id,[p.player_name,0,0,0,0,0]]));
+      for (const event of state.events) {
+        if (event.side !== 'muni') continue;
+        const row = byId.get(event.player_id);
+        if (!row) continue;
+        const card = ['verde','amarilla','roja'].indexOf(event.action_code);
+        if (card >= 0) row[3+card]++;
+        if (event.action_code.startsWith('gol_')) {
+          row[1]++;
+          const helper = byId.get(event.meta_json?.asistencia);
+          if (helper && helper !== row) helper[2]++;
+        }
+      }
+      return [['Convocados','Goles','Asistencias','Verdes','Amarillas','Rojas'], ...byId.values()];
+    }
+    function assistName(event) {
+      const id = event.meta_json?.asistencia;
+      return id ? state.roster.find(p => p.player_id === id)?.player_name || '' : '';
+    }
+    function renderIndividuals() {
+      const table = $('individual');
+      table.replaceChildren();
+      const head = table.createTHead(), body = table.createTBody();
+      individualRows().forEach((values,index) => {
+        const row = (index ? body : head).insertRow();
+        for (const value of values) {
+          const cell = document.createElement(index ? 'td' : 'th');
+          cell.textContent = value;
+          row.append(cell);
+        }
+      });
+    }
     function hockeyReportRows() {
       const match = state.competition;
       const periods = SPORTS_CONFIG.hockey_cesped.periods;
@@ -832,10 +1230,10 @@
           rows.push([side === 'muni' ? 'Muni' : 'Rival', label, ...quarters, quarters.reduce((a, b) => a + b, 0)]);
         }
       }
-      rows.push([], ['Cuarto', 'Reloj restante', 'Equipo', 'Acción', 'Autor/a']);
+      rows.push([], ['Rendimiento individual'], ...individualRows(), [], ['Cuarto', 'Reloj restante', 'Equipo', 'Acción', 'Autor/a','Asistencia','Minutos de amarilla']);
       for (const event of state.events) rows.push([event.period,
         Number.isInteger(event.meta_json?.hockeySeconds) ? clockText(event.meta_json.hockeySeconds) : '',
-        event.side === 'muni' ? 'Muni' : 'Rival', event.action_label, event.player_name || '']);
+        event.side === 'muni' ? 'Muni' : 'Rival', event.action_label + (event.meta_json?.corto ? ' de corto' : '') + (event.meta_json?.tarjeta ? ' ' + event.meta_json.tarjeta : ''), event.player_name || event.meta_json?.dorsal || '', assistName(event),event.meta_json?.minutos || '']);
       return rows;
     }
     $('copyHockey').onclick = async () => {
@@ -907,10 +1305,13 @@
       box.appendChild(btn);
     }
 
-    function openPlayerPicker(act, period = state.currentPeriod) {
-      pendingMoment = { period, seconds: captureHockeySeconds(period) };
+    function openPlayerPicker(act, period = state.currentPeriod, seconds = captureHockeySeconds(period), minutes) {
+      pendingMoment = { period, seconds };
       state.pendingAction = act;
       $('modalActionTitle').textContent = `${act.label} — ¿Quién?`;
+      if (state.sportKey === 'hockey_cesped') {
+        $('modalActionTitle').textContent = act.card ? '¿Quién recibió la tarjeta ' + act.code + '?' : '¿Quién hizo el gol?';
+      }
       $('playerGrid').innerHTML = '';
       state.roster.forEach(p => {
         const b = document.createElement('button');
@@ -919,8 +1320,31 @@
         b.onclick = () => {
           const moment = pendingMoment;
           pendingMoment = null;
-          pushEvent('muni', state.pendingAction, p, {}, moment.period, moment.seconds);
-          $('playerModal').classList.add('hidden');
+          const finish = meta => {
+            pushEvent('muni', act, p, meta, moment.period, moment.seconds);
+            $('playerModal').classList.add('hidden');
+          };
+          if (state.sportKey !== 'hockey_cesped') return finish({});
+          if (act.code === 'amarilla' && !minutes) {
+            chooseDuration(finish);
+            return;
+          }
+          if (!act.assist) return finish(minutes ? { minutos:minutes } : {});
+          $('modalActionTitle').textContent = '¿Quién asistió a ' + p.player_name + '?';
+          const skip = document.createElement('button');
+          skip.className = 'btn btn-primary wide';
+          skip.textContent = 'Sin asistencia / Rebote';
+          skip.onclick = () => finish({});
+          $('playerGrid').replaceChildren(skip);
+          for (const other of state.roster) {
+            if (other.player_id === p.player_id) continue;
+            const option = document.createElement('button');
+            option.className = 'btn btn-ghost';
+            option.textContent = other.player_name;
+            option.onclick = () => finish({ asistencia:other.player_id });
+            $('playerGrid').append(option);
+          }
+          skip.focus();
         };
         $('playerGrid').appendChild(b);
       });
@@ -929,11 +1353,15 @@
 
     function closeModal(){ pendingMoment = null; $('playerModal').classList.add('hidden'); $('btnUndo').focus(); }
     $('btnCloseModal').onclick=closeModal;
-    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('playerModal').classList.contains('hidden'))closeModal();if(e.key==='Tab'&&!$('playerModal').classList.contains('hidden')){const buttons=[...$('playerModal').querySelectorAll('button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('playerModal').classList.contains('hidden'))closeModal();if(e.key==='Tab'&&!$('playerModal').classList.contains('hidden')){const buttons=[...$('playerModal').querySelectorAll('button,input')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
 
     function pushEvent(side, act, player, meta = {}, period = state.currentPeriod, seconds = captureHockeySeconds(period)) {
       if (!canEdit()) return;
       if (state.events.length >= 5000) { message('El partido llegó al límite de 5000 eventos.'); return; }
+      if (state.sportKey === 'hockey_cesped' && Number.isInteger(seconds) &&
+          ['verde','amarilla'].includes(meta.tarjeta || act.code)) {
+        meta.inicio = Math.max(0, playedSeconds() - seconds + captureHockeySeconds(period));
+      }
       const event = {
         side,
         action_code: act.code,
@@ -1053,7 +1481,35 @@
       }
       if (focused) [...tables.querySelectorAll('button')].find(button =>
         button.getAttribute('aria-label') === focused && !button.disabled)?.focus({ preventScroll:true });
+      renderIndividuals();
+      renderPenalties();
       const { muni, rival } = totals;
+      const efficacy = side => {
+        const attempts = totals[side].corners;
+        const goals = state.events.filter(e => e.side === side && (side === 'muni' ?
+          e.action_code === 'gol_corto' : e.action_code === 'gol_rival' && e.meta_json?.corto)).length;
+        if (!attempts) return goals ? goals + (goals === 1 ? ' gol' : ' goles') + ' · sin cortos registrados' : '—';
+        return hockeyPercent.format(goals / attempts) + ' · ' + goals + '/' + attempts;
+      };
+      $('liveTitle').textContent = 'Carga rápida · ' + state.currentPeriod;
+      for (const side of ['muni','rival']) {
+        const total = document.createElement('span');
+        total.textContent = 'Total ' + totals[side].entries;
+        $(side + 'ActionTitle').replaceChildren(total, side === 'muni' ? 'Ingreso al área · Muni' : 'Defensa de área · Rival');
+      }
+      const ratio = n => muni.entries ? hockeyPercent.format(n / muni.entries) : '—';
+      $('hockeyMetrics').replaceChildren(...[
+        ['Ingresos vs. defensas', muni.entries + ' vs. ' + rival.entries],
+        ['Tiros por ingreso', ratio(muni.shots)], ['Goles por ingreso', ratio(muni.goals)],
+        ['Cortos a favor y en contra', muni.corners + ' vs. ' + rival.corners],
+        ['Eficacia de cortos · Muni', efficacy('muni')],
+        ['Eficacia de cortos · Rival', efficacy('rival')]
+      ].map(([label,value]) => {
+        const item = document.createElement('div'), number = document.createElement('strong');
+        number.textContent = value;
+        item.append(label,number);
+        return item;
+      }));
       const conversion = muni.entries
         ? ' · Tiros por ingreso: ' + hockeyPercent.format(muni.shots / muni.entries) +
           ' · Goles por ingreso: ' + hockeyPercent.format(muni.goals / muni.entries)
@@ -1077,7 +1533,7 @@
         $('btnUndo').textContent = '↩ Deshacer' + (hockeyUndo.length ? ' (' + hockeyUndo.length + ')' : '');
         for (const element of $('actionSides').querySelectorAll('[data-action-code]')) {
           const total = state.events.filter(ev => ev.period === state.currentPeriod && ev.side === element.dataset.side &&
-            ev.action_code === element.dataset.actionCode).length;
+            element.dataset.actionCode.split(',').includes(ev.action_code)).length;
           element.textContent = total;
         }
       } else $('btnUndo').textContent = '↩ Deshacer';
@@ -1103,7 +1559,8 @@
         label.textContent = '[' + ev.period + (Number.isInteger(remaining) ? ' · ' + clockText(remaining) : '') +
           '] ' + ev.action_label + (ev.player_name ? ' · ' + ev.player_name : '') +
           ' · ' + (ev.side === 'muni' ? 'Muni' : 'Rival') + Object.entries(ev.meta_json || {})
-            .filter(([key]) => key !== 'hockeySeconds').map(([key, value]) => ' · ' + key + ': ' + value).join('');
+            .filter(([key]) => !['hockeySeconds','inicio'].includes(key)).map(([key, value]) =>
+              key === 'corto' ? ' · Gol de corto' : ' · ' + key + ': ' + (key === 'asistencia' ? assistName(ev) : value)).join('');
         row.append(label);
         if (canEdit()) {
           const controls = document.createElement('span');
@@ -1117,6 +1574,7 @@
             period.onchange = () => {
               const updated = { ...ev, period: period.value, meta_json: { ...ev.meta_json } };
               delete updated.meta_json.hockeySeconds;
+              delete updated.meta_json.inicio;
               changeEvent(index, updated);
               persistDraft();
               recalcAndRenderLog();
@@ -1135,7 +1593,17 @@
             actionSelect.onchange = () => {
               const selected = actions.find(action => action.code === actionSelect.value);
               if (!selected) return;
-              changeEvent(index, { ...ev, action_code: selected.code, action_label: selected.label,
+              const meta_json = { ...ev.meta_json };
+              if (state.sportKey === 'hockey_cesped') {
+                if (!selected.assist) delete meta_json.asistencia;
+                if (selected.code !== 'gol_rival') delete meta_json.corto;
+                if (selected.code !== 'tarjeta_rival') delete meta_json.tarjeta;
+                if (!['gol_rival','tarjeta_rival'].includes(selected.code)) delete meta_json.dorsal;
+                if (selected.code !== 'amarilla') delete meta_json.minutos;
+                if (!['amarilla','verde'].includes(selected.code)) delete meta_json.inicio;
+                if (selected.code === 'amarilla') meta_json.minutos = 5;
+              }
+              changeEvent(index, { ...ev, meta_json, action_code: selected.code, action_label: selected.label,
                 points_delta: selected.delta || 0 });
               persistDraft();
               recalcAndRenderLog();
