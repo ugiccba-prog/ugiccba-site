@@ -173,7 +173,8 @@
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
  function marks(row) {
   const tags = [];
-  if (row.baja) tags.push('Revisar: valoración de 1 o 2');
+  if (row.baja) tags.push('Revisar: valoración personal de 1 o 2');
+  if (row.bajaTecnica) tags.push('Técnica o equipo con 1 o 2');
   if (row.descenso) tags.push('Revisar: bajó al menos un punto');
   if (row.anulada) tags.push('Anulada');
   if (row.origen === 'fuera_padron') tags.push('Fuera de padrón');
