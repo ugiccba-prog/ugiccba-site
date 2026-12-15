@@ -18,33 +18,37 @@
    option('', 'Elegí una opción') + levels.map(level => option(...level)).join('') + '</select></label>').join('');
  }
 
- async function publicForm(root) {
+ async function publicForm(root, code) {
   const api = async (action, data) => {
    const response = await fetch(window.MUNI_CONFIG.apiBaseUrl, {
     method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
     headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, signal: AbortSignal.timeout(20000),
-    body: JSON.stringify({ ...data, path: route + action }),
+    body: JSON.stringify({ ...data, code, path: route + action }),
    });
    const result = await response.json();
    if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo completar la operación.');
    return result;
   };
+  // El enlace fijo anterior (?h=damas) no identifica una jornada.
+  if (!/^[0-9a-f-]{36}$/i.test(code)) {
+   root.innerHTML = '<h1>Autoevaluación</h1><p role="status">Este enlace ya no se usa. ' +
+    'Pedile el enlace de la jornada a tu entrenador.</p>';
+   return;
+  }
   root.innerHTML = '<h1>Autoevaluación</h1><p>Cargando el formulario…</p>';
   try {
-   const { template, grupos } = await api('direct-open');
+   const data = await api('jornada-open');
+   const { template, jugadoras: roster } = data;
    root.innerHTML = '<p class="meta">' + esc(sport) + '</p><h1>Autoevaluación</h1>' +
-    '<p class="desc">Tu técnico y Coordinación usarán tus respuestas para preparar las próximas jornadas.</p>';
-   if (!grupos.length) {
-    root.insertAdjacentHTML('beforeend', '<p>Todavía no hay categorías disponibles.</p>');
-    return;
-   }
-   root.insertAdjacentHTML('beforeend',
-    '<form><label class="q q-title">Categoría y tira<select name="grupo" required>' +
-    option('', 'Elegí tu categoría y tira') + grupos.map(group => option(group.id,groupLabel(group))).join('') + '</select></label>' +
-    '<label class="q q-title">Nombre y apellido<input name="nombre" autocomplete="name" required maxlength="120"></label>' +
-    '<label class="q q-title">¿Qué actividad estás evaluando?<select name="tipo" required>' +
-    option('', 'Elegí la actividad') + option('partido','Partido') + option('entrenamiento','Entrenamiento') + '</select></label>' +
-    '<label class="q q-title">Fecha del partido o entrenamiento<input type="date" name="fecha" required></label>' +
+    '<p data-jornada-title><strong>' + esc(groupLabel(data) + ' · ' + jornadaLabel(data)) + '</strong></p>' +
+    '<p class="desc">Tu técnico y Coordinación usarán tus respuestas para preparar las próximas jornadas.</p>' +
+    '<form>' +
+    '<label class="q q-title" data-player>Tu nombre<input type="search" data-player-search ' +
+    'placeholder="Escribí para buscar" aria-label="Buscar tu nombre" autocomplete="off" maxlength="60">' +
+    '<select name="jugadora" required aria-label="Elegí tu nombre"></select>' +
+    '<span class="desc" data-player-hint></span></label>' +
+    '<p class="q desc" data-remembered hidden><span></span> <button type="button" data-forget>No soy yo</button></p>' +
+    '<label class="q q-title" data-free-name hidden>Nombre y apellido<input name="nombre" autocomplete="name" maxlength="120" disabled></label>' +
     '<label class="q q-title">Posición<select name="posicion" required>' + option('', 'Elegí tu posición') +
     Object.entries(template.positions).map(([id, label]) => option(id,label)).join('') + '</select></label>' +
     '<fieldset class="q" disabled hidden data-questions><h2>Registro individual</h2><div data-position></div>' +
@@ -52,11 +56,71 @@
     '<h2>Registro colectivo</h2><p class="desc">Contanos cómo viste al equipo. Este bloque es opcional.</p>' +
     questionList(template.sections.equipo, false) +
     '<label class="q q-title">' + esc(reflection) + '<textarea name="reflexion" maxlength="500"></textarea></label>' +
-    '<button class="submit" type="submit">Enviar autoevaluación</button><p class="status" role="status"></p></fieldset></form>');
+    '<button class="submit" type="submit">Enviar autoevaluación</button><p class="status" role="status"></p></fieldset></form>';
    const form = root.querySelector('form');
    const position = form.elements.posicion;
    const questionPanel = form.querySelector('[data-questions]');
    const requestId = crypto.randomUUID();
+   const notListed = 'fuera';
+   const playerSelect = form.elements.jugadora;
+   const playerSearch = form.querySelector('[data-player-search]');
+   const playerHint = form.querySelector('[data-player-hint]');
+   const freeName = form.querySelector('[data-free-name]');
+   const renderPlayers = () => {
+    const query = playerSearch.value.trim().toLocaleLowerCase('es')
+     .normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const plain = text => text.toLocaleLowerCase('es').normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const current = playerSelect.value;
+    const visible = roster.filter(player => !query || plain(player.nombre).includes(query));
+    playerSelect.innerHTML = option('', visible.length ? 'Elegí tu nombre' : 'No hay coincidencias') +
+     visible.map(player => option(player.id, player.nombre)).join('') + option(notListed, 'No encuentro mi nombre');
+    if ([...playerSelect.options].some(item => item.value === current)) playerSelect.value = current;
+   };
+   const toggleFreeName = () => {
+    const free = playerSelect.value === notListed;
+    freeName.hidden = !free;
+    form.elements.nombre.disabled = !free;
+    form.elements.nombre.required = free;
+   };
+   playerHint.textContent = roster.length ? 'Si no aparecés, elegí «No encuentro mi nombre».' :
+    'La lista de esta tira todavía no está cargada. Elegí «No encuentro mi nombre».';
+   renderPlayers();
+   // Al filtrar puede desaparecer la opción elegida: el campo de nombre tiene que acompañar.
+   playerSearch.oninput = () => {
+    renderPlayers();
+    toggleFreeName();
+    if (!playerSelect.value) form.querySelector('[data-remembered]').hidden = true;
+   };
+   // El dispositivo recuerda solo el id opaco y la etiqueta visible, por categoría y tira.
+   const memoryKey = 'muni360-hockey-jugadora:' + groupLabel(data);
+   const remember = player => {
+    try {
+     if (player) localStorage.setItem(memoryKey, JSON.stringify({ id: player.id, nombre: player.nombre }));
+     else localStorage.removeItem(memoryKey);
+    } catch (_) { /* Sin almacenamiento disponible se elige el nombre cada vez. */ }
+   };
+   const remembered = form.querySelector('[data-remembered]');
+   let saved = null;
+   try { saved = JSON.parse(localStorage.getItem(memoryKey)); } catch (_) { /* Recuerdo ilegible: se ignora. */ }
+   const known = roster.find(player => player.id === saved?.id);
+   if (known) {
+    playerSelect.value = known.id;
+    remembered.querySelector('span').textContent = 'Recordamos tu nombre: ' + known.nombre;
+    remembered.hidden = false;
+   }
+   form.querySelector('[data-forget]').onclick = () => {
+    remember(null);
+    remembered.hidden = true;
+    playerSearch.value = '';
+    renderPlayers();
+    playerSelect.value = '';
+    toggleFreeName();
+    playerSelect.focus();
+   };
+   playerSelect.onchange = () => {
+    remembered.hidden = true;
+    toggleFreeName();
+   };
    position.onchange = () => {
     form.querySelector('[data-position]').innerHTML = position.value ?
      questionList(template.sections[position.value], true) : '';
@@ -77,10 +141,14 @@
     send.disabled = true;
     status.textContent = 'Enviando…';
     try {
-     await api('direct-submit', { nombre: values.get('nombre'), grupo: values.get('grupo'),
-      tipo: values.get('tipo'), fecha: values.get('fecha'), posicion, valoraciones,
+     const free = values.get('jugadora') === notListed;
+     const result = await api('jornada-submit', {
+      ...(free ? { fueraPadron: true, nombre: values.get('nombre') } : { jugadora: values.get('jugadora') }),
+      posicion, valoraciones,
       reflexion: values.get('reflexion'), requestId });
-     root.innerHTML = '<h1>Autoevaluación registrada</h1><p>Gracias por responder.</p>';
+     remember(free ? null : roster.find(player => player.id === values.get('jugadora')));
+     root.innerHTML = '<h1>Autoevaluación registrada</h1><p>' + (result.reemplazo ?
+      'Actualizamos tu autoevaluación de esa jornada. Queda la última que enviaste.' : 'Gracias por responder.') + '</p>';
     } catch (error) {
      status.textContent = error.message;
      send.disabled = false;
@@ -91,9 +159,40 @@
   }
  }
 
- function showResponses(target, result) {
-  const { respuestas, template } = result;
+ const when = iso => new Date(iso).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires',
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+ function marks(row) {
+  const tags = [];
+  if (row.anulada) tags.push('Anulada');
+  if (row.origen === 'fuera_padron') tags.push('Fuera de padrón');
+  if (row.origen === 'anterior') tags.push('Anterior al padrón');
+  if (row.reemplazada) tags.push('Reemplazada');
+  if (row.restauraciones?.length && !row.reemplazada) tags.push('Restaurada');
+  return tags.length ? ' · ' + tags.join(' · ') : '';
+ }
+
+ function showResponses(target, result, onManage) {
+  const { template, puedeAnular } = result;
+  const respuestas = result.respuestas.filter(row => !row.anulada && !row.reemplazada);
+  const reemplazadas = result.respuestas.filter(row => row.reemplazada)
+   .sort((a,b) => a.nombre.localeCompare(b.nombre,'es') || b.enviada.localeCompare(a.enviada));
+  const anuladas = result.respuestas.filter(row => row.anulada);
   const all = Object.values(template.sections).flat();
+  const detailRow = row => '<details><summary>' + esc(row.nombre + ' · ' + template.positions[row.posicion] + marks(row)) +
+   '</summary><ul>' + all.filter(q => Object.hasOwn(row.valoraciones,q.id)).map(q =>
+    '<li>' + esc(q.label) + ' <strong>' + esc(row.valoraciones[q.id] === 'na' ? 'Sin ocasión' : row.valoraciones[q.id] + '/5') +
+    '</strong></li>').join('') + '</ul>' +
+   (row.reflexion ? '<p><strong>Reflexión</strong> ' + esc(row.reflexion) + '</p>' : '') +
+   '<p class="hint">Enviada ' + esc(when(row.enviada)) +
+   (row.reemplazada ? '. Reemplazada ' + esc(when(row.reemplazadaAt)) : '') + '</p>' +
+   (row.restauraciones || []).map(item => '<p class="hint">Restaurada por ' + esc(item.por) + ' el ' + esc(when(item.cuando)) +
+    '. Motivo: ' + esc(item.motivo) + '</p>').join('') +
+   (row.anulada ? '<p class="hint">Anulada por ' + esc(row.anuladaPor) + ' el ' + esc(when(row.anuladaAt)) +
+    '. Motivo: ' + esc(row.anuladaMotivo) + '</p>' :
+    puedeAnular && row.id ? '<form data-manage="' + (row.reemplazada ? 'restore' : 'annul') + '" data-id="' + esc(row.id) +
+     '"><label>' + (row.reemplazada ? 'Motivo para restaurarla' : 'Motivo de la anulación') +
+     '<input name="motivo" required minlength="3" maxlength="300"></label><button type="submit" class="btn-sec">' +
+     (row.reemplazada ? 'Dejar vigente este envío' : 'Anular envío') + '</button></form>' : '') + '</details>';
   const stats = all.map(q => {
    const ratings = respuestas.map(row => row.valoraciones[q.id]).filter(Number.isInteger);
    return ratings.length ? '<li>' + esc(q.label) + ' <strong>' +
@@ -102,18 +201,98 @@
   }).join('');
   target.innerHTML = '<h4>Respuestas de la jornada (' + respuestas.length + ')</h4>' +
    (stats ? '<details><summary>Promedios por criterio</summary><ul>' + stats + '</ul></details>' : '') +
-   respuestas.map(row => '<details><summary>' + esc(row.nombre + ' · ' + template.positions[row.posicion]) +
-    '</summary><ul>' + all.filter(q => Object.hasOwn(row.valoraciones,q.id)).map(q =>
-     '<li>' + esc(q.label) + ' <strong>' + esc(row.valoraciones[q.id] === 'na' ? 'Sin ocasión' : row.valoraciones[q.id] + '/5') +
-     '</strong></li>').join('') + '</ul>' +
-    (row.reflexion ? '<p><strong>Reflexión</strong> ' + esc(row.reflexion) + '</p>' : '') + '</details>').join('');
+   respuestas.map(detailRow).join('') +
+   (reemplazadas.length ? '<h4>Envíos reemplazados (' + reemplazadas.length + ')</h4>' +
+    '<p class="hint">No cuentan en los promedios.</p>' + reemplazadas.map(detailRow).join('') : '') +
+   (anuladas.length ? '<h4>Anuladas (' + anuladas.length + ')</h4>' + anuladas.map(detailRow).join('') : '');
+  target.querySelectorAll('[data-manage]').forEach(form => {
+   form.onsubmit = event => {
+    event.preventDefault();
+    onManage(form.dataset.manage, form.dataset.id, form.elements.motivo.value, form.querySelector('button'));
+   };
+  });
+ }
+
+ // QR versión 5-L en el navegador: el enlace no sale a ningún servicio externo. Admite hasta 106 bytes.
+ function qrMatrix(text) {
+  const size = 37, dataLength = 108, ecLength = 26;
+  const bytes = [...new TextEncoder().encode(text)];
+  if (bytes.length > dataLength - 2) return null;
+  const data = [0x40 | bytes.length >> 4, (bytes.length & 15) << 4];
+  bytes.forEach(byte => {
+   data[data.length - 1] |= byte >> 4;
+   data.push((byte & 15) << 4);
+  });
+  for (let pad = 0xec; data.length < dataLength; pad ^= 0xfd) data.push(pad);
+  const times = (a, b) => {
+   let result = 0;
+   for (; b; b >>= 1) {
+    if (b & 1) result ^= a;
+    a = a << 1 ^ (a & 128 ? 0x11d : 0);
+   }
+   return result;
+  };
+  let generator = [1];
+  for (let i = 0, root = 1; i < ecLength; i++, root = times(root, 2)) {
+   const next = [...generator, 0];
+   for (let k = 0; k < generator.length; k++) next[k + 1] ^= times(generator[k], root);
+   generator = next;
+  }
+  const rest = [...data, ...Array(ecLength).fill(0)];
+  for (let i = 0; i < dataLength; i++) {
+   const factor = rest[i];
+   for (let k = 0; k <= ecLength; k++) rest[i + k] ^= times(generator[k], factor);
+  }
+  const words = [...data, ...rest.slice(dataLength)];
+  const cells = Array.from({ length: size }, () => Array(size).fill(null));
+  const square = (row, col, reach, dark) => {
+   for (let y = -reach; y <= reach; y++) for (let x = -reach; x <= reach; x++) {
+    if (cells[row + y] && col + x >= 0 && col + x < size) cells[row + y][col + x] = dark(Math.max(Math.abs(y), Math.abs(x)));
+   }
+  };
+  [[3, 3], [3, size - 4], [size - 4, 3]].forEach(([row, col]) => square(row, col, 4, ring => ring !== 2 && ring !== 4));
+  square(30, 30, 2, ring => ring !== 1);
+  for (let i = 8; i < size - 8; i++) cells[6][i] = cells[i][6] = i % 2 === 0;
+  // Formato fijo: corrección L, máscara 0.
+  const format = 0x77c4;
+  for (let i = 0; i < 15; i++) {
+   const dark = (format >> i & 1) === 1;
+   cells[i < 6 ? i : i < 8 ? i + 1 : size - 15 + i][8] = dark;
+   cells[8][i < 8 ? size - 1 - i : i < 9 ? 7 : 14 - i] = dark;
+  }
+  cells[size - 8][8] = true;
+  let bit = 0;
+  for (let right = size - 1, up = true; right > 0; right -= 2, up = !up) {
+   if (right === 6) right--;
+   for (let step = 0; step < size; step++) {
+    const row = up ? size - 1 - step : step;
+    for (let col = right; col > right - 2; col--) {
+     if (cells[row][col] !== null) continue;
+     const value = (words[bit >> 3] >> 7 - (bit & 7) & 1) === 1;
+     cells[row][col] = value !== ((row + col) % 2 === 0);
+     bit++;
+    }
+   }
+  }
+  return cells;
+ }
+ function qrSvg(text) {
+  const cells = qrMatrix(text);
+  if (!cells) return '';
+  const side = cells.length + 8;
+  return '<p><svg data-qr role="img" aria-label="Código QR del enlace" width="200" height="200" shape-rendering="crispEdges" viewBox="0 0 ' +
+   side + ' ' + side + '"><path fill="#fff" d="M0 0h' + side + 'v' + side + 'H0z"/><path fill="#000" d="' +
+   cells.map((line, y) => line.map((dark, x) => dark ? 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z' : '').join('')).join('') +
+   '"/></svg></p>';
  }
 
  function staffPanel(card, api) {
-  const link = new URL('/muni360/encuesta/?h=damas', location.origin);
+  const linkFor = code => {
+   const link = new URL('/muni360/encuesta/', location.origin);
+   link.searchParams.set('h', code);
+   return link.href;
+  };
   card.innerHTML = '<h3>Autoevaluaciones de Hockey sobre Césped Damas</h3>' +
-   '<p><a target="_blank" rel="noopener noreferrer" href="' + esc(link.href) +
-   '">Abrir formulario para jugadoras</a> <button type="button" class="btn-sec" data-copy>Copiar enlace</button></p>' +
    '<button type="button" class="btn-sec" data-open>Abrir autoevaluaciones</button>' +
    '<p class="hint" role="status"></p><div data-panel></div>';
   const status = card.querySelector('[role="status"]');
@@ -128,31 +307,62 @@
   };
   const call = (action, values) => api(route + action, values);
 
+  const copyLink = async href => {
+   try {
+    await navigator.clipboard.writeText(href);
+    status.textContent = 'Enlace copiado.';
+   } catch (_) {
+    throw new Error('No se pudo copiar. Mantené apretado el enlace para copiarlo: ' + href);
+   }
+  };
+
   async function loadTeam(grupo, content) {
    content.innerHTML = '<p>Cargando jornadas…</p>';
    try {
     const data = await call('list',{grupo});
-    content.innerHTML = (data.jornadas.length ? data.jornadas.map(j =>
+    content.innerHTML = (data.jornadas.length ? '<h4>Jornadas</h4>' + data.jornadas.map(j =>
      '<p><button type="button" class="btn-sec" data-jornada="' + esc(j.id) + '">' + esc(jornadaLabel(j)) +
-     ' · ' + j.respuestas + (j.respuestas === 1 ? ' respuesta' : ' respuestas') + '</button></p>').join('') :
-     '<p class="hint">Todavía no hay respuestas para este equipo.</p>') + '<div data-responses></div>';
-    for (const button of content.querySelectorAll('[data-jornada]')) {
+     ' · ' + j.respuestas + (j.respuestas === 1 ? ' respuesta' : ' respuestas') + '</button> ' +
+     (j.abierta ? 'Abierta' : 'Cerrada') +
+     (j.code && j.abierta ? ' <button type="button" class="btn-sec" data-copy="' + esc(j.code) + '">Copiar enlace</button>' : '') +
+     (data.canManage ? ' <button type="button" class="btn-sec" data-toggle="' + esc(j.id) + '" data-next="' +
+      !j.abierta + '">' + (j.abierta ? 'Cerrar' : 'Reabrir') + '</button>' : '') + '</p>').join('') :
+     '<p class="hint">Todavía no hay jornadas para este equipo.</p>') + '<div data-responses></div>';
+    content.querySelectorAll('[data-copy]').forEach(button => {
+     button.onclick = guarded(button, () => copyLink(linkFor(button.dataset.copy)));
+    });
+    content.querySelectorAll('[data-toggle]').forEach(button => {
      button.onclick = guarded(button, async () => {
-      const result = await call('detail', { grupo, jornada: button.dataset.jornada });
-      showResponses(content.querySelector('[data-responses]'), result);
+      await call('status', { grupo, jornada: button.dataset.toggle, abierta: button.dataset.next === 'true' });
+      panel.querySelector('[data-link]').replaceChildren();
+      await loadTeam(grupo, content);
      });
-    }
+    });
+    content.querySelectorAll('[data-jornada]').forEach(button => {
+     const jornada = button.dataset.jornada;
+     const target = content.querySelector('[data-responses]');
+     const show = async () => showResponses(target, await call('detail', { grupo, jornada }),
+      async (action, respuesta, motivo, submit) => {
+       if (submit.disabled) return;
+       submit.disabled = true;
+       status.textContent = '';
+       try {
+        await call(action, { grupo, jornada, respuesta, motivo });
+        status.textContent = action === 'restore' ? 'Envío restaurado.' : 'Envío anulado.';
+        await show();
+       } catch (error) {
+        status.textContent = error.message;
+        submit.disabled = false;
+       }
+      });
+     button.onclick = guarded(button, show);
+    });
    } catch (error) {
     content.innerHTML = '';
     status.textContent = error.message;
    }
   }
 
-  const copy = card.querySelector('[data-copy]');
-  copy.onclick = guarded(copy, async () => {
-   await navigator.clipboard.writeText(link.href);
-   status.textContent = 'Enlace copiado.';
-  });
   const open = card.querySelector('[data-open]');
   open.onclick = guarded(open, async () => {
    const { grupos } = await call('groups');
@@ -160,23 +370,51 @@
     panel.textContent = 'Todavía no hay categorías y equipos habilitados para tu cuenta.';
     return;
    }
-   panel.innerHTML = '<label>Categoría y equipo<select>' + option('', 'Elegí un equipo') +
+   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+   panel.innerHTML = '<form data-create><label>Categoría y equipo<select name="grupo" required>' +
+    option('', 'Elegí un equipo') +
     grupos.map(group => option(group.id,[group.categoria,group.equipo].filter(Boolean).join(' · '))).join('') +
-    '</select></label><div data-team></div>';
-   const select = panel.querySelector('select');
-   select.onchange = () => {
-    const current = panel.querySelector('[data-team]');
+    '</select></label><label>Día<input type="date" name="fecha" required max="' + today + '" value="' + today + '"></label>' +
+    '<label>Actividad<select name="tipo" required>' + option('', 'Elegí la actividad') +
+    option('partido', 'Partido') + option('entrenamiento', 'Entrenamiento') + '</select></label>' +
+    '<button type="submit" class="btn-sec">Generar enlace</button></form><div data-link></div><div data-team></div>';
+   const form = panel.querySelector('form');
+   const linkBox = panel.querySelector('[data-link]');
+   const select = form.elements.grupo;
+   const showTeam = () => {
     const updated = document.createElement('div');
     updated.dataset.team = '';
-    current.replaceWith(updated);
-    status.textContent = '';
-    if (select.value) loadTeam(select.value,updated);
+    panel.querySelector('[data-team]').replaceWith(updated);
+    return select.value ? loadTeam(select.value, updated) : undefined;
    };
+   select.onchange = () => {
+    status.textContent = '';
+    linkBox.replaceChildren();
+    showTeam();
+   };
+   form.elements.fecha.onchange = form.elements.tipo.onchange = () => linkBox.replaceChildren();
+   form.onsubmit = guarded(form.querySelector('button'), async () => {
+    const grupo = select.value;
+    const name = select.selectedOptions[0].textContent;
+    linkBox.replaceChildren();
+    const { jornada, nueva } = await call('create', { grupo, fecha: form.elements.fecha.value, tipo: form.elements.tipo.value });
+    if (select.value !== grupo) return;
+    const href = linkFor(jornada.code);
+    linkBox.innerHTML = '<p><strong>' + esc(name + ' · ' + jornadaLabel(jornada)) + '</strong></p>' + (jornada.abierta ?
+     (nueva ? '' : '<p class="hint">Esta jornada ya existía. Es el mismo enlace.</p>') +
+     '<p><a target="_blank" rel="noopener noreferrer" style="overflow-wrap:anywhere" href="' + esc(href) + '">' + esc(href) +
+     '</a></p><button type="button" class="btn-sec" data-copy-new>Copiar enlace</button>' + qrSvg(href) :
+     '<p class="hint">Esta jornada está cerrada. Coordinación puede reabrirla.</p>');
+    const copy = linkBox.querySelector('[data-copy-new]');
+    if (copy) copy.onclick = guarded(copy, () => copyLink(href));
+    await showTeam();
+   });
   });
  }
 
  let panelSession = null;
  window.MuniHockeyEval = {
+  qrMatrix,
   mount({ area, session, tab, api }) {
    const card = document.getElementById('card-hockey-eval');
    if (!card) return;
@@ -197,5 +435,6 @@
   },
  };
  const root = document.getElementById('root');
- if (root && new URLSearchParams(location.search).has('h')) publicForm(root);
+ const code = new URLSearchParams(location.search).get('h');
+ if (root && code !== null) publicForm(root, code);
 })();
