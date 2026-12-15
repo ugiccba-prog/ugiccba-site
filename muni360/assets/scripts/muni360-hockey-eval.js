@@ -5,7 +5,9 @@
  const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
  const date = iso => iso.split('-').reverse().join('/');
- const jornadaLabel = jornada => (jornada.rival ? 'Partido vs. ' + jornada.rival : 'Entrenamiento') + ' · ' + date(jornada.fecha);
+ const jornadaLabel = jornada => (jornada.rival ? 'Partido vs. ' + jornada.rival :
+  jornada.tipo === 'partido' ? 'Partido' : 'Entrenamiento') + ' · ' + date(jornada.fecha);
+ const groupLabel = group => [group.categoria, group.equipo === 'General' ? '' : group.equipo].filter(Boolean).join(' ');
  const option = (value, label) => '<option value="' + esc(value) + '">' + esc(label) + '</option>';
  const levels = [[1,'1 · Muy bajo'],[2,'2 · Bajo'],[3,'3 · Intermedio'],[4,'4 · Alto'],[5,'5 · Muy alto'],['na','No tuve oportunidad de evaluarlo']];
  const reflection = '¿Qué quiero mejorar para el próximo partido o entrenamiento y qué acción concreta puedo probar?';
@@ -16,34 +18,33 @@
    option('', 'Elegí una opción') + levels.map(level => option(...level)).join('') + '</select></label>').join('');
  }
 
- async function publicForm(root, code) {
+ async function publicForm(root) {
   const api = async (action, data) => {
    const response = await fetch(window.MUNI_CONFIG.apiBaseUrl, {
     method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
     headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, signal: AbortSignal.timeout(20000),
-    body: JSON.stringify({ ...data, code, path: route + action }),
+    body: JSON.stringify({ ...data, path: route + action }),
    });
    const result = await response.json();
    if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo completar la operación.');
    return result;
   };
-  root.innerHTML = '<h1>Autoevaluación</h1><p>Cargando jornadas…</p>';
+  root.innerHTML = '<h1>Autoevaluación</h1><p>Cargando el formulario…</p>';
   try {
-   const data = await api('open');
-   const { template } = data;
-   const category = [data.categoria, data.equipo === 'General' ? '' : data.equipo].filter(Boolean).join(' · ');
+   const { template, grupos } = await api('direct-open');
    root.innerHTML = '<p class="meta">' + esc(sport) + '</p><h1>Autoevaluación</h1>' +
     '<p class="desc">Tu técnico y Coordinación usarán tus respuestas para preparar las próximas jornadas.</p>';
-   if (!data.jornadas.length) {
-    root.insertAdjacentHTML('beforeend', '<p>Todavía no hay jornadas abiertas para responder.</p>');
+   if (!grupos.length) {
+    root.insertAdjacentHTML('beforeend', '<p>Todavía no hay categorías disponibles.</p>');
     return;
    }
    root.insertAdjacentHTML('beforeend',
-    '<form><label class="q q-title">Categoría<select name="categoria" required>' +
-    option('', 'Elegí tu categoría') + option(data.categoria, category) + '</select></label>' +
+    '<form><label class="q q-title">Categoría y tira<select name="grupo" required>' +
+    option('', 'Elegí tu categoría y tira') + grupos.map(group => option(group.id,groupLabel(group))).join('') + '</select></label>' +
     '<label class="q q-title">Nombre y apellido<input name="nombre" autocomplete="name" required maxlength="120"></label>' +
-    '<label class="q q-title">Partido o entrenamiento · Fecha<select name="jornada" required>' +
-    option('', 'Elegí la jornada') + data.jornadas.map(item => option(item.id,jornadaLabel(item))).join('') + '</select></label>' +
+    '<label class="q q-title">¿Qué actividad estás evaluando?<select name="tipo" required>' +
+    option('', 'Elegí la actividad') + option('partido','Partido') + option('entrenamiento','Entrenamiento') + '</select></label>' +
+    '<label class="q q-title">Fecha del partido o entrenamiento<input type="date" name="fecha" required></label>' +
     '<label class="q q-title">Posición<select name="posicion" required>' + option('', 'Elegí tu posición') +
     Object.entries(template.positions).map(([id, label]) => option(id,label)).join('') + '</select></label>' +
     '<fieldset class="q" disabled hidden data-questions><h2>Registro individual</h2><div data-position></div>' +
@@ -76,7 +77,8 @@
     send.disabled = true;
     status.textContent = 'Enviando…';
     try {
-     await api('submit', { nombre: values.get('nombre'), jornada: values.get('jornada'), posicion, valoraciones,
+     await api('direct-submit', { nombre: values.get('nombre'), grupo: values.get('grupo'),
+      tipo: values.get('tipo'), fecha: values.get('fecha'), posicion, valoraciones,
       reflexion: values.get('reflexion'), requestId });
      root.innerHTML = '<h1>Autoevaluación registrada</h1><p>Gracias por responder.</p>';
     } catch (error) {
@@ -108,7 +110,10 @@
  }
 
  function staffPanel(card, api) {
+  const link = new URL('/muni360/encuesta/?h=damas', location.origin);
   card.innerHTML = '<h3>Autoevaluaciones de Hockey sobre Césped Damas</h3>' +
+   '<p><a target="_blank" rel="noopener noreferrer" href="' + esc(link.href) +
+   '">Abrir formulario para jugadoras</a> <button type="button" class="btn-sec" data-copy>Copiar enlace</button></p>' +
    '<button type="button" class="btn-sec" data-open>Abrir autoevaluaciones</button>' +
    '<p class="hint" role="status"></p><div data-panel></div>';
   const status = card.querySelector('[role="status"]');
@@ -127,48 +132,10 @@
    content.innerHTML = '<p>Cargando jornadas…</p>';
    try {
     const data = await call('list',{grupo});
-    const link = data.code ? new URL('/muni360/encuesta/', location.origin) : null;
-    if (link) link.searchParams.set('h', data.code);
-    content.innerHTML = (link ? '<p><a target="_blank" rel="noopener noreferrer" href="' + esc(link.href) +
-     '">Abrir formulario para jugadoras</a> <button type="button" class="btn-sec" data-copy>Copiar enlace</button></p>' :
-     '<p class="hint">El enlace se crea al habilitar la primera jornada.</p>') +
-     (data.canManage ? '<form data-training><label>Fecha de entrenamiento<input type="date" name="fecha" required></label>' +
-      '<button class="btn-sec">Habilitar entrenamiento</button></form>' +
-      '<form data-manual><label>Partido vs.<input name="rival" required maxlength="160"></label>' +
-      '<label>Fecha del partido<input type="date" name="fecha" required></label>' +
-      '<button class="btn-sec">Habilitar partido por fecha</button></form>' +
-      (data.partidos.length ? '<form data-match><label>Partido finalizado<select name="partido" required>' +
-       option('', 'Elegí el partido') + data.partidos.map(j => option(j.id,jornadaLabel(j))).join('') +
-       '</select></label><button class="btn-sec">Habilitar partido</button></form>' : '') : '') +
-     '<div>' + data.jornadas.map(j =>
-      '<p><button type="button" class="btn-sec" data-jornada="' + esc(j.id) + '">' + esc(jornadaLabel(j)) +
-      ' · ' + j.respuestas + ' respuestas</button> ' + (j.abierta ? 'Abierta' : 'Cerrada') +
-      (data.canManage ? ' <button type="button" class="btn-sec" data-close="' + esc(j.id) + '" data-open-value="' +
-       !j.abierta + '">' + (j.abierta ? 'Cerrar' : 'Reabrir') + '</button>' : '') + '</p>').join('') +
-     '</div><div data-responses></div>';
-    const copy = content.querySelector('[data-copy]');
-    if (copy) copy.onclick = guarded(copy, async () => {
-     await navigator.clipboard.writeText(link.href);
-     status.textContent = 'Enlace copiado.';
-    });
-    for (const [selector, field] of [['[data-training]','fecha'],['[data-match]','partido']]) {
-     const form = content.querySelector(selector);
-     if (form) form.onsubmit = guarded(form.querySelector('button'), async () => {
-      await call('create', { grupo, [field]: form.elements[field].value });
-      await loadTeam(grupo, content);
-     });
-    }
-    const manual = content.querySelector('[data-manual]');
-    if (manual) manual.onsubmit = guarded(manual.querySelector('button'), async () => {
-     await call('create', { grupo, fecha:manual.elements.fecha.value, rival:manual.elements.rival.value });
-     await loadTeam(grupo, content);
-    });
-    for (const button of content.querySelectorAll('[data-close]')) {
-     button.onclick = guarded(button, async () => {
-      await call('status', { grupo, jornada: button.dataset.close, abierta: button.dataset.openValue === 'true' });
-      await loadTeam(grupo, content);
-     });
-    }
+    content.innerHTML = (data.jornadas.length ? data.jornadas.map(j =>
+     '<p><button type="button" class="btn-sec" data-jornada="' + esc(j.id) + '">' + esc(jornadaLabel(j)) +
+     ' · ' + j.respuestas + (j.respuestas === 1 ? ' respuesta' : ' respuestas') + '</button></p>').join('') :
+     '<p class="hint">Todavía no hay respuestas para este equipo.</p>') + '<div data-responses></div>';
     for (const button of content.querySelectorAll('[data-jornada]')) {
      button.onclick = guarded(button, async () => {
       const result = await call('detail', { grupo, jornada: button.dataset.jornada });
@@ -181,6 +148,11 @@
    }
   }
 
+  const copy = card.querySelector('[data-copy]');
+  copy.onclick = guarded(copy, async () => {
+   await navigator.clipboard.writeText(link.href);
+   status.textContent = 'Enlace copiado.';
+  });
   const open = card.querySelector('[data-open]');
   open.onclick = guarded(open, async () => {
    const { grupos } = await call('groups');
@@ -224,7 +196,6 @@
    }
   },
  };
- const code = new URLSearchParams(location.search).get('h');
  const root = document.getElementById('root');
- if (root && code) publicForm(root,code);
+ if (root && new URLSearchParams(location.search).has('h')) publicForm(root);
 })();
