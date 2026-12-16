@@ -53,6 +53,7 @@ async function revisarPendiente() {
   const entry = syncClient?.queue.find(x => x.error) || syncClient?.queue[0]; if (!entry) return;
   const p = entry.payload;
   const targetReqId = p.requestId;
+  $('dua-modal-body').classList?.remove('legajo-modal');
   $('dua-modal-body').innerHTML = `<h3>Carga pendiente</h3><p>${esc(p.tipo)} · ${esc(p.deporte)} · ${esc(p.categoria || '')} · ${esc(p.equipo || '')} · ${esc(p.fecha || '')}</p><p>${esc(entry.error || 'Esperando confirmación')}</p><pre style="white-space:pre-wrap;max-height:240px;overflow:auto">${esc(JSON.stringify({...p, token: undefined}, null, 2))}</pre><p>Revisá los datos actuales antes de reemplazar. Una carga de otra temporada no se reenvía.</p><button type="button" class="btn-sec" id="cerrar-pendiente">Cerrar</button><button type="button" class="btn-sec" id="actualizar-pendiente">Ver datos actuales</button><button type="button" class="btn" id="confirmar-pendiente">Reenviar después de revisar</button><button type="button" class="btn-sec" id="descartar-pendiente">Descartar esta carga</button>`;
   $('dua-modal').classList.remove('hidden');
   $('cerrar-pendiente').onclick = () => $('dua-modal').classList.add('hidden');
@@ -213,6 +214,7 @@ function extraerNombreYDni(linea) {
 window.verPasaporteDUA = function (jugador) {
   const f = obtenerFichaDua(jugador);
   if (!f) return;
+  $('dua-modal-body').classList?.remove('legajo-modal');
   $('dua-modal-body').innerHTML = `
     <div class="spread" style="margin-bottom:12px;">
       <div>
@@ -243,6 +245,7 @@ window.verPasaporteDUA = function (jugador) {
 window.editarPasaporteDUA = function (jugador) {
   if (!permiso('editarDua')) return;
   const f = obtenerFichaDua(jugador) || { comunicacion: '', desborda: '', regula: '' };
+  $('dua-modal-body').classList?.remove('legajo-modal');
   $('dua-modal-body').innerHTML = `
     <div class="spread" style="margin-bottom:10px;">
       <h3 style="font-size:1.05rem; color:var(--navy);">🧩 Configurar Apoyos DUA · ${esc(nombreBaseDua(jugador))}</h3>
@@ -390,14 +393,14 @@ async function guardarLegajoUnificado(jugador, dni, ficha) {
   return true;
 }
 
-function estiloBadgeEventoLegajo(tipo) {
+function tonoEventoLegajo(tipo) {
   const t = String(tipo || '');
-  if (t.includes('Reunión') || t.includes('Padres')) return 'background:#dbeafe; color:#1e40af;';
-  if (t.includes('Queja') || t.includes('reclamo')) return 'background:#fee2e2; color:#991b1b;';
-  if (t.includes('conductual') || t.includes('cancha')) return 'background:#fef3c7; color:#92400e;';
-  if (t.includes('Cambio de deporte')) return 'background:#e0e7ff; color:#3730a3;';
-  if (t.includes('Acuerdo PAI') || t.includes('Seguimiento') || t.includes('Tarjeta Verde')) return 'background:#dcfce7; color:#166534;';
-  return 'background:#e2e8f0; color:#334155;';
+  if (t.includes('Reunión') || t.includes('Padres')) return 'familia';
+  if (t.includes('Queja') || t.includes('reclamo')) return 'bad';
+  if (t.includes('conductual') || t.includes('cancha')) return 'warn';
+  if (t.includes('Cambio de deporte')) return 'cambio';
+  if (t.includes('Acuerdo PAI') || t.includes('Seguimiento') || t.includes('Tarjeta Verde')) return 'ok';
+  return 'neutro';
 }
 
 window.abrirLegajoPrivadoUGI = function (jugador) {
@@ -420,6 +423,9 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
   const promGral=promsLegajo.tecnico===null?'S/D':promsLegajo.tecnico.toFixed(1);
 
   const ficha = obtenerLegajoUnificado(jugador, dniActual);
+  // Autoevaluaciones: solo con datos reales y una persona identificada en el padrón.
+  const personaLegajo = almacen.getItem('muni360_modo_demo') === '1' ? null : personaPorClave(jugador, cat, eq);
+  const autoevalLegajo = !!(personaLegajo?.id && window.MuniHockeyEval?.legajo && !cfgActual().esBase);
   let actManuales = new Set(ficha.actividadesSimultaneas);
   let bitacoraTemp = [...ficha.bitacora];
 
@@ -444,89 +450,94 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
     .map(d => d.nombre)
     .filter(n => n !== 'Colonia' && n !== 'COYFD' && n !== areaActiva);
 
-  $('dua-modal-body').innerHTML = `
-    <div class="spread" style="margin-bottom:10px;">
-      <div>
-        <span class="login-pill" style="margin:0;">Legajo compartido · Acceso por actividad</span>
-        <h3 style="font-size:1.1rem; color:var(--navy); margin-top:4px;">🗂️ ${esc(nombreBaseDua(jugador))}</h3>
-      </div>
-      <button type="button" class="btn-sec" onclick="$('dua-modal').classList.add('hidden')">✕ Cerrar</button>
-    </div>
+  const sinIcono = texto => String(texto || '').replace(/^[^\p{L}\p{N}]+/u, '');
+  const tonoEstado = est => ({ '🟢': 'ok', '🟡': 'warn', '🟠': 'alto', '🔴': 'bad', '🧩': 'integra' })[Array.from(String(est || ''))[0]] || 'ok';
+  const nombreLegajo = nombreBaseDua(jugador);
+  const iniciales = String(nombreLegajo).split(/[\s,]+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('');
+  const contexto = [areaActiva, cat, eq === 'General' ? '' : eq].filter(Boolean).join(' · ');
 
-    <div class="grid2" style="margin-bottom:10px; align-items:end;">
-      <div class="field" style="margin:0; background:#f8fafc; padding:8px 10px; border-radius:11px; border:1px solid #cbd5e1;">
-        <label for="legajo-input-dni">🪪 DNI (dato privado de coordinación)</label>
-        <input type="text" id="legajo-input-dni" ${permiso('verDni')?'':'disabled'} inputmode="numeric" placeholder="Sin puntos (ej: 48123456)" value="${esc(dniActual || ficha.dni)}" style="min-height:38px; font-weight:800;">
+  $('dua-modal-body').classList.add('legajo-modal');
+  $('dua-modal-body').innerHTML = `
+    <header class="legajo-head">
+      <div class="legajo-avatar" aria-hidden="true">${esc(iniciales || '·')}</div>
+      <div class="legajo-head-main">
+        <span class="legajo-kicker">Legajo deportivo · Confidencial</span>
+        <h3>${esc(nombreLegajo)}</h3>
+        <p>${esc(contexto)}</p>
       </div>
-      <div class="field" style="margin:0; background:#f8fafc; padding:8px 10px; border-radius:11px; border:1px solid #cbd5e1;">
-        <label for="legajo-estado-plan">🛡️ Estado Institucional UGI</label>
-        <select id="legajo-estado-plan" style="min-height:38px; font-weight:800; font-size:0.82rem;">
-          ${ESTADOS_PLAN.map(est => `<option value="${esc(est)}" ${ficha.estadoPlan === est ? 'selected' : ''}>${esc(est)}</option>`).join('')}
+      <span class="legajo-estado" id="legajo-estado-badge" data-tono="${tonoEstado(ficha.estadoPlan)}">${esc(sinIcono(ficha.estadoPlan))}</span>
+      <button type="button" class="legajo-close" aria-label="Cerrar legajo" onclick="$('dua-modal').classList.add('hidden')">✕</button>
+    </header>
+
+    <div class="legajo-datos">
+      <div class="legajo-field">
+        <label for="legajo-input-dni">DNI <small>dato privado de coordinación</small></label>
+        <input type="text" id="legajo-input-dni" ${permiso('verDni')?'':'disabled'} inputmode="numeric" placeholder="Sin puntos" value="${esc(dniActual || ficha.dni)}">
+      </div>
+      <div class="legajo-field">
+        <label for="legajo-estado-plan">Estado institucional UGI</label>
+        <select id="legajo-estado-plan">
+          ${ESTADOS_PLAN.map(est => `<option value="${esc(est)}" ${ficha.estadoPlan === est ? 'selected' : ''}>${esc(sinIcono(est))}</option>`).join('')}
         </select>
       </div>
     </div>
 
     <div class="legajo-grid">
-      <div class="legajo-stat"><b>${pctAsist}</b><span>Asistencia (${regsAsist.length} cl.)</span></div>
-      <div class="legajo-stat"><b>${promGral}</b><span>Técnica (formación se informa por separado)</span></div>
-      <div class="legajo-stat"><b>🟡 ${amarillas} · 🔴 ${rojas}</b><span>Semáforo Acum.</span></div>
+      <div class="legajo-stat"><span>Asistencia</span><b>${pctAsist}</b><small>${regsAsist.length} ${regsAsist.length === 1 ? 'registro' : 'registros'}</small></div>
+      <div class="legajo-stat"><span>Evaluación técnica</span><b>${promGral}</b><small>Promedio del profe</small></div>
+      <div class="legajo-stat"><span>Semáforo</span><b><i class="legajo-dot warn"></i>${amarillas} <i class="legajo-dot bad"></i>${rojas}</b><small>Amarillas · Rojas</small></div>
+      <div class="legajo-stat${autoevalLegajo ? '' : ' hidden'}"><span>Autoevaluación</span><b id="legajo-autoeval-prom">…</b><small>Últimas 5 jornadas</small></div>
     </div>
 
-    <!-- 1. MAPA DE ACTIVIDADES Y PASES INTERNOS -->
-    <div class="legajo-sec">
-      <div class="legajo-sec-title">
-        <span>🏃‍♂️ Recorrido y Actividades en el Club</span>
-        <small style="color:var(--muted); font-weight:700; text-transform:none;">Detección por DNI / Nombre</small>
-      </div>
-      <div id="legajo-pills-actividades" class="act-pills-wrap"></div>
+    <section class="legajo-sec${autoevalLegajo ? '' : ' hidden'}">
+      <div class="legajo-sec-title"><h4>Autoevaluaciones</h4><small>Lo que respondió después de cada jornada</small></div>
+      <div id="legajo-autoeval"></div>
+    </section>
 
-      <label style="font-size:0.71rem; margin-top:6px;">Marcar otras actividades que practica o practicó en el club:</label>
-      <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px;" id="legajo-chips-simultaneas">
-        <button type="button" class="chip-check" data-act-chip="Colonia">☀️ Colonia</button>
-        <button type="button" class="chip-check" data-act-chip="COYFD">🏃‍♂️ COYFD</button>
-        <button type="button" class="chip-check" data-act-chip="Ciudad Integrado">🧩 Ciudad Integrado</button>
-        <select id="legajo-select-otro-dep" aria-label="Sumar otra actividad deportiva" style="width:auto; min-height:30px; padding:3px 8px; font-size:0.74rem; border-radius:999px;">
-          <option value="">+ Sumar otro deporte...</option>
+    <section class="legajo-sec">
+      <div class="legajo-sec-title"><h4>Trayectoria en el club</h4><small>Detectada por DNI y nombre</small></div>
+      <div id="legajo-pills-actividades" class="act-pills-wrap"></div>
+      <p class="legajo-label">Otras actividades que practica o practicó</p>
+      <div class="legajo-chips" id="legajo-chips-simultaneas">
+        <button type="button" class="chip-check" data-act-chip="Colonia">Colonia</button>
+        <button type="button" class="chip-check" data-act-chip="COYFD">COYFD</button>
+        <button type="button" class="chip-check" data-act-chip="Ciudad Integrado">Ciudad Integrado</button>
+        <select id="legajo-select-otro-dep" aria-label="Sumar otra actividad deportiva">
+          <option value="">+ Otro deporte</option>
           ${deportesExtraOpciones.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}
         </select>
       </div>
-
-      <div class="field" style="margin:0;">
-        <label for="legajo-pase-interno" style="font-size:0.71rem;">🔄 Historial de cambio de deporte / pase interno</label>
-        <input type="text" id="legajo-pase-interno" placeholder="Ej: Pasó de COYFD a Fútbol en Marzo / Cambió de Rugby a Básquet" value="${esc(ficha.paseInterno)}" style="min-height:36px; font-size:0.82rem;">
+      <div class="legajo-field">
+        <label for="legajo-pase-interno">Cambios de deporte o pases internos</label>
+        <input type="text" id="legajo-pase-interno" placeholder="Ej.: pasó de COYFD a Fútbol en marzo" value="${esc(ficha.paseInterno)}">
       </div>
-    </div>
+    </section>
 
-    <!-- 3. BITÁCORA CRONOLÓGICA DE EVENTOS -->
-    <div class="legajo-sec" style="background:#fff; border-color:#cbd5e1;">
-      <div class="legajo-sec-title">
-        <span>📋 Bitácora de Novedades Fechadas (Padres, Acuerdos y Situaciones)</span>
-      </div>
-
-      <div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; padding:9px; margin-bottom:8px;">
-        <div style="font-size:0.74rem; font-weight:800; color:var(--blue); margin-bottom:6px;">+ Sumar registro al legajo</div>
-        <div class="grid2" style="gap:8px; margin-bottom:6px;">
-          <div>
-            <label for="legajo-ev-fecha" style="font-size:0.68rem;">Fecha</label>
-            <input type="date" id="legajo-ev-fecha" value="${fechaLocal(0)}" style="min-height:35px; font-size:0.8rem; padding:4px 8px;">
+    <section class="legajo-sec">
+      <div class="legajo-sec-title"><h4>Bitácora</h4><small>Reuniones, acuerdos y situaciones</small></div>
+      <div class="legajo-nuevo">
+        <div class="legajo-nuevo-fila">
+          <div class="legajo-field">
+            <label for="legajo-ev-fecha">Fecha</label>
+            <input type="date" id="legajo-ev-fecha" value="${fechaLocal(0)}">
           </div>
-          <div>
-            <label for="legajo-ev-tipo" style="font-size:0.68rem;">Tipo de evento</label>
-            <select id="legajo-ev-tipo" style="min-height:35px; font-size:0.78rem; padding:4px 8px;">
-              ${TIPOS_EVENTO.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+          <div class="legajo-field">
+            <label for="legajo-ev-tipo">Tipo</label>
+            <select id="legajo-ev-tipo">
+              ${TIPOS_EVENTO.map(t => `<option value="${esc(t)}">${esc(sinIcono(t))}</option>`).join('')}
             </select>
           </div>
         </div>
-        <textarea id="legajo-ev-detalle" style="min-height:54px; font-size:0.82rem; padding:6px 8px; margin-bottom:6px;" placeholder="Qué pasó, quiénes estuvieron presentes y qué se acordó..."></textarea>
-        <button type="button" class="btn-sec" id="btn-agregar-evento-legajo" style="width:100%; justify-content:center; background:#eff6ff; color:#1d4ed8; border-color:#93c5fd; min-height:34px;">
-          ➕ Agregar al historial del legajo
-        </button>
+        <textarea id="legajo-ev-detalle" aria-label="Detalle del registro" placeholder="Qué pasó, quiénes estuvieron y qué se acordó"></textarea>
+        <button type="button" class="btn-sec" id="btn-agregar-evento-legajo">Agregar a la bitácora</button>
       </div>
-
       <div id="legajo-bitacora-lista" class="bitacora-list"></div>
-    </div>
+    </section>
 
-    <button type="button" class="btn ok" id="btn-guardar-legajo">Guardar DNI y Legajo Unificado</button>
+    <footer class="legajo-foot">
+      <button type="button" class="btn-sec" onclick="$('dua-modal').classList.add('hidden')">Cancelar</button>
+      <button type="button" class="btn ok" id="btn-guardar-legajo">Guardar legajo</button>
+    </footer>
   `;
 
   function renderPillsYChips() {
@@ -540,7 +551,7 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
 
     const pillsManualHtml = Array.from(actManuales)
       .filter(a => !nombresAuto.has(a))
-      .map(a => `<span class="act-pill">${esc(iconoActividadUgi(a))} <button type="button" data-quitar-act="${esc(a)}" aria-label="Quitar ${esc(a)}" style="border:none;background:none;color:#0369a1;font-weight:900;cursor:pointer;padding:0 2px;">×</button></span>`)
+      .map(a => `<span class="act-pill">${esc(iconoActividadUgi(a))} <button type="button" class="act-pill-quitar" data-quitar-act="${esc(a)}" aria-label="Quitar ${esc(a)}">×</button></span>`)
       .join('');
 
     $('legajo-pills-actividades').innerHTML = (pillsAutoHtml + pillsManualHtml) || `<span class="hint">Sin actividades adicionales registradas.</span>`;
@@ -555,20 +566,16 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
     const ordenados = [...bitacoraTemp].sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
     $('legajo-bitacora-lista').innerHTML = ordenados.length
       ? ordenados.map(ev => `
-          <div class="bitacora-item">
+          <article class="bitacora-item" data-tono="${tonoEventoLegajo(ev.tipo)}">
             <div class="bitacora-top">
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <strong>📅 ${esc(Muni360Time.format(ev.fecha))}</strong>
-                <span class="pill" style="${estiloBadgeEventoLegajo(ev.tipo)}">${esc(ev.tipo)}</span>
-              </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <small style="color:var(--muted); font-weight:700;">${esc(ev.autor || 'Coordinación UGI')}</small>
-              </div>
+              <time>${esc(Muni360Time.format(ev.fecha))}</time>
+              <span class="bitacora-tipo">${esc(sinIcono(ev.tipo))}</span>
+              <small>${esc(ev.autor || 'Coordinación UGI')}</small>
             </div>
-            <div style="color:#1e293b; line-height:1.35;">${esc(ev.detalle)}</div>
-          </div>
+            <p>${esc(ev.detalle)}</p>
+          </article>
         `).join('')
-      : `<p class="hint" style="text-align:center; margin:6px 0;">Todavía no hay eventos cargados en la bitácora de este deportista.</p>`;
+      : `<p class="legajo-vacio">Todavía no hay registros en la bitácora.</p>`;
   }
 
   async function persistirEstadoActualModal() {
@@ -585,8 +592,13 @@ window.abrirLegajoPrivadoUGI = function (jugador) {
   renderPillsYChips();
   renderBitacoraModal();
   $('dua-modal').classList.remove('hidden');
+  if (autoevalLegajo) window.MuniHockeyEval.legajo($('legajo-autoeval'), { api: (path, body) => MuniGoogle.call(path, body), area: areaActiva, persona: personaLegajo.id, resumen: $('legajo-autoeval-prom') });
 
   $('legajo-input-dni').addEventListener('input', renderPillsYChips);
+  $('legajo-estado-plan').addEventListener('change', e => {
+    $('legajo-estado-badge').dataset.tono = tonoEstado(e.target.value);
+    $('legajo-estado-badge').textContent = sinIcono(e.target.value);
+  });
 
   $('legajo-chips-simultaneas').addEventListener('click', e => {
     const chip = e.target.closest('.chip-check');

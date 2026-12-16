@@ -1,6 +1,8 @@
 (function () {
  'use strict';
- const sport = 'Hockey sobre Césped Damas';
+ // Autoevaluación por jornada. Hockey Damas tiene cuestionario propio; el resto de los deportes, el general.
+ const defaultSport = 'Hockey sobre Césped Damas';
+ const withoutSelfEvaluation = ['Colonia', 'COYFD'];
  const route = '/api/hockey-eval/';
  const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -21,6 +23,10 @@
  const option = (value, label) => '<option value="' + esc(value) + '">' + esc(label) + '</option>';
  const levels = [[1,'1 · Muy bajo'],[2,'2 · Bajo'],[3,'3 · Intermedio'],[4,'4 · Alto'],[5,'5 · Muy alto'],['na','No tuve oportunidad de evaluarlo']];
  const reflection = '¿Qué quiero mejorar para el próximo partido o entrenamiento y qué acción concreta puedo probar?';
+ // positions llega como lista [{id,label}] para conservar el orden.
+ const positionList = template => Array.isArray(template.positions) ? template.positions :
+  Object.entries(template.positions || {}).map(([id, label]) => ({ id, label }));
+ const positionName = (template, id) => positionList(template).find(item => item.id === id)?.label || '';
 
  function questionList(questions, required) {
   return questions.map(q => '<label class="q q-title">' + esc(q.label) +
@@ -49,6 +55,8 @@
   try {
    const data = await api('jornada-open');
    const { template, jugadoras: roster } = data;
+   const sport = data.activity || defaultSport;
+   const positionsHere = positionList(template);
    root.innerHTML = '<p class="meta">' + esc(sport) + '</p><h1>Autoevaluación</h1>' +
     '<p data-jornada-title><strong>' + esc(groupLabel(data) + ' · ' + jornadaLabel(data)) + '</strong></p>' +
     '<p class="desc">Tu técnico y Coordinación usarán tus respuestas para preparar las próximas jornadas.</p>' +
@@ -59,13 +67,13 @@
     '<span class="desc" data-player-hint></span></label>' +
     '<p class="q desc" data-remembered hidden><span></span> <button type="button" data-forget>No soy yo</button></p>' +
     '<label class="q q-title" data-free-name hidden>Nombre y apellido<input name="nombre" autocomplete="name" maxlength="120" disabled></label>' +
-    '<label class="q q-title">Posición<select name="posicion" required>' + option('', 'Elegí tu posición') +
-    Object.entries(template.positions).map(([id, label]) => option(id,label)).join('') + '</select></label>' +
-    '<fieldset class="q" disabled hidden data-questions><h2>Registro individual</h2><div data-position></div>' +
+    (positionsHere.length ? '<label class="q q-title">Posición<select name="posicion" required>' + option('', 'Elegí tu posición') +
+     positionsHere.map(item => option(item.id, item.label)).join('') + '</select></label>' : '') +
+    '<fieldset class="q"' + (positionsHere.length ? ' disabled hidden' : '') + ' data-questions><h2>Registro individual</h2><div data-position></div>' +
     '<h3>Preparación física y mental</h3>' + questionList(template.sections.individual, true) +
-    '<h2>Registro colectivo</h2><p class="desc">Contanos cómo viste al equipo. Este bloque es opcional.</p>' +
-    questionList(template.sections.equipo, false) +
-    '<label class="q q-title">' + esc(reflection) + '<textarea name="reflexion" maxlength="500"></textarea></label>' +
+    ((template.sections.equipo || []).length ? '<h2>Registro colectivo</h2><p class="desc">Contanos cómo viste al equipo. Este bloque es opcional.</p>' +
+     questionList(template.sections.equipo, false) : '') +
+    '<label class="q q-title">' + esc(template.reflexion || reflection) + '<textarea name="reflexion" maxlength="500"></textarea></label>' +
     '<button class="submit" type="submit">Enviar autoevaluación</button><p class="status" role="status"></p></fieldset></form>';
    const form = root.querySelector('form');
    const position = form.elements.posicion;
@@ -93,7 +101,7 @@
     form.elements.nombre.required = free;
    };
    playerHint.textContent = roster.length ? 'Si no aparecés, elegí «No encuentro mi nombre».' :
-    'La lista de esta tira todavía no está cargada. Elegí «No encuentro mi nombre».';
+    'La lista de este equipo todavía no está cargada. Elegí «No encuentro mi nombre».';
    renderPlayers();
    // Al filtrar puede desaparecer la opción elegida: el campo de nombre tiene que acompañar.
    playerSearch.oninput = () => {
@@ -102,7 +110,8 @@
     if (!playerSelect.value) form.querySelector('[data-remembered]').hidden = true;
    };
    // El dispositivo recuerda solo el id opaco y la etiqueta visible, por categoría y tira.
-   const memoryKey = 'muni360-hockey-jugadora:' + groupLabel(data);
+   // Hockey Damas conserva la clave anterior para no olvidar los nombres ya recordados.
+   const memoryKey = 'muni360-hockey-jugadora:' + (sport === defaultSport ? '' : sport + ':') + groupLabel(data);
    const remember = player => {
     try {
      if (player) localStorage.setItem(memoryKey, JSON.stringify({ id: player.id, nombre: player.nombre }));
@@ -131,7 +140,7 @@
     remembered.hidden = true;
     toggleFreeName();
    };
-   position.onchange = () => {
+   if (position) position.onchange = () => {
     form.querySelector('[data-position]').innerHTML = position.value ?
      questionList(template.sections[position.value], true) : '';
     questionPanel.hidden = !position.value;
@@ -142,9 +151,9 @@
     const status = form.querySelector('[role="status"]');
     const send = form.querySelector('button[type="submit"]');
     const values = new FormData(form);
-    const posicion = values.get('posicion');
+    const posicion = values.get('posicion') || null;
     const valoraciones = {};
-    for (const q of [...template.sections[posicion], ...template.sections.individual, ...template.sections.equipo]) {
+    for (const q of [...(posicion ? template.sections[posicion] : []), ...template.sections.individual, ...(template.sections.equipo || [])]) {
      const value = values.get(q.id);
      if (value) valoraciones[q.id] = value === 'na' ? value : Number(value);
     }
@@ -154,7 +163,7 @@
      const free = values.get('jugadora') === notListed;
      const result = await api('jornada-submit', {
       ...(free ? { fueraPadron: true, nombre: values.get('nombre') } : { jugadora: values.get('jugadora') }),
-      posicion, valoraciones,
+      ...(posicion ? { posicion } : {}), valoraciones,
       reflexion: values.get('reflexion'), requestId });
      remember(free ? null : roster.find(player => player.id === values.get('jugadora')));
      root.innerHTML = '<h1>Autoevaluación registrada</h1><p>' + (result.reemplazo ?
@@ -191,7 +200,7 @@
    .sort((a,b) => a.nombre.localeCompare(b.nombre,'es') || b.enviada.localeCompare(a.enviada));
   const anuladas = result.respuestas.filter(row => row.anulada);
   const all = Object.values(template.sections).flat();
-  const detailRow = row => '<details><summary>' + esc(row.nombre + ' · ' + template.positions[row.posicion] + marks(row)) +
+  const detailRow = row => '<details><summary>' + esc([row.nombre, positionName(template, row.posicion)].filter(Boolean).join(' · ') + marks(row)) +
    '</summary><ul>' + all.filter(q => Object.hasOwn(row.valoraciones,q.id)).map(q =>
     '<li>' + esc(q.label) + ' <strong>' + esc(row.valoraciones[q.id] === 'na' ? 'Sin ocasión' : row.valoraciones[q.id] + '/5') +
     '</strong></li>').join('') + '</ul>' +
@@ -326,7 +335,82 @@
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
  }
 
- function staffPanel(card, api, manages) {
+ // Editor del cuestionario. Los cambios valen para las jornadas que se creen después; las anteriores conservan sus preguntas.
+ function templateEditor(box, call, setStatus) {
+  const sectionTitle = (name, template) => name === 'individual' ? 'Registro individual' : name === 'equipo' ?
+   'Registro colectivo (opcional)' : 'Preguntas para ' + (positionName(template, name) || name);
+  let editable = false;
+  const questionRow = (name, q) => !editable ? '<li data-q><input aria-label="Pregunta" readonly value="' + esc(q.label) + '">' +
+   (name === 'individual' && q.personal ? '<span class="hockey-eval-count">Personal</span>' : '') + '</li>' : '<li data-q' + (q.id ? ' data-id="' + esc(q.id) + '"' : '') + '><input aria-label="Pregunta" ' +
+   'maxlength="200" required minlength="3" value="' + esc(q.label) + '">' + (name === 'individual' ?
+    '<label class="hockey-eval-check"><input type="checkbox" data-personal' + (q.personal ? ' checked' : '') +
+    '> Personal</label>' : '') + '<button type="button" class="btn-sec" data-up aria-label="Subir pregunta">↑</button>' +
+   '<button type="button" class="btn-sec hockey-eval-danger" data-remove aria-label="Quitar pregunta">Quitar</button></li>';
+  async function load() {
+   box.innerHTML = '<p>Cargando el cuestionario…</p>';
+   const data = await call('template-get');
+   const { template, puedeEditar } = data;
+   editable = puedeEditar;
+   const names = [...positionList(template).map(item => item.id), 'individual', 'equipo']
+    .filter(name => Array.isArray(template.sections[name]));
+   const scope = data.alcance === 'general' ? 'Este deporte usa el cuestionario general.' +
+    (puedeEditar ? ' Si lo guardás para este deporte, pasa a tener su propio cuestionario.' : '') :
+    'Este deporte tiene un cuestionario propio.';
+   box.innerHTML = '<p class="hint">' + esc(scope) + ' Versión ' + esc(data.version) +
+    (data.por ? ', modificada por ' + esc(data.por) : '') + '.</p>' +
+    (puedeEditar ? '<p class="hint">Los cambios se usan en las jornadas que se creen desde ahora. Las anteriores conservan sus preguntas. ' +
+     'No incluyas preguntas sobre el cuerpo técnico: los profes del equipo ven estas respuestas. Para eso está el cuestionario anónimo. ' +
+     '«Personal» marca las preguntas en las que un 1 o un 2 pide revisar a la persona.</p>' :
+     '<p class="hint">Solo Coordinación o Dirección modifica el cuestionario.</p>') +
+    '<form data-template class="hockey-eval-template"><fieldset' + (puedeEditar ? '' : ' disabled') + '>' +
+    (positionList(template).length ? '<h5>Posiciones</h5>' + positionList(template).map(item =>
+     '<label>Nombre de la posición<input data-position-id="' + esc(item.id) + '" maxlength="40" required value="' + esc(item.label) + '"></label>').join('') : '') +
+    names.map(name => '<section data-section="' + esc(name) + '"><h5>' + esc(sectionTitle(name, template)) + '</h5><ol>' +
+     template.sections[name].map(q => questionRow(name, q)).join('') + '</ol>' +
+     (puedeEditar ? '<button type="button" class="btn-sec" data-add>Agregar pregunta</button>' : '') + '</section>').join('') +
+    '<label>Pregunta abierta<input name="reflexion" maxlength="300" required minlength="3" value="' + esc(template.reflexion || reflection) + '"></label>' +
+    (data.puedeEditarGeneral ? '<label>Guardar para<select name="destino">' + option('deporte', 'Solo este deporte') +
+     option('general', 'Todos los deportes que usan el cuestionario general') + '</select></label>' : '') +
+    (puedeEditar ? '<button type="submit" class="btn">Guardar cuestionario</button>' : '') + '</fieldset></form>';
+   const form = box.querySelector('form');
+   form.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button || button.type === 'submit') return;
+    const item = button.closest('li');
+    if (button.hasAttribute('data-remove')) item.remove();
+    if (button.hasAttribute('data-up') && item.previousElementSibling) item.previousElementSibling.before(item);
+    if (button.hasAttribute('data-add')) {
+     const list = button.closest('section').querySelector('ol');
+     list.insertAdjacentHTML('beforeend', questionRow(button.closest('section').dataset.section, { label: '' }));
+     list.lastElementChild.querySelector('input').focus();
+    }
+   };
+   form.onsubmit = async event => {
+    event.preventDefault();
+    const send = form.querySelector('button[type="submit"]');
+    send.disabled = true;
+    try {
+     const sections = Object.fromEntries([...form.querySelectorAll('[data-section]')].map(section =>
+      [section.dataset.section, [...section.querySelectorAll('li')].map(item => ({
+       ...(item.dataset.id ? { id: item.dataset.id } : {}), label: item.querySelector('input').value,
+       personal: !!item.querySelector('[data-personal]')?.checked,
+      }))]));
+     const positions = [...form.querySelectorAll('[data-position-id]')].map(input => ({ id: input.dataset.positionId, label: input.value }));
+     const result = await call('template-save', { version: data.version, alcance: data.alcance,
+      general: form.elements.destino?.value === 'general',
+      template: { positions, sections, reflexion: form.elements.reflexion.value } });
+     await load();
+     setStatus(result.nueva ? 'Cuestionario guardado. Se usa en las jornadas nuevas.' : 'No había cambios para guardar.');
+    } catch (error) {
+     setStatus(error.message);
+     send.disabled = false;
+    }
+   };
+  }
+  return load;
+ }
+
+ function staffPanel(card, api, manages, sport) {
   // Lista en pantalla. La usan la tarjeta del enlace y las filas.
   let team = null;
   const linkFor = code => {
@@ -334,9 +418,10 @@
    link.searchParams.set('h', code);
    return link.href;
   };
-  card.innerHTML = '<h3>Autoevaluaciones de Hockey sobre Césped Damas</h3>' +
-   '<button type="button" class="btn-sec" data-open>Abrir autoevaluaciones</button>' +
-   '<p class="hint" role="status"></p><div data-panel></div>';
+  card.innerHTML = '<h3>Autoevaluaciones de ' + esc(sport) + '</h3>' +
+   '<button type="button" class="btn-sec" data-open>Abrir autoevaluaciones</button> ' +
+   '<button type="button" class="btn-sec" data-questions-open>Ver cuestionario</button>' +
+   '<p class="hint" role="status"></p><div data-questions-box></div><div data-panel></div>';
   const status = card.querySelector('[role="status"]');
   const panel = card.querySelector('[data-panel]');
   const guarded = (button, action) => async event => {
@@ -347,7 +432,19 @@
    try { await action(); } catch (error) { status.textContent = error.message; }
    finally { button.disabled = false; }
   };
-  const call = (action, values) => api(route + action, values);
+  const call = (action, values) => api(route + action, { ...values, activity: sport });
+  const questionsBox = card.querySelector('[data-questions-box]');
+  const loadQuestions = templateEditor(questionsBox, call, text => { status.textContent = text; });
+  const questionsButton = card.querySelector('[data-questions-open]');
+  questionsButton.onclick = guarded(questionsButton, async () => {
+   if (questionsBox.childElementCount) {
+    questionsBox.replaceChildren();
+    questionsButton.textContent = 'Ver cuestionario';
+    return;
+   }
+   await loadQuestions();
+   questionsButton.textContent = 'Ocultar cuestionario';
+  });
 
   const copyLink = async (href, button) => {
    try {
@@ -406,7 +503,7 @@
    const box = panel.querySelector('[data-link]');
    const href = linkFor(jornada.code);
    const detail = activityLabel(jornada) + ' · ' + dayLabel(jornada.fecha);
-   const message = 'Autoevaluación de Hockey Damas, ' + name + '. ' + detail + '. Completala acá:';
+   const message = 'Autoevaluación de ' + (sport === defaultSport ? 'Hockey Damas' : sport) + ', ' + name + '. ' + detail + '. Completala acá:';
    box.innerHTML = '<section class="hockey-eval-link" aria-label="Enlace de la jornada"><div class="hockey-eval-title"><div><h4 tabindex="-1">' + esc(name) +
     '</h4><p>' + esc(detail) + '</p></div>' + stateTag(jornada) + '</div>' + (note ? '<p class="hint">' + esc(note) + '</p>' : '') +
     (jornada.abierta ? '<div class="hockey-eval-share"><div class="hockey-eval-qr">' + qrSvg(href) + '</div><div class="hockey-eval-actions">' +
@@ -565,25 +662,57 @@
   });
  }
 
+ // Legajo: autoevaluaciones vigentes de la persona en este deporte (Coordinación, Dirección o permiso de legajo).
+ async function legajo(target, { api, area, persona, resumen }) {
+  if (!target || !area || withoutSelfEvaluation.includes(area) || !persona) return;
+  const summary = text => { if (resumen?.isConnected) resumen.textContent = text; };
+  const score = n => String(n).replace('.', ',');
+  target.innerHTML = '<p class="hint">Cargando autoevaluaciones…</p>';
+  try {
+   const { respuestas } = await api(route + 'persona', { activity: area, persona });
+   if (!target.isConnected) return;
+   const values = respuestas.slice(0, 5).map(row => row.promedio).filter(n => typeof n === 'number');
+   summary(values.length ? score((values.reduce((sum, n) => sum + n, 0) / values.length).toFixed(1)) + '/5' : 'S/D');
+   const kind = row => row.tipo === 'partido' ? 'Partido' : 'Entrenamiento';
+   const tone = n => typeof n !== 'number' ? 'na' : n < 2.5 ? 'bad' : n < 3.2 ? 'warn' : 'ok';
+   target.innerHTML = respuestas.length ? '<p class="legajo-autoeval-meta">' + esc(respuestas.length + (respuestas.length === 1 ? ' respuesta registrada' : ' respuestas registradas')) + '</p>' +
+    '<div class="legajo-autoeval-list">' + respuestas.map(row =>
+    '<details class="legajo-autoeval-item"><summary><time>' + esc(date(String(row.fecha))) + '</time><span>' +
+     esc([kind(row), [row.categoria, row.equipo === 'General' ? '' : row.equipo].filter(Boolean).join(' '), row.posicion].filter(Boolean).join(' · ')) +
+     '</span><b data-tono="' + tone(row.promedio) + '">' + esc(typeof row.promedio === 'number' ? score(row.promedio.toFixed(1)) : 'S/D') + '</b></summary>' +
+    '<dl>' + row.criterios.map(item => '<div><dt>' + esc(item.label) + '</dt><dd>' +
+     esc(item.valor === 'na' ? 'Sin ocasión' : item.valor + '/5') + '</dd></div>').join('') + '</dl>' +
+    (row.reflexion ? '<p class="legajo-autoeval-reflexion"><strong>Reflexión</strong> ' + esc(row.reflexion) + '</p>' : '') + '</details>').join('') + '</div>' :
+    '<p class="legajo-vacio">Todavía no tiene autoevaluaciones vinculadas a su nombre del padrón.</p>';
+  } catch (error) {
+   summary('S/D');
+   if (target.isConnected) target.innerHTML = '<p class="hint">' + esc(error.message) + '</p>';
+  }
+ }
+
  let panelSession = null;
+ let panelArea = null;
  window.MuniHockeyEval = {
   qrMatrix,
+  legajo,
   mount({ area, session, tab, api }) {
    const card = document.getElementById('card-hockey-eval');
    if (!card) return;
-   const allowed = area === sport && session && !session.modoDemo &&
+   const allowed = !!area && !withoutSelfEvaluation.includes(area) && session && !session.modoDemo &&
     ['Dirección UGI','Coordinación','Profe'].includes(session.rol);
    card.classList.toggle('hidden', !allowed);
    if (!allowed) {
     card.replaceChildren();
     panelSession = null;
+    panelArea = null;
     return;
    }
    const host = document.getElementById(tab === 'encuestas' ? 'tab-encuestas' : 'tab-analisis');
    if (host && card.parentElement !== host) host.prepend(card);
-   if (session !== panelSession) {
+   if (session !== panelSession || area !== panelArea) {
     panelSession = session;
-    staffPanel(card, api, session.rol !== 'Profe');
+    panelArea = area;
+    staffPanel(card, api, session.rol !== 'Profe', area);
    }
   },
  };

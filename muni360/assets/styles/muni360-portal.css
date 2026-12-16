@@ -429,7 +429,7 @@ details[open] > .mm-panel-heading::after,
   }
 }
 
-/* Autoevaluaciones de Hockey Damas: enlace de la jornada y lista */
+/* Autoevaluaciones por jornada (Hockey Damas y demás deportes): enlace de la jornada, lista y cuestionario */
 .muni-portal #card-hockey-eval [hidden] { display: none; }
 .muni-portal #card-hockey-eval h4 { margin: 0; color: var(--muni-ink); font-size: 1rem; }
 .hockey-eval-form { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: end; margin-top: 12px; }
@@ -468,6 +468,19 @@ details[open] > .mm-panel-heading::after,
 .hockey-eval-deleted { margin-top: 12px; }
 .hockey-eval-deleted .hint { grid-column: 1 / -1; margin: 0; overflow-wrap: anywhere; }
 .muni-portal :is(.hockey-eval-row-actions, .hockey-eval-confirm) .btn-sec { padding: 8px 13px; }
+.hockey-eval-template { margin: 12px 0 18px; }
+.hockey-eval-template fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.hockey-eval-template h5 { margin: 16px 0 6px; color: var(--muni-ink); font-size: .9rem; }
+.hockey-eval-template ol { margin: 0 0 8px; padding-left: 22px; }
+.hockey-eval-template li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.hockey-eval-template li > input { flex: 1 1 260px; min-width: 0; }
+.hockey-eval-template > fieldset > label { display: block; margin: 10px 0 0; }
+.hockey-eval-check { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: .8125rem; }
+.hockey-eval-check input { width: auto; min-height: 0; margin: 0; }
+.muni-portal .hockey-eval-template .btn-sec { padding: 6px 11px; }
+@media (max-width: 640px) {
+  .hockey-eval-template li > input { flex-basis: 100%; }
+}
 
 @media (max-width: 1250px) {
   .hockey-eval-form { grid-template-columns: 1fr 1fr; }
