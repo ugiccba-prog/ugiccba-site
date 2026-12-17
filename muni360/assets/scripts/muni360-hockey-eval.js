@@ -371,7 +371,16 @@
     '<label>Pregunta abierta<input name="reflexion" maxlength="300" required minlength="3" value="' + esc(template.reflexion || reflection) + '"></label>' +
     (data.puedeEditarGeneral ? '<label>Guardar para<select name="destino">' + option('deporte', 'Solo este deporte') +
      option('general', 'Todos los deportes que usan el cuestionario general') + '</select></label>' : '') +
-    (puedeEditar ? '<button type="submit" class="btn">Guardar cuestionario</button>' : '') + '</fieldset></form>';
+    (puedeEditar ? '<button type="submit" class="btn">Guardar cuestionario</button>' : '') +
+    '<p class="hint" role="status" data-template-status></p></fieldset></form>';
+   const showStatus = text => {
+    setStatus(text);
+    const bottom = box.querySelector('[data-template-status]');
+    if (bottom) {
+     bottom.textContent = text;
+     if (typeof bottom.scrollIntoView === 'function') bottom.scrollIntoView({ block: 'nearest' });
+    }
+   };
    const form = box.querySelector('form');
    form.onclick = event => {
     const button = event.target.closest('button');
@@ -400,9 +409,9 @@
       general: form.elements.destino?.value === 'general',
       template: { positions, sections, reflexion: form.elements.reflexion.value } });
      await load();
-     setStatus(result.nueva ? 'Cuestionario guardado. Se usa en las jornadas nuevas.' : 'No había cambios para guardar.');
+     showStatus(result.nueva ? 'Cuestionario guardado. Se usa en las jornadas nuevas.' : 'No había cambios para guardar.');
     } catch (error) {
-     setStatus(error.message);
+     showStatus(error.message);
      send.disabled = false;
     }
    };
@@ -699,7 +708,7 @@
    const card = document.getElementById('card-hockey-eval');
    if (!card) return;
    const allowed = !!area && !withoutSelfEvaluation.includes(area) && session && !session.modoDemo &&
-    ['Dirección UGI','Coordinación','Profe'].includes(session.rol);
+    ['Dirección UGI','Coordinación','Analista','Profe'].includes(session.rol);
    card.classList.toggle('hidden', !allowed);
    if (!allowed) {
     card.replaceChildren();

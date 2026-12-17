@@ -107,6 +107,7 @@
     }
     async enqueue(payload) {
       if(this.session.rol==='Consulta')throw new ApiError('Tu acceso es de consulta.','PERMISOS');
+      if(this.session.rol==='Analista'&&['ASISTENCIA','EVALUACION','SESION_UGI','RECONOCIMIENTO','GESTOS','CONFIG','ALTA_PADRON','ALTA_PADRON_LOTE','PADRON_SYNC','BAJA_PADRON','RESET_DATOS'].includes(payload.tipo))throw new ApiError('El rol Analista no registra cargas de cancha ni administra el padrón.','PERMISOS');
       if (this.stopped) throw new ApiError('Volvé a ingresar.', 'SESION');
       const snapshot = this.snapshots[payload.deporte];
       if (!snapshot) throw new ApiError('Primero conectá y actualizá esta actividad.', 'SIN_DATOS');

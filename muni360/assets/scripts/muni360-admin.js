@@ -4,7 +4,8 @@
   const demo=new URLSearchParams(location.search).get('demo')==='1';
   const labels={verDni:'Ver y modificar DNI',verLegajo:'Consultar y registrar bitácora privada',administrarPadron:'Administrar padrón y variables',editarDua:'Editar apoyos DUA',exportar:'Exportar reportes',archivar:'Archivar temporadas',publicarComunidad:'Publicar avisos en Comunidad'};
   let users=[],catalog={},editing=null,cursor=null,history=[],listRequest=0;
-  const defaultCaps=role=>Object.fromEntries(Object.keys(labels).map(k=>[k,['Coordinación','Dirección UGI'].includes(role)]));
+  const defaultCaps=role=>Object.fromEntries(Object.keys(labels).map(k=>[k,['Coordinación','Dirección UGI'].includes(role)||(role==='Analista'&&['verDni','verLegajo','editarDua','exportar'].includes(k))]));
+  const lockedCaps=role=>role==='Consulta'?Object.keys(labels):role==='Analista'?['administrarPadron','archivar']:[];
   const canPublishComunidad=u=>accessState(u)==='activo'&&(u.rol==='Dirección UGI'||(u.capabilities?.publicarComunidad??u.rol==='Coordinación'));
   const noticeLabels={pending:'Correo en cola',sending:'Enviando correo',sent:'Correo enviado',review:'Correo pendiente de revisión'};
   function accessBadges(user){
@@ -30,7 +31,7 @@
     $('users').innerHTML=filtered.length?filtered.map(u=>`<article class="person"><div><strong>${esc(u.nombre)}</strong><span class="muted">${esc(u.email)}</span><p class="muted">${esc(u.rol)} · ${u.areas.length} actividad(es) · ${u.rol==='Profe'?'Equipos asignados en Deportes':'Acceso por actividad'}</p><span class="badge">${esc(accessState(u))}</span>${accessBadges(u)}${canPublishComunidad(u)?' <span class="badge">Publica en Comunidad</span>':''}</div>${accessActions(u)}</article>`).join(''):'<p>No hay usuarios para este filtro.</p>';
     $('more').classList.toggle('hidden',!cursor);
   }
-  function capsRender(values){$('caps').innerHTML=Object.entries(labels).map(([key,label])=>`<label class="check"><input type="checkbox" data-cap="${key}" ${values[key]?'checked':''}>${label}</label>`).join('');}
+  function capsRender(values,role=$('role').value){const locked=new Set(lockedCaps(role));const note=role==='Consulta'?'<p class="muted">El rol Consulta es solo lectura: no habilita legajos, DUA ni acciones.</p>':role==='Analista'?'<p class="muted">Analista no administra padrón, variables técnicas ni archivo de temporadas.</p>':'';$('caps').innerHTML=Object.entries(labels).map(([key,label])=>`<label class="check"><input type="checkbox" data-cap="${key}" ${!locked.has(key)&&values[key]?'checked':''} ${locked.has(key)?'disabled':''}>${label}</label>`).join('')+note;}
   function openEditor(user=null){
     editing=user;
     const isNew=!user,role=user?.rol||'Profe';
@@ -47,7 +48,7 @@
     $('role').value=role;
     $('state').value=user?.status||'activo';
     $('expires').value=user?.expiresAt?Muni360Time.toInput(user.expiresAt):'';
-    capsRender({...defaultCaps(role),...user?.capabilities});
+    capsRender({...defaultCaps(role),...user?.capabilities},role);
     $('areas').innerHTML=catalog.areas.map(a=>`<label class="check"><input type="checkbox" data-area="${esc(a)}" ${user?.areas.includes(a)?'checked':''}>${esc(a)}</label>`).join('');
     $('form-error').classList.add('hidden');
     $('editor').showModal();
@@ -119,13 +120,14 @@
     showingArchive=showing;
   };
   $('cancel').onclick=()=>$('editor').close();
-  $('role').onchange=()=>capsRender(defaultCaps($('role').value));
+  $('role').onchange=()=>capsRender(defaultCaps($('role').value),$('role').value);
   $('reload').onclick=()=>demo?render():load();$('more').onclick=()=>load(true);$('google').onclick=()=>MuniGoogle.login().catch(e=>$('status').textContent=e.message);
   $('editor').addEventListener('cancel',e=>{if($('save').disabled)e.preventDefault();});
   $('access-form').onsubmit=async e=>{
     e.preventDefault();const expires=$('expires').value;let expiresAt;
     try{expiresAt=expires?Muni360Time.fromInput(expires):null;}catch(error){$('form-error').textContent=error.message;$('form-error').classList.remove('hidden');return;}
-    const value={...(editing?{uid:editing.uid,revision:editing.revision}:{email:$('new-email').value.trim().toLowerCase()}),rol:$('role').value,status:$('state').value,expiresAt,areas:[...document.querySelectorAll('[data-area]:checked')].map(x=>x.dataset.area),capabilities:Object.fromEntries([...document.querySelectorAll('[data-cap]')].map(x=>[x.dataset.cap,x.checked]))};
+    const roleSel=$('role').value,locked=new Set(lockedCaps(roleSel));
+    const value={...(editing?{uid:editing.uid,revision:editing.revision}:{email:$('new-email').value.trim().toLowerCase()}),rol:roleSel,status:$('state').value,expiresAt,areas:[...document.querySelectorAll('[data-area]:checked')].map(x=>x.dataset.area),capabilities:Object.fromEntries([...document.querySelectorAll('[data-cap]')].map(x=>[x.dataset.cap,locked.has(x.dataset.cap)?false:x.checked]))};
     $('save').disabled=true;$('cancel').disabled=true;
     try{
       if(value.rol==='Reemplazante'&&!expiresAt)throw Error('Definí el vencimiento del reemplazo.');if(value.status==='activo'&&value.rol!=='Dirección UGI'&&!value.areas.length)throw Error('Elegí al menos una actividad.');
@@ -194,7 +196,7 @@
       mostrarEstadoReset(r);$('reset-confirm').value='';}
     catch(err){out.textContent=err.message;await consultarReset();}
   };
-  if(demo){$('back-portal').href='../?demo=1';catalog={roles:['Profe','Coordinación','Dirección UGI','Consulta','Reemplazante'],areas:['Hockey sobre Patines Caballeros','Hockey sobre Patines Damas','Colonia','COYFD','Básquet Caballeros']};users=[{uid:'demo-pending',nombre:'Profe de ejemplo',email:'profe@example.invalid',rol:'Profe',status:'pendiente',areas:[],revision:0},{uid:'demo-active',nombre:'Coordinación de ejemplo',email:'coordinacion@example.invalid',rol:'Coordinación',status:'activo',areas:catalog.areas.slice(0,2),revision:0}];$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('status').textContent='DEMOSTRACIÓN · Usuarios ficticios · Ningún cambio se envía a Google.';render();renderHistory();renderReset();}
+  if(demo){$('back-portal').href='../?demo=1';catalog={roles:['Profe','Coordinación','Dirección UGI','Analista','Consulta','Reemplazante'],areas:['Hockey sobre Patines Caballeros','Hockey sobre Patines Damas','Colonia','COYFD','Básquet Caballeros']};users=[{uid:'demo-pending',nombre:'Profe de ejemplo',email:'profe@example.invalid',rol:'Profe',status:'pendiente',areas:[],revision:0},{uid:'demo-active',nombre:'Coordinación de ejemplo',email:'coordinacion@example.invalid',rol:'Coordinación',status:'activo',areas:catalog.areas.slice(0,2),revision:0}];$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('status').textContent='DEMOSTRACIÓN · Usuarios ficticios · Ningún cambio se envía a Google.';render();renderHistory();renderReset();}
   else {
    let authSeq=0;
    MuniGoogle.observe(async(user,error)=>{

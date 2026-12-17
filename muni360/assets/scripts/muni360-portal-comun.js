@@ -71,18 +71,30 @@ async function revisarPendiente() {
 }
 
 function esSoloConsulta(){return sesion?.rol==='Consulta';}
+function esAnalista(){return sesion?.rol==='Analista';}
+const tiposBloqueadosAnalista=new Set(['ASISTENCIA','EVALUACION','SESION_UGI','RECONOCIMIENTO','GESTOS','CONFIG','ALTA_PADRON','ALTA_PADRON_LOTE','PADRON_SYNC','BAJA_PADRON','RESET_DATOS']);
 
 function aplicarModoConsulta(){
-  const readonly=esSoloConsulta();
-  $('modo-consulta-aviso').classList.toggle('hidden',!readonly);
+  const readonly=esSoloConsulta(),analista=!readonly&&esAnalista();
+  const aviso=$('modo-consulta-aviso');
+  aviso.classList.toggle('hidden',!readonly&&!analista);
+  if(readonly)aviso.textContent='Modo consulta: podés ver los datos, sin modificarlos.';
+  else if(analista)aviso.textContent='Modo analista: podés consultar, editar legajos, apoyos DUA, cuestionarios e Inteligencia, sin cargar asistencia, evaluaciones ni padrón.';
   document.querySelectorAll(selectorEscrituraConsulta).forEach(el=>{
     if(readonly){if(!controlesConsulta.has(el))controlesConsulta.set(el,el.disabled);el.disabled=true;}
     else if(controlesConsulta.has(el)){el.disabled=controlesConsulta.get(el);controlesConsulta.delete(el);}
   });
+  if(!readonly){
+    document.querySelectorAll(selectorEscrituraCancha).forEach(el=>{
+      if(analista){if(!controlesCancha.has(el))controlesCancha.set(el,el.disabled);el.disabled=true;}
+      else if(controlesCancha.has(el)){el.disabled=controlesCancha.get(el);controlesCancha.delete(el);}
+    });
+  }
 }
 
 async function enviarOperacion(payload) {
   if(esSoloConsulta()){toast('Tu acceso es de consulta.');return false;}
+  if(esAnalista()&&tiposBloqueadosAnalista.has(payload.tipo)){toast('El rol Analista no registra cargas de cancha ni administra el padrón.');return false;}
   if(guardandoOperacion){toast('Hay una carga en curso. Esperá la confirmación.');return false;}
   guardandoOperacion=true;
   const controls=[...document.querySelectorAll('#app-screen button,#app-screen input,#app-screen select,#app-screen textarea')].map(el=>[el,el.disabled]);
@@ -130,7 +142,7 @@ function esIngresoUnificado(s) {
   return Boolean(s?.canManageUsers && String(s?.email || '').trim().toLowerCase() === 'ugiccba@gmail.com');
 }
 
-function permiso(nombre){return !!sesion?.esAdminTotal || sesion?.rol==='Dirección UGI' || !!sesion?.capabilities?.[nombre];}
+function permiso(nombre){if(esSoloConsulta())return false;if(esAnalista()&&['administrarPadron','archivar'].includes(nombre))return false;return !!sesion?.esAdminTotal || sesion?.rol==='Dirección UGI' || !!sesion?.capabilities?.[nombre];}
 
 function cfgActual() {
   return CATALOGO_MUNI360.find(x => x.nombre === areaActiva) || CATALOGO_MUNI360[0];
@@ -138,7 +150,7 @@ function cfgActual() {
 
 function puedeEditarGestos(){return !!sesion && !esSoloConsulta() && (sesion.esAdminTotal || sesion.rol==='Dirección UGI' || (sesion.rol==='Coordinación' && permiso('administrarPadron')));}
 
-function puedeVerCambios(){return !!sesion && ['Dirección UGI','Coordinación'].includes(sesion.rol);}
+function puedeVerCambios(){return !!sesion && ['Dirección UGI','Coordinación','Analista'].includes(sesion.rol);}
 
 function nombreBaseDua(j) {
   const p=String(j||'').startsWith('@id:')?personaPorClave(j):null;
@@ -404,7 +416,7 @@ function tonoEventoLegajo(tipo) {
 }
 
 window.abrirLegajoPrivadoUGI = function (jugador) {
-  if (!permiso('verLegajo')) return;
+  if (esSoloConsulta() || !permiso('verLegajo')) return;
   const dniActual = obtenerDni(jugador);
   const cat = $('sel-categoria').value;
   const eq  = $('sel-equipo').value || 'General';
@@ -865,6 +877,7 @@ function renderAsistencia() {
 async function guardarAsistenciaActual() {
   clearTimeout(autosaveTimer);
   if(esSoloConsulta())return toast('Tu acceso es de consulta.');
+  if(esAnalista())return toast('El rol Analista no registra asistencia.');
   if(guardandoOperacion)return;
   const lista=plantelActualNombres(); if (!lista.length) return;
   const fecha=$('input-fecha').value, cat=$('sel-categoria').value, eq=$('sel-equipo').value||'General', cfg=cfgActual();

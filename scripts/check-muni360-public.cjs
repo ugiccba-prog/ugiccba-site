@@ -8,7 +8,7 @@ assert.equal(manifest.format, 'MUNI360_PUBLIC_BUNDLE_V1');
 assert.equal(manifest.base, '/muni360/');
 const read = f => {
   const b = fs.readFileSync(f);
-  return f.endsWith('.png') ? b : Buffer.from(b.toString().replace(/\r\n/g,'\n'));
+  return /\.(?:png|woff2?|ico|jpe?g|webp)$/i.test(f) ? b : Buffer.from(b.toString().replace(/\r\n/g,'\n'));
 };
 const actual = fs.readdirSync(root,{recursive:true,withFileTypes:true})
   .filter(e=>!e.isDirectory()).map(e=>path.relative(root,path.join(e.parentPath,e.name)).split(path.sep).join('/'));

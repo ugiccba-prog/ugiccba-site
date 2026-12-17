@@ -33,7 +33,7 @@
  window.MuniDashboard={mount(session){
   window.MuniPresence?.mount(session);
   const isDemo=session?.modoDemo===true;
-  const allowed=session&&(session.canManageUsers||(isDemo&&session.esAdminTotal)||['Coordinación','Dirección UGI'].includes(session.rol));
+  const allowed=session&&(session.canManageUsers||(isDemo&&session.esAdminTotal)||['Coordinación','Dirección UGI','Analista'].includes(session.rol));
   const key=allowed?JSON.stringify([session.usuario,session.rol,session.areas,session.canManageUsers,isDemo]):'';
   if(identity===key)return;identity=key;generation++;document.getElementById('management-panel')?.remove();if(!allowed)return;
   const callApi=(path,body)=>{if(isDemo){if(!window.MuniDemoRuntime?.call)return Promise.reject(Error('Falta el módulo de demostración local.'));return window.MuniDemoRuntime.call(path,body,session);}return MuniGoogle.call(path,body);};
