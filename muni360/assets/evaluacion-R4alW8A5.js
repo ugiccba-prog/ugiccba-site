@@ -1,1 +1,0 @@
-var e=[`Competencia`,`Confianza`,`Conexión`,`Carácter`],t=[`Profe`,`Coordinación`,`Dirección UGI`,`Analista`],n=(e,t)=>{let n=t.map(t=>e[t]).filter(e=>typeof e==`number`);return n.length?Math.round(n.reduce((e,t)=>e+t,0)/n.length*10)/10:null};export{t as n,n as r,e as t};
