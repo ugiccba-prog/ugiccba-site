@@ -1,0 +1,1 @@
+var e=new Intl.Collator(`es`,{numeric:!0,sensitivity:`base`}),t=(t,n)=>e.compare(t.trim(),n.trim()),n=(e,n)=>t(e.actividad??``,n.actividad??``)||t(e.categoria,n.categoria)||t(e.equipo,n.equipo),r=(e,n)=>t(e.equipoGrupo,n.equipoGrupo)||t(e.tira,n.tira);export{n,t as r,r as t};

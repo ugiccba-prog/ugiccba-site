@@ -1,0 +1,1 @@
+var e=e=>e.normalize(`NFD`).replace(/\p{M}/gu,``).toLowerCase().trim();function t(t,...n){let r=e(t);return!r||n.some(t=>e(t??``).includes(r))}export{e as n,t};
