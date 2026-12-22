@@ -1,1 +1,0 @@
-import{T as e,l as t,v as n}from"./index-wZGJ6Zuv.js";function r(r){let{api:i,perfil:a}=n(),o=t[r].actividades(a.actividades);return e({queryKey:[a.uid,`equipos`,r],queryFn:()=>i.equipos(o)})}export{r as t};
