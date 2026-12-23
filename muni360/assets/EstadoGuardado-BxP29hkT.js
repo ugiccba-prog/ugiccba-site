@@ -1,0 +1,1 @@
+import{B as e}from"./index-ETzhLAFT.js";var t=e(),n={guardando:`Guardando…`,guardado:`Guardado y confirmado`,error:`No se guardó`,"sin-conexion":`Sin conexión`};function r({estado:e,detalle:r}){return e===`inactivo`?null:t.jsxs(`span`,{className:`save save--${e}`,role:`status`,"aria-live":`polite`,children:[n[e],r?` · ${r}`:``]})}export{r as t};
