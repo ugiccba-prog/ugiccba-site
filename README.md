@@ -12,4 +12,6 @@ Sitio institucional del Club Ciudad de Buenos Aires en https://ugiccba.com.ar. I
 
 Desde el 13/12/2026, las fuentes de la plataforma, sus pruebas y servicios se mantienen en ugiccba-prog/muni360. La historia conjunta se conserva hasta d80f436. Este repositorio sirve la distribución generada en muni360/, la ruta histórica comunidad/ y assets/styles/muni360-theme.css. No editar esos archivos a mano. Para actualizar, usar scripts/entrega-ugi.cjs desde el repositorio de Muni360. Revisar el diff, validar la entrega y publicar solo con autorización. El dominio permanece en este repositorio.
 
+La entrega vigente es la del 24/12/2026 (`536b00c`). El estado y los pendientes de la plataforma se registran sólo en el repositorio de Muni360: este repositorio es público.
+
 El cambio de estructura conserva el paquete web. Para volver a una entrega previa, recuperar juntos los tres destinos desde la misma revisión validada y verificar el manifiesto antes de publicar.
