@@ -1,0 +1,1 @@
+var e=[`2026-12-24`,`2026-12-25`,`2026-12-31`,`2027-01-01`],t=new Set(e);function n(e,n){if(e!==`colonia`)return!1;let r=new Date(`${n}T12:00:00Z`).getUTCDay();return r===0||r===6||t.has(n)}export{n,e as t};
