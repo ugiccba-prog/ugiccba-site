@@ -1,5 +1,9 @@
 # Gimnasio Mental UGI
 
+## Privacidad y avisos en las tablas (01/01/2027)
+
+Se agregó [`pages/privacidad.html`](../pages/privacidad.html), enlazada desde el pie del sitio, el Gimnasio y la Zona de Calma. Los tres juegos clásicos aclaran, al elegir anotarse, que la tabla pública muestra el nombre abreviado. Si cambia qué datos se guardan o a qué servicio se envían, hay que actualizar esa página. Publicación autorizada por Dirección UGI el 01/01/2027. Pendiente: definir si los resultados tienen plazo de borrado y consultar el texto con legales del Club.
+
 ## Rutina de 3 minutos y modos nuevos (28/11/2026)
 
 Nueva app para el celular: [`apps/training/gimnasio.html`](../apps/training/gimnasio.html) con su lógica en `apps/training/gimnasio.js`. Es la acción principal del [Portal de Jugadores](../pages/jugadores.html) («Jugar 3 minutos») y `apps/training/mobile.html` lleva directo a la rutina. Los juegos clásicos (`reaccion.html` con cámara, `stroop.html`, `vision.html`) y sus rankings no cambiaron: quedan enlazados desde la app.

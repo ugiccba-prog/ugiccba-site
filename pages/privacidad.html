@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Qué datos usa el sitio de la UGI del Club Ciudad de Buenos Aires, para qué, quién los ve y cómo pedir que los borremos." />
+  <title>Privacidad | UGI</title>
+  <link rel="canonical" href="https://ugiccba.com.ar/pages/privacidad.html" />
+  <!-- OPEN GRAPH / WHATSAPP / REDES -->
+  <meta property="og:site_name" content="UGI · Club Ciudad de Buenos Aires" />
+  <meta property="og:locale" content="es_AR" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ugiccba.com.ar/pages/privacidad.html" />
+  <meta property="og:title" content="Privacidad | UGI" />
+  <meta property="og:description" content="Qué datos usa el sitio de la UGI del Club Ciudad de Buenos Aires, para qué, quién los ve y cómo pedir que los borremos." />
+  <meta property="og:image" content="https://ugiccba.com.ar/assets/images/og-ugi.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Escudo del Club Ciudad de Buenos Aires y la Unidad de Gestión Integral" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="../assets/images/favicon.png" />
+  <link rel="stylesheet" href="../assets/styles/ugi-shell.css">
+  <style>
+    :root {
+      --sky: #59bde9; --sky-light: #a9def1; --sky-dark: #166ea0;
+      --navy: #082b49; --cream: #f5f1e8; --paper: #fffdf8;
+      --ink: #102b3c; --muted: #60727d; --line: rgba(8, 43, 73, 0.18);
+      --display: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; overflow-x: hidden; width: 100%; }
+    h1, h2, h3, h4 { font-family: var(--display); letter-spacing: -0.025em; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font-family: var(--sans); line-height: 1.6; overflow-x: hidden; width: 100%; }
+    
+    
+    /* DISEÑO DE SUBPÁGINA Y TEXTOS */
+    .subpage-content { max-width: 800px; margin: 0 auto; padding: 10rem clamp(1.2rem, 5vw, 2rem) 5rem; min-height: 70vh; box-sizing: border-box; }
+    
+    .subpage-content h1 { font-family: var(--display); font-weight: 800; letter-spacing: -0.025em; font-size: clamp(2.2rem, 5vw, 4rem); color: var(--navy); margin-bottom: 0.5rem; line-height: 1.1; overflow-wrap: break-word; word-break: break-word; }
+    .subpage-content h2 { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; font-size: 2rem; color: var(--sky-dark); margin-top: 3.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--line); padding-bottom: 0.5rem; overflow-wrap: break-word; word-break: break-word; }
+    
+    .subpage-content p { margin-bottom: 1.5rem; font-size: 1.05rem; color: var(--ink); overflow-wrap: break-word; word-break: break-word; }
+    
+    /* LISTAS PERSONALIZADAS PARA LOS PILARES */
+    .feature-list { list-style: none; padding: 0; margin: 2.5rem 0; }
+    .feature-list li { position: relative; padding-left: 2rem; margin-bottom: 1.8rem; font-size: 1.05rem; overflow-wrap: break-word; word-break: break-word; }
+    .feature-list li::before { content: "→"; position: absolute; left: 0; color: var(--sky-dark); font-weight: bold; font-size: 1.2rem; }
+    .feature-list strong { color: var(--navy); font-size: 1.15rem; display: block; margin-bottom: 0.3rem; overflow-wrap: break-word; word-break: break-word; }
+
+    /* CAJA DE CIERRE */
+    .closing-box { background: #d4e8d2; padding: 2.5rem; border-radius: 12px; border-left: 4px solid #78aa85; margin-top: 4rem; box-sizing: border-box; max-width: 100%; overflow-wrap: break-word; word-break: break-word; }
+    .closing-box p { margin: 0; font-weight: 600; color: var(--navy); font-size: 1.1rem; overflow-wrap: break-word; word-break: break-word; }
+
+    .resumen { margin-top: 2rem; background: #dff1fb; border-left-color: var(--sky-dark); }
+    .subpage-content p a, .feature-list a { color: var(--sky-dark); }
+    .actualizacion { margin-top: 3.5rem; }
+    .subpage-content .actualizacion { font-size: 0.9rem; color: var(--muted); }
+
+    @media (max-width: 720px) {
+      .subpage-content { padding: 7.5rem 1.2rem 4rem; }
+      .closing-box { padding: 1.4rem 1.1rem; }
+    }
+  </style>
+  <!-- TIPOGRAFÍAS MODERNAS Y HUMANAS (OUTFIT + PLUS JAKARTA SANS) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <header class="site-header" data-header>
+    <a class="brand" href="../index.html" aria-label="Club Ciudad de Buenos Aires, UGI, ir al inicio">
+      <img src="../assets/images/logo-header.png" alt="Logo CCBA y UGI">
+      <span class="brand-copy">
+        <small>Club Ciudad de Buenos Aires</small>
+      </span>
+    </a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+      <span class="sr-only">Abrir menú</span>
+      <span></span><span></span>
+    </button>
+    <nav class="main-nav" id="main-nav" aria-label="Navegación principal">
+      <a href="../index.html#programas">Programas</a>
+      <a href="../pages/jugadores.html">Jugadores</a>
+      <a href="../pages/familias.html">Familias</a>
+      <a href="../comunidad/">Avisos</a>
+      <a href="mailto:ugiccba@gmail.com">Contacto</a>
+      <a class="nav-cta nav-muni" href="../muni360/">Ingresar a Muni360</a>
+    </nav>
+  </header>
+  <main id="contenido" class="subpage-content">
+    <a href="../index.html" class="back-link">← Volver al inicio</a>
+    <h1>Privacidad</h1>
+    <p><strong>Qué datos usa este sitio, para qué y cómo pedir que los borremos.</strong></p>
+
+    <div class="closing-box resumen">
+      <p>Podés leer todo el sitio y jugar sin registrarte. Solo guardamos tu nombre si vos elegís anotarte en una tabla de posiciones.</p>
+    </div>
+
+    <h2>Si jugás en el Gimnasio Mental</h2>
+    <ul class="feature-list">
+      <li><strong>Si no te anotás</strong> No pedimos tu nombre. Tus récords y ajustes quedan en tu dispositivo.</li>
+      <li><strong>Si te anotás en una tabla</strong> Guardamos el nombre y apellido que escribas, tu deporte, el juego, los resultados, la fecha y si usaste celular o computadora. Se guardan en una planilla de Google de la UGI.</li>
+      <li><strong>Qué se ve en la tabla</strong> La tabla es pública. Muestra la primera palabra que escribas como nombre y la inicial de la segunda (por ejemplo, «Juan M.»), tu deporte y tu marca. Por eso, poné primero tu nombre y después tu apellido.</li>
+      <li><strong>La pregunta del final</strong> Si respondés si te dieron ganas de jugar otra vez, guardamos la respuesta sin tu nombre, junto con la cantidad de rutinas hechas y el tipo de dispositivo.</li>
+      <li><strong>La cámara</strong> El juego de reacción con cámara te pide permiso antes de usarla. La imagen se procesa en tu dispositivo: no la grabamos ni la recibimos.</li>
+    </ul>
+
+    <h2>Si tenés menos de 18 años</h2>
+    <p>Pedile permiso a una persona adulta de tu familia antes de anotarte en una tabla. Si sos madre, padre o responsable y querés saber qué datos hay o pedir que los borremos, escribinos.</p>
+
+    <h2>Otras partes del sitio</h2>
+    <ul class="feature-list">
+      <li><strong>Cómo te sentís, Zona de Calma, autoevaluación y diploma</strong> Lo que elegís o escribís no nos llega. La Zona de Calma recuerda tu avance solo en tu dispositivo.</li>
+      <li><strong>Talleres y contacto</strong> El formulario de talleres prepara un correo en tu dispositivo. Recibimos esos datos solo si lo enviás, y los usamos para responderte y avisarte de los encuentros. No incluyas información de salud de los chicos.</li>
+      <li><strong>Servicios de otras empresas</strong> El sitio usa GitHub para publicarse y Google para las letras y las tablas. El juego con cámara descarga un programa desde jsDelivr o unpkg. Como en cualquier página web, esos servicios reciben datos técnicos de la conexión, como la dirección IP.</li>
+      <li><strong>Muni360</strong> Es una aplicación interna con ingreso propio. Esta página no describe los datos que usa.</li>
+    </ul>
+
+    <h2>Para qué usamos los datos</h2>
+    <p>Usamos los datos de los juegos para armar las tablas y mejorar el Gimnasio Mental. Dar tus datos es opcional: si no los das, podés jugar igual, pero tu marca no aparece en la tabla.</p>
+    <p>Los resultados anotados no se borran solos. Los sacamos cuando nos lo pedís.</p>
+
+    <h2 id="tus-derechos">Cómo ver, corregir o borrar tus datos</h2>
+    <p>Escribinos a <a href="mailto:ugiccba@gmail.com?subject=Consulta%20sobre%20mis%20datos">ugiccba@gmail.com</a> con el nombre y el deporte que usaste. Podemos pedirte algún dato más para confirmar que sos vos o que sos la persona responsable. El trámite es gratuito.</p>
+    <p>La Ley 25.326 de Protección de los Datos Personales fija un plazo de 10 días corridos para responder un pedido de acceso y de 5 días hábiles para corregir o borrar.</p>
+    <p>Para borrar lo que quedó en tu dispositivo, eliminá los datos de ugiccba.com.ar desde la configuración del navegador.</p>
+    <p>Si creés que no respetamos tus derechos, podés presentar un reclamo ante la <a href="https://www.argentina.gob.ar/aaip/datospersonales/derechos" target="_blank" rel="noopener noreferrer">Agencia de Acceso a la Información Pública</a>, que es el órgano de control de la ley.</p>
+
+    <p class="actualizacion">Última actualización: 1 de enero de 2027. Responsable: Unidad de Gestión Integral (UGI), Club Ciudad de Buenos Aires.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-mark">
+      <img src="../assets/images/logo-header.png" alt="Logo UGI">
+      <span class="brand-copy"><strong>UGI</strong></span>
+    </div>
+    <div>
+      <p>Unidad de Gestión Integral · Club Ciudad de Buenos Aires</p>
+      <nav aria-label="Mapa del sitio">
+        <a href="../index.html#programas">Programas</a>
+        <a href="../pages/jugadores.html">Jugadores</a>
+        <a href="../pages/familias.html">Familias</a>
+        <a href="../comunidad/">Avisos</a>
+        <a href="../muni360/">Muni360</a>
+        <a href="mailto:ugiccba@gmail.com">Contacto</a>
+        <a href="../pages/privacidad.html">Privacidad</a>
+      </nav>
+    </div>
+    <a href="https://www.instagram.com/ugiccba/" target="_blank" rel="noopener noreferrer">Instagram @ugiccba</a>
+    <p class="copyright">&copy; <span data-year>2026</span> C.C.B.A.</p>
+  </footer>
+  <script src="../assets/scripts/ugi-shell.js"></script>
+</body>
+</html>
