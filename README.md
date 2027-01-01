@@ -2,16 +2,18 @@
 
 Sitio institucional del Club Ciudad de Buenos Aires en https://ugiccba.com.ar. Incluye las páginas de programas, materiales para familias, Gimnasio Mental y el acceso a Muni360.
 
-## Mantenimiento
+Las reglas de trabajo, la validación y la publicación están en [AGENTS.md](AGENTS.md).
 
-- Sitio y contenidos en index.html, pages/, ansiedad/ y assets/.
-- Gimnasio Mental en apps/training/ y apps-script/Codigo.gs. Consultar [continuidad](docs/gimnasio-mental-continuidad.md) y [publicación de Apps Script](docs/gimnasio-apps-script.md).
-- Usar desarrollo para pruebas y main para publicar con autorización. Validar con Node 24, npm ci, npm run lint:js, npm run lint:css, npm run test:mental y npm run check:muni360-public.
+## Qué hay en cada carpeta
+
+| Carpeta | Qué es |
+|---|---|
+| `index.html`, `pages/`, `ansiedad/`, `assets/` | Sitio y contenidos |
+| `apps/training/`, `apps-script/` | Gimnasio Mental. Ver [continuidad](docs/gimnasio-mental-continuidad.md) y [publicación de Apps Script](docs/gimnasio-apps-script.md) |
+| `muni360/`, `comunidad/`, `assets/styles/muni360-theme.css` | Copia generada de Muni360 y Comunidad. No se edita a mano |
 
 ## Muni360 y Comunidad
 
-Desde el 13/12/2026, las fuentes de la plataforma, sus pruebas y servicios se mantienen en ugiccba-prog/muni360. La historia conjunta se conserva hasta d80f436. Este repositorio sirve la distribución generada en muni360/, la ruta histórica comunidad/ y assets/styles/muni360-theme.css. No editar esos archivos a mano. Para actualizar, usar scripts/entrega-ugi.cjs desde el repositorio de Muni360. Revisar el diff, validar la entrega y publicar solo con autorización. El dominio permanece en este repositorio.
+Desde el 13/12/2026, las fuentes de la plataforma, sus pruebas y servicios se mantienen en ugiccba-prog/muni360. La historia conjunta se conserva hasta d80f436. El dominio permanece en este repositorio, que sirve la distribución generada y la ruta histórica `comunidad/`.
 
-La entrega del 29/12/2026 incorpora el tablero diario de Dirección en Inicio. El estado y los pendientes de la plataforma se registran sólo en el repositorio de Muni360: este repositorio es público.
-
-El cambio de estructura conserva el paquete web. Para volver a una entrega previa, recuperar juntos los tres destinos desde la misma revisión validada y verificar el manifiesto antes de publicar.
+El estado y los pendientes de la plataforma se registran sólo en el repositorio de Muni360, porque este es público.

@@ -1,12 +1,23 @@
-node_modules/
-.DS_Store
-*.log
-scratch/
-dist/
-.openai/
+# Común a todos los repositorios (protocolo 2.2)
 .env
 .env.*
-.clasprc.json
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
 .clasp.json
-.codex-attachments/
+.clasprc.json
+.DS_Store
+Thumbs.db
+*.log
+scratch/
 _to_delete/
+
+# Propio de este repositorio
+node_modules/
+dist/
+.openai/
+.codex-attachments/
