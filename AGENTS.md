@@ -76,7 +76,7 @@ Sitio institucional del Club Ciudad de Buenos Aires: páginas de programas, mate
 | Qué dispara un push | En `main` publica el sitio, también con `[skip ci]`. Si cambia `apps-script/Codigo.gs`, publica además el receptor de Gimnasio Mental |
 | Dónde se publica | https://ugiccba.com.ar (GitHub Pages) |
 | Cómo se valida | Node 24: `npm ci`, `npm run lint:js`, `npm run lint:css`, `npm run test:mental` y `npm run check:muni360-public` |
-| Estado y pendientes | [Gimnasio Mental](docs/gimnasio-mental-continuidad.md). Los de Muni360 se registran sólo en su repositorio, porque este es público |
+| Estado y pendientes | [Sitio](docs/sitio-continuidad.md) y [Gimnasio Mental](docs/gimnasio-mental-continuidad.md). Los de Muni360 se registran sólo en su repositorio, porque este es público |
 
 ## Reglas propias
 

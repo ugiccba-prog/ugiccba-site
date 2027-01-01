@@ -8,7 +8,7 @@ Las reglas de trabajo, la validación y la publicación están en [AGENTS.md](AG
 
 | Carpeta | Qué es |
 |---|---|
-| `index.html`, `pages/`, `ansiedad/`, `assets/` | Sitio y contenidos |
+| `index.html`, `pages/`, `ansiedad/`, `assets/` | Sitio y contenidos. Ver [estado y pendientes](docs/sitio-continuidad.md) |
 | `apps/training/`, `apps-script/` | Gimnasio Mental. Ver [continuidad](docs/gimnasio-mental-continuidad.md) y [publicación de Apps Script](docs/gimnasio-apps-script.md) |
 | `muni360/`, `comunidad/`, `assets/styles/muni360-theme.css` | Copia generada de Muni360 y Comunidad. No se edita a mano |
 
